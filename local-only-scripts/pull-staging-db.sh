@@ -77,3 +77,5 @@ if [[ "$MEDIA_OK" == "no" ]]; then
   echo "Don't run the pull again. Retry only the media: ./copy-staging-media.sh pull" >&2
   exit 1
 fi
+
+prune_backups

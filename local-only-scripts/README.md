@@ -75,6 +75,14 @@ The site must already be [set up in Local](../README.md#quick-start-setting-up-l
 - **Media files** that were added stay after you restore a database. They do no harm.
 - **After a push:** staging was backed up on the server first. The script prints the restore command, which you run over SSH.
 
+## Old backups
+
+Backups are saved in `app/public/db-backups/`. After each successful pull or push, the scripts keep the **newest 5 of each kind** and permanently delete the rest: `local-backup`, `staging-pull`, `remote-pull` (production) and `pushed-to-staging`.
+
+- **To keep one for good, rename it.** Add anything before `.sql`, for example `local-backup-20260831-212557-before-redesign.sql`. Only files with the exact automatic name are ever deleted.
+- **To keep more or fewer**, change `KEEP_BACKUPS` in `common.sh`.
+- **On the server**, staging's own backups are deleted after 7 days, whenever someone pushes.
+
 ## When something goes wrong
 
 | Message | What to do |

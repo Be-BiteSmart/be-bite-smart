@@ -80,3 +80,5 @@ if [[ "$MEDIA_OK" == "no" ]]; then
   echo "Retry only the media: ./copy-staging-media.sh push" >&2
   exit 1
 fi
+
+prune_backups

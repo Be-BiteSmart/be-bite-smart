@@ -30,4 +30,6 @@
 - The list-and-compare code is in `copy-staging-media.sh`, not `common.sh` as planned: running it as its own script keeps a media failure from being reported as a failed database copy.
 - Staging and local only. Doing the same for production is wanted later, and needs its own server script and key.
 
+**Old local backups are deleted automatically:** `db-backups/` had reached 450 MB. After a successful pull or push, the scripts keep the newest 5 of each kind. This counts files rather than using their age, because after a quiet few months an age limit would leave only the newest one. Renamed backups are never deleted.
+
 **Live on DreamHost since 2026-12-26:** all four server scripts were uploaded (including `sync-to-staging-post.sh`, whose live copy was still the June version without the page cache purge) and the read key was added. Status, pulling media and pulling the database have been run for real. Pushing to staging, and the production to staging sync, have only been tested with stand-ins.

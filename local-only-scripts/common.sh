@@ -5,6 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_FILE="$SCRIPT_DIR/config.sh"
 LOCAL_PATH="$(cd "$SCRIPT_DIR/../.." && pwd)"   # WP root, two levels up from this folder
 BACKUP_DIR="$LOCAL_PATH/db-backups"
+KEEP_BACKUPS=5   # how many of each kind of backup to keep
 STAGING_URL_PATTERN='https?://staging\.bebitesmart\.org'
 PROD_URL_PATTERN='https?://(www\.)?bebitesmart\.org'
 
@@ -66,6 +67,43 @@ remote_ssh() {
   shift
   ssh -i "$key" -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
     "$REMOTE_USER@$REMOTE_HOST" "$@"
+}
+
+# Prints the backups that are no longer needed: for each kind, everything after
+# the newest $KEEP_BACKUPS. Empty or cut-off files don't count towards that
+# number, so failed runs can't push out good backups; they are listed too.
+# Only exact automatic names match, so a renamed backup is kept for good.
+old_backups() {
+  local kind file i kept
+  local d='[0-9][0-9]'
+  local -a files
+  for kind in local-backup staging-pull remote-pull pushed-to-staging; do
+    files=("$BACKUP_DIR/$kind-"$d$d$d$d-$d$d$d.sql)
+    kept=0
+    # The names sort by date, so go backwards for newest first.
+    for (( i = ${#files[@]} - 1; i >= 0; i-- )); do
+      file="${files[i]}"
+      [[ -f "$file" ]] || continue
+      if (( kept < KEEP_BACKUPS )) && tail -n 5 "$file" | grep -aq -- '-- Dump completed'; then
+        kept=$((kept + 1))
+      else
+        printf '%s\n' "$file"
+      fi
+    done
+  done
+}
+
+# Call only after a pull or push has succeeded. A failed deletion is reported
+# but doesn't turn a successful copy into a failure.
+prune_backups() {
+  local file
+  while IFS= read -r file; do
+    if rm -f -- "$file"; then
+      echo "  Deleted old backup: $(basename "$file")"
+    else
+      echo "  WARNING: Could not delete old backup: $file" >&2
+    fi
+  done < <(old_backups)
 }
 
 # The time of the last pull or push is kept inside the local database, not in

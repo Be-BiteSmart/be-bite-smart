@@ -48,3 +48,5 @@ echo "Done. Local DB now mirrors production (Wordfence tables excluded)."
 echo "  Local backup (pre-pull) saved at: $BACKUP_DIR/local-backup-$TIMESTAMP.sql"
 echo "  Raw remote export saved at:       $BACKUP_DIR/remote-pull-$TIMESTAMP.sql"
 echo "  To undo: wp db import \"$BACKUP_DIR/local-backup-$TIMESTAMP.sql\""
+
+prune_backups
