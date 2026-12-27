@@ -405,7 +405,7 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
 }
 
 .guide-chapter-downloads-label {
-  margin: 0 0 8px;
+  margin: 0 0 16px;
   font-size: var(--wp--preset--font-size--medium);
   font-weight: 600;
 }

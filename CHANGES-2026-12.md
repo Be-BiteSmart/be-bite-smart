@@ -95,7 +95,7 @@
 - The picker is smaller here only (`guide-chapter-display/style.css`); episodes and video quotes keep the shared size.
 - Phones drop the indent, so videos and text use the full card width.
 - The language row sits inside the video section, so hiding the video hides it too. New test for this in `tests/smoke/guide-format-toggle.spec.js`.
-- Follow-up (2026-12-27): "Download the full guide:", "Part of:" and "View full chapter page" are now normal text size. Only the usage rights link stays small.
+- Follow-up (2026-12-27): "Download the full guide:", "Part of:" and "View full chapter page" are now normal text size. Only the usage rights link stays small. The download label also has more space above and below it.
 
 **Decision:** two rows rather than one toolbar, so the language picker stays next to the video it changes.
 
