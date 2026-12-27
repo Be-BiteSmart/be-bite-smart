@@ -68,7 +68,6 @@ function bitesmart_update_guide_chapter_video_lengths( $chapter_id ) {
     }
 
     update_post_meta( $chapter_id, '_bitesmart_chapter_video_seconds', $lengths );
-    bitesmart_stage_cards_bump_generation(); // cached search results contain the lengths
 }
 
 /**
@@ -107,11 +106,9 @@ function bitesmart_format_video_length( $seconds ) {
  *
  * @param array<string, int> $seconds_by_lang
  * @param string             $current_lang
- * @param bool               $in_words Show "4 min 40 sec" instead of "4:40", for
- *     places where a bare time wouldn't say what it is.
  * @return string HTML, or '' if no length is known.
  */
-function bitesmart_render_video_lengths( array $seconds_by_lang, $current_lang, $in_words = false ) {
+function bitesmart_render_video_lengths( array $seconds_by_lang, $current_lang ) {
     $html = '';
 
     foreach ( $seconds_by_lang as $lang => $seconds ) {
@@ -119,17 +116,15 @@ function bitesmart_render_video_lengths( array $seconds_by_lang, $current_lang, 
         $minutes = intdiv( $seconds, 60 ) % 60;
         $rest    = $seconds % 60;
         $units   = array(
-            array( $hours, _n( 'hour', 'hours', $hours, 'custom-blocks' ), __( 'hr', 'custom-blocks' ) ),
-            array( $minutes, _n( 'minute', 'minutes', $minutes, 'custom-blocks' ), __( 'min', 'custom-blocks' ) ),
-            array( $rest, _n( 'second', 'seconds', $rest, 'custom-blocks' ), __( 'sec', 'custom-blocks' ) ),
+            array( $hours, _n( 'hour', 'hours', $hours, 'custom-blocks' ) ),
+            array( $minutes, _n( 'minute', 'minutes', $minutes, 'custom-blocks' ) ),
+            array( $rest, _n( 'second', 'seconds', $rest, 'custom-blocks' ) ),
         );
 
         $spoken = '';
-        $short  = '';
-        foreach ( $units as list( $amount, $unit, $short_unit ) ) {
+        foreach ( $units as list( $amount, $unit ) ) {
             if ( $amount ) {
                 $spoken .= '<span>' . $amount . '</span> ' . esc_html( $unit ) . ' ';
-                $short  .= '<span>' . $amount . '</span> ' . esc_html( $short_unit ) . ' ';
             }
         }
 
@@ -137,7 +132,7 @@ function bitesmart_render_video_lengths( array $seconds_by_lang, $current_lang, 
             '<span data-length-lang="%s"%s><span aria-hidden="true">%s</span><span class="screen-reader-text">%s</span></span>',
             esc_attr( $lang ),
             $lang === $current_lang ? '' : ' hidden',
-            $in_words ? trim( $short ) : esc_html( bitesmart_format_video_length( $seconds ) ),
+            esc_html( bitesmart_format_video_length( $seconds ) ),
             trim( $spoken )
         );
     }

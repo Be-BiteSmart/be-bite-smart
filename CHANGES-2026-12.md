@@ -126,8 +126,8 @@
 - `src/shared/lang-picker.js`: the code that marks the selected language, shared by chapters and the playlist.
 - Local database, Guide page: the 4-video `[yt_playlist]` shortcode was replaced with the block. Previous version: `app/guide-page-backup-2026-12-26.html`.
 - New test: `tests/smoke/guide-video-playlist.spec.js`, using a stand-in for Vimeo's player.
-- Follow-up, video lengths: English and Spanish versions differ by up to a minute and a half, but shared one typed label. Saving a chapter now looks up each video's length from Vimeo and stores it (`_bitesmart_chapter_video_seconds`, `src/guide-chapter-display/video-lengths.php`). Lengths show as 4:40 and change with EN/ES in the playlist and the chapters. The typed length fields are gone; their old values stay in the database, unread. All 36 lengths are stored in the local database.
-- Follow-up, fewer labels: a small gray time alone under the language picker didn't say what it was, so it briefly had a "Video length:" label. Three bold labels in a stack looked busy, so an open chapter now keeps only "Video language:", which shows that EN/ES doesn't change the text. The length reads "2 min 47 sec", and "Show:" is there for screen readers only. The playlist keeps 2:47, next to each video's title.
+- Follow-up, video lengths: English and Spanish versions differ by up to a minute and a half, but shared one typed label. Saving a chapter now looks up each video's length from Vimeo and stores it (`_bitesmart_chapter_video_seconds`, `src/guide-chapter-display/video-lengths.php`). Lengths show as 4:40 and change with EN/ES in the playlist. The typed length fields are gone; their old values stay in the database, unread. All 36 lengths are stored in the local database.
+- Follow-up, fewer labels: three bold labels in a stack looked busy, so an open chapter keeps only "Video language:", which shows that EN/ES doesn't change the text. "Show:" is there for screen readers only. The video length was tried bare, labeled, and as "2 min 47 sec", then removed from chapters because the player already shows it. The playlist still lists it next to each title.
 
 **Decisions:**
 - Two fixed video fields rather than an unlimited list, because only one chapter needs a second video.
@@ -140,7 +140,7 @@
 
 **Build files:** many unrelated bundles changed only by an internal webpack module number, because files were added.
 
-**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1", "Part 2", "min", "sec", "minute(s)" and "second(s)" in TranslatePress. The YouTube Playlist Player plugin is then unused.
+**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1", "Part 2", "minute(s)" and "second(s)" in TranslatePress. The YouTube Playlist Player plugin is then unused.
 
 Lengths stay blank until looked up on each site. Pushing the local database to staging brings them along. Otherwise re-save each chapter, or run this once in the site's folder on the server (about 20 seconds), before clearing the cache:
 

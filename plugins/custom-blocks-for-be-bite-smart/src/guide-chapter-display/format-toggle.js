@@ -1,6 +1,5 @@
 import "./style.css";
 import { setActiveLang } from "../shared/lang-picker.js";
-import { showVideoLength } from "../shared/video-lengths.js";
 import "./citation-tooltip.js"; // separate, self-contained script — see its own header comment; imported here so it loads under the same enqueue/webpack entry as everything else in this file
 
 // Front-end controller for:
@@ -78,7 +77,6 @@ function handleLangSegmentClick(e) {
     if (!vimeoId || !iframe) return;
 
     iframe.src = `https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`;
-    showVideoLength(frame.closest(".guide-chapter-video-part"), segment.dataset.lang);
     switched = true;
   });
 

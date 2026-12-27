@@ -78,24 +78,6 @@ test.describe("Guide chapter Video/Text buttons", () => {
     await expect(languageRow).toBeHidden();
   });
 
-  test("the video length follows the chapter's language picker", async ({ page }) => {
-    const row = page
-      .locator(".guide-single .guide-chapter-row")
-      .filter({ has: page.locator('[data-length-lang="es"]') })
-      .first();
-    await row.locator("summary").first().click();
-
-    const english = row.locator('[data-length-lang="en"]').first();
-    const spanish = row.locator('[data-length-lang="es"]').first();
-    await expect(english).toBeVisible();
-    await expect(english.locator('[aria-hidden="true"]')).toHaveText(/^\d+ min( \d+ sec)?$/);
-    await expect(spanish).toBeHidden();
-
-    await row.locator('.lang-segment[data-lang="es"]').click();
-    await expect(spanish).toBeVisible();
-    await expect(english).toBeHidden();
-  });
-
   test("buttons work on chapters shown in search results", async ({ page }) => {
     await page.locator(".learning-search-input").fill("growling");
     const row = page

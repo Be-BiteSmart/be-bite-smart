@@ -862,9 +862,6 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                 <?php if ( $part_label ) : ?>
                                     <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
                                 <?php endif; ?>
-                                <?php if ( $part['seconds'] ) : ?>
-                                    <p class="guide-chapter-video-duration"><?php echo bitesmart_render_video_lengths( $part['seconds'], $shown_lang, true ); // phpcs:ignore ?></p>
-                                <?php endif; ?>
                                 <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
                                     <iframe
                                         src="https://player.vimeo.com/video/<?php echo esc_attr( $part['ids'][ $shown_lang ] ); ?>?title=0&amp;byline=0&amp;portrait=0"
