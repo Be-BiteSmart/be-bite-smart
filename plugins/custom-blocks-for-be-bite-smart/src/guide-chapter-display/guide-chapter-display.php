@@ -45,21 +45,15 @@
  * Guide (or they themselves) are viewed, so there's no insertion point that
  * would need one.
  *
- * DELIBERATELY SIMPLER than Episode's video embed (episode-display.php +
- * video-toggle.js): no thumbnail/play-button/lazy-load dance, no live
- * in-player language switching via the Vimeo Player SDK. A chapter's video
- * is already hidden behind a collapsed <details> by default, so there's no
- * "don't load the iframe until clicked" problem to solve the way Episode's
- * always-visible embed has — a plain <iframe loading="lazy"> inside the
- * (collapsed-by-default) body is enough. This also sidesteps a real timing
- * problem Episode's approach would have hit here: video-toggle.js wires up
- * every ".video-episode-block" exactly once, at DOMContentLoaded — but a
+ * A chapter's video is a title card until it's played (video-title-card.php),
+ * so opening a chapter downloads nothing from Vimeo. It doesn't share
+ * Episode's script (video-toggle.js), which wires up every
+ * ".video-episode-block" exactly once, at DOMContentLoaded — but a
  * chapter row can enter the DOM LATER, when the pooled search page's
  * Fuse.js swaps in newly-matched cards well after DOMContentLoaded (same
- * mechanism as [[be-bitesmart-search-status]]'s existing card list). A
- * plain <iframe> needs no JS to work regardless of when it's inserted;
- * format-toggle.js's own language-picker clicks are event-delegated (see
- * that file) for the same reason. The language PICKER markup is still
+ * mechanism as [[be-bitesmart-search-status]]'s existing card list).
+ * format-toggle.js's card and language-picker clicks are event-delegated
+ * (see that file) for that reason. The language PICKER markup is still
  * reused from bitesmart_render_lang_picker_html() (site-lang.php) for
  * visual consistency with Episode/video-quote, just driven by
  * format-toggle.js's own delegated handler instead of video-toggle.js.
@@ -95,17 +89,77 @@ function bitesmart_guide_chapter_anchor_id( $chapter_post ) {
 }
 
 /**
- * Lang code => Vimeo numeric ID map for one chapter, dropping any entry
- * that doesn't resolve to a real Vimeo ID. Thin wrapper around the same
- * helper Episode uses (site-lang.php) — kept as its own function so callers
- * don't need to know the underlying meta key.
+ * A chapter's videos in playing order: usually one, two when the chapter is
+ * split into Part 1 and Part 2. A part with no usable Vimeo link is left out.
+ * Shared by the chapter row below and custom/guide-video-playlist.
  *
  * @param int $chapter_id
- * @return array<string, string>
+ * @return array<int, array{ids: array<string, string>, seconds: array<string, int>}>
+ *     ids: lang code => Vimeo ID. seconds: lang code => length, for the videos
+ *     whose length is known (see video-lengths.php).
  */
-function bitesmart_guide_chapter_video_ids( $chapter_id ) {
-    $videos = get_post_meta( $chapter_id, '_bitesmart_chapter_videos_by_lang', true );
-    return bitesmart_vimeo_ids_by_lang_map( is_array( $videos ) ? $videos : array() );
+function bitesmart_guide_chapter_video_parts( $chapter_id ) {
+    $meta_keys = array( '_bitesmart_chapter_videos_by_lang', '_bitesmart_chapter_videos_part2_by_lang' );
+    $lengths   = bitesmart_guide_chapter_video_seconds( $chapter_id );
+
+    $parts = array();
+    foreach ( $meta_keys as $meta_key ) {
+        $videos = get_post_meta( $chapter_id, $meta_key, true );
+        $ids    = bitesmart_vimeo_ids_by_lang_map( is_array( $videos ) ? $videos : array() );
+        if ( $ids ) {
+            $parts[] = array(
+                'ids'     => $ids,
+                'seconds' => array_filter( array_map(
+                    function ( $id ) use ( $lengths ) {
+                        return (int) ( $lengths[ $id ] ?? 0 );
+                    },
+                    $ids
+                ) ),
+            );
+        }
+    }
+
+    return $parts;
+}
+
+/**
+ * Every language code at least one of these parts has a video in.
+ *
+ * @param array<int, array{ids: array<string, string>}> $parts
+ * @return array<int, string>
+ */
+function bitesmart_guide_video_langs( array $parts ) {
+    $langs = array();
+    foreach ( $parts as $part ) {
+        $langs += $part['ids'];
+    }
+    return array_keys( $langs );
+}
+
+/**
+ * The language to show a video in: the preferred one, or the first it has.
+ *
+ * @param array<string, string> $ids  Lang code => Vimeo ID, not empty.
+ * @param string                $lang Preferred language code.
+ * @return string
+ */
+function bitesmart_guide_video_shown_lang( array $ids, $lang ) {
+    return isset( $ids[ $lang ] ) ? $lang : array_key_first( $ids );
+}
+
+/**
+ * "Part 1" / "Part 2", or '' when the chapter has a single video.
+ *
+ * @param int $index Position in bitesmart_guide_chapter_video_parts(), from 0.
+ * @param int $total How many parts the chapter has.
+ * @return string Unescaped.
+ */
+function bitesmart_guide_video_part_label( $index, $total ) {
+    if ( $total < 2 ) {
+        return '';
+    }
+    /* translators: %d: which part of a chapter's video this is */
+    return sprintf( __( 'Part %d', 'custom-blocks' ), $index + 1 );
 }
 
 /**
@@ -432,13 +486,10 @@ function bitesmart_render_guide_badge_icons() {
  * @param bool $has_text
  * @return string
  */
-function bitesmart_render_guide_format_badges( $has_video, $has_text, $show_label = false ) {
+function bitesmart_render_guide_format_badges( $has_video, $has_text ) {
     ob_start();
     ?>
-    <span class="guide-chapter-badges<?php echo $show_label ? ' guide-chapter-badges--with-label' : ''; ?>">
-        <?php if ( $show_label ) : ?>
-            <span class="guide-format-controls-label custom-block-filter-bar-legend"><?php esc_html_e( 'Show:', 'custom-blocks' ); ?></span>
-        <?php endif; ?>
+    <div class="guide-chapter-badges" role="group" aria-label="<?php esc_attr_e( 'Show', 'custom-blocks' ); ?>">
         <?php
         // Real <button>s, not <span>s — they're independently clickable
         // toggles (format-toggle.js), not just status indicators. Rendered
@@ -448,12 +499,8 @@ function bitesmart_render_guide_format_badges( $has_video, $has_text, $show_labe
         // format-toggle.js for why that matters (it used to be nested
         // inside <summary>, a WCAG violation; no longer applicable here).
         //
-        // Two independent layers of visibility, both true by default:
-        // bitesmart_render_guide_format_controls()'s checkboxes turn a
-        // format off EVERYWHERE (all chapters at once); this button turns
-        // it off/on for just THIS chapter — see applyFormatState() in
-        // format-toggle.js for how the two combine (both have to be "on"
-        // for the format to actually show for a given chapter).
+        // This is the only format control: it turns a format off/on for
+        // just THIS chapter (handleBadgeClick(), format-toggle.js).
         //
         // Only real toggle buttons when the chapter actually HAS that
         // format — aria-pressed="true" starting state, class is-active
@@ -488,7 +535,7 @@ function bitesmart_render_guide_format_badges( $has_video, $has_text, $show_labe
             <?php endif; ?>
             <?php esc_html_e( 'Text', 'custom-blocks' ); ?>
         </button>
-    </span>
+    </div>
     <?php
     return ob_get_clean();
 }
@@ -613,8 +660,8 @@ function bitesmart_render_guide_table_of_contents( array $chapters_with_sections
 
 /**
  * Renders ONE chapter as a native <details> row — badges always visible,
- * expand to reveal video and/or text (each independently hideable by the
- * page-level format-toggle checkboxes — see format-toggle.js), plus, at the
+ * expand to reveal video and/or text (each independently hideable by
+ * that chapter's own badges — see format-toggle.js), plus, at the
  * bottom of the expanded body (2026-08-16), a Download PDF button per
  * language that has one uploaded — always shown regardless of the
  * video/text toggle state, not part of that system at all. **Revised same
@@ -692,9 +739,9 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
     $number      = get_post_meta( $chapter_id, '_bitesmart_chapter_number', true );
     $summary     = get_post_meta( $chapter_id, '_bitesmart_chapter_summary', true );
     $has_text    = (bool) get_post_meta( $chapter_id, '_bitesmart_chapter_has_text', true );
-    $duration    = get_post_meta( $chapter_id, '_bitesmart_chapter_video_duration', true );
-    $video_ids   = bitesmart_guide_chapter_video_ids( $chapter_id );
-    $has_video   = ! empty( $video_ids );
+    $video_parts = bitesmart_guide_chapter_video_parts( $chapter_id );
+    $video_langs = bitesmart_guide_video_langs( $video_parts );
+    $has_video   = ! empty( $video_parts );
     // The Download PDF button is guide-level, not per-chapter (see the
     // 2026-08-16 note below and the Download section's own comment further
     // down) — reads the parent Guide's own _bitesmart_guide_pdf_by_lang
@@ -704,8 +751,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
     $site_lang   = bitesmart_site_lang_code();
     $anchor_id   = bitesmart_guide_chapter_anchor_id( $post );
 
-    $default_lang = isset( $video_ids[ $site_lang ] ) ? $site_lang : ( array_key_first( $video_ids ) ?: 'en' );
-    $default_video_id = $video_ids[ $default_lang ] ?? '';
+    $default_lang = in_array( $site_lang, $video_langs, true ) ? $site_lang : ( $video_langs[0] ?? 'en' );
 
     ob_start();
     ?>
@@ -782,32 +828,40 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                  * entirely (see git history / CHANGES-2026-09.md if curious),
                  * no special positioning is needed here at all.
                  */
-                echo bitesmart_render_guide_format_badges( $has_video, $has_text, ! $args['collapsible'] ); // phpcs:ignore
+                echo bitesmart_render_guide_format_badges( $has_video, $has_text ); // phpcs:ignore
                 ?>
 
                 <?php if ( $has_video ) : ?>
                     <div class="guide-chapter-format guide-chapter-video" data-format="video">
                         <?php if ( $args['show_video_intro'] ) : ?>
-                            <aside class="guide-chapter-video-intro custom-block-accent-card">
-                                <h3 class="custom-block-accent-heading"><?php esc_html_e( 'About this video', 'custom-blocks' ); ?></h3>
+                            <?php // A div, not <aside>: that landmark shouldn't sit inside <main>. h2 follows the page's h1. ?>
+                            <div class="guide-chapter-video-intro custom-block-accent-card">
+                                <h2 class="custom-block-accent-heading"><?php esc_html_e( 'About this video', 'custom-blocks' ); ?></h2>
                                 <p class="custom-block-accent-text"><?php esc_html_e( 'This video covers this topic in a more casual format.', 'custom-blocks' ); ?></p>
-                            </aside>
+                            </div>
                         <?php endif; ?>
-                        <?php if ( count( $video_ids ) > 1 ) : ?>
-                            <?php echo bitesmart_render_lang_picker_html( array_keys( $video_ids ), $default_lang ); ?>
+                        <?php if ( count( $video_langs ) > 1 ) : ?>
+                            <?php // aria-label, not aria-labelledby: a chapter can be in both the search results and the list, which would duplicate ids. ?>
+                            <div class="guide-chapter-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
+                                <span class="guide-chapter-control-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
+                                <?php echo bitesmart_render_lang_picker_html( $video_langs, $default_lang ); ?>
+                                <p class="lang-change-status lang-change-status--inline" role="status" aria-live="polite"></p>
+                            </div>
                         <?php endif; ?>
-                        <?php if ( $duration ) : ?>
-                            <p class="guide-chapter-video-duration"><?php echo esc_html( $duration ); ?></p>
-                        <?php endif; ?>
-                        <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $video_ids ) ); ?>">
-                            <iframe
-                                src="https://player.vimeo.com/video/<?php echo esc_attr( $default_video_id ); ?>?title=0&amp;byline=0&amp;portrait=0"
-                                loading="lazy"
-                                allow="autoplay; fullscreen; picture-in-picture"
-                                allowfullscreen
-                                title="<?php echo esc_attr( get_the_title( $post ) ); ?>"
-                            ></iframe>
-                        </div>
+                        <?php foreach ( $video_parts as $part_index => $part ) : ?>
+                            <?php
+                            $part_label = bitesmart_guide_video_part_label( $part_index, count( $video_parts ) );
+                            $shown_lang = bitesmart_guide_video_shown_lang( $part['ids'], $default_lang );
+                            ?>
+                            <div class="guide-chapter-video-part">
+                                <?php if ( $part_label ) : ?>
+                                    <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
+                                <?php endif; ?>
+                                <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
+                                    <?php echo bitesmart_render_guide_video_title_card( $post, $part_index, count( $video_parts ), $part['ids'], $shown_lang ); // phpcs:ignore ?>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 <?php else : ?>
                     <p class="guide-chapter-format guide-chapter-missing-note" data-format="video">
@@ -847,8 +901,8 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                     <?php
                     // Deliberately NOT a .guide-chapter-format[data-format="..."]
                     // element — that class/attribute pair is specifically what
-                    // format-toggle.js's applyFormatState() reads to show/hide
-                    // video/text per the "Show:" checkboxes above (see that
+                    // format-toggle.js's handleBadgeClick() uses to show/hide
+                    // video/text per this chapter's badges above (see that
                     // file), and a downloadable PDF isn't part of that video/
                     // text toggle system at all: it's an always-available extra,
                     // independent of whichever formats a visitor currently has
@@ -1039,73 +1093,13 @@ function render_guide_chapter_pooled_card( $attributes ) {
 }
 
 /**
- * The shared "Show video" / "Show text" checkbox bar + zero-formats-picked
- * warning — rendered once per BLOCK that needs it (never per chapter), read
- * by format-toggle.js. Only rendered where the surrounding content is 100%
- * chapters: a chapter's own single page (guide-single.php,
- * bitesmart_render_guide_chapter_single()) and the pooled Guide-stage
- * custom/learning-search block (stage_slug === 'guide', in
- * learning-search.php). Deliberately NOT rendered on real Stage pages,
- * where chapters are at most a small slice of a mixed Q&A/Resource/Episode
- * list and a global control would apply to almost nothing on screen —
- * those pages rely solely on each chapter's own per-chapter badges instead.
- *
- * NOT rendered by the main Guide page (guide-single.php,
- * bitesmart_render_guide_single()) as of 2026-08-28 — that page is placed
- * on the SAME page as the pooled Guide-stage custom/learning-search block
- * above, whose own copy of this bar is enough; Janet's call, same "one
- * filter is enough" reasoning as custom/learning-browse's dropped "Filter
- * by type" copy (see learning-browse.php). Before that, guide-single.php
- * rendered its own copy unconditionally ("always") and up to two copies
- * could render on that pooled page at once (this bar being idempotent/
- * synchronized regardless of copy count — see below — made that a
- * deliberate, accepted redundancy at the time, not a bug); now there's
- * only ever the one.
- *
- * format-toggle.js treats every `.guide-format-checkbox` on the page as one
- * synchronized group regardless of how many copies of this bar exist, so
- * nothing else needed to change when guide-single.php's copy was dropped —
- * this remains true for the two surfaces that still render it. Both
- * checked by default, preference persisted per-browser via localStorage (no
- * accounts on this site — see [[be-bitesmart-guide-cpt-plan]] in memory) —
- * the actual default/restore logic lives client-side in format-toggle.js;
- * this just emits the checked="checked" starting markup so the controls
- * render correctly before JS runs (progressive enhancement: with JS
- * disabled, every chapter's video AND text both show, matching these
- * boxes' server-rendered checked state).
- *
- * @return string
- */
-function bitesmart_render_guide_format_controls() {
-    ob_start();
-    ?>
-    <div class="guide-format-controls custom-block-filter-bar">
-        <span class="guide-format-controls-label custom-block-filter-bar-legend"><?php esc_html_e( 'Show:', 'custom-blocks' ); ?></span>
-        <label class="guide-format-toggle">
-            <input type="checkbox" class="guide-format-checkbox" data-format="video" checked>
-            <?php esc_html_e( 'Video', 'custom-blocks' ); ?>
-        </label>
-        <label class="guide-format-toggle">
-            <input type="checkbox" class="guide-format-checkbox" data-format="text" checked>
-            <?php esc_html_e( 'Text', 'custom-blocks' ); ?>
-        </label>
-        <p class="guide-format-warning" role="status" hidden>
-            <?php esc_html_e( 'Turn on video or text above to see chapter content.', 'custom-blocks' ); ?>
-        </p>
-    </div>
-    <?php
-    return ob_get_clean();
-}
-
-/**
- * Enqueues format-toggle.js + its style.css wherever a chapter row (or the
- * format controls bar) can actually appear. NOT a registered block, so it
+ * Enqueues format-toggle.js + its style.css wherever a chapter row can actually appear. NOT a registered block, so it
  * can't rely on WordPress's automatic "saved content contains this block"
  * detection (has_block()) the way most blocks in this plugin do for their
  * OWN markup — but the block surfaces here DO place real blocks
  * (custom/guide-single, wherever an editor put the main Guide Page;
  * custom/learning-search AND custom/learning-browse, split 2026-08-16 —
- * either can independently render a format-controls bar/chapter rows for
+ * either can independently render chapter rows for
  * the same Stage, see each block's own render callback), so has_block()
  * works for all three. The remaining surface (a chapter's own single-post
  * page) is a real template view, not block content at all — is_singular()
@@ -1114,7 +1108,7 @@ function bitesmart_render_guide_format_controls() {
  * front end is the custom/guide-single block, already covered.
  *
  * custom/guide-description also checked here (added 2026-08-16) even
- * though it never renders a chapter row or the format bar itself — its
+ * though it never renders a chapter row itself — its
  * OWN tiny bit of CSS (.guide-description-block) lives in this same
  * style.css file rather than a dedicated stylesheet of its own, same
  * "minimal, piggyback on this file" precedent custom/guide-single's own
@@ -1136,6 +1130,11 @@ function bitesmart_enqueue_guide_chapter_display_assets() {
     if ( ! $needs_assets ) {
         return;
     }
+
+    // Wording for the language picker's restart dialog and status line. Requested
+    // here, not per chapter: search results can add chapters after the page loads.
+    bitesmart_needs_lang_restart_templates();
+    bitesmart_needs_lang_change_status_template();
 
     // __FILE__ resolves to src/guide-chapter-display/guide-chapter-display.php
     // — same dirname(dirname(__FILE__)) + plugins_url()/plugin_dir_path()
@@ -1168,5 +1167,13 @@ function bitesmart_enqueue_guide_chapter_display_assets() {
             filemtime( $style_path )
         );
     }
+
+    // The language restart dialog's styles (webpack keeps them out of style-*.css).
+    wp_enqueue_style(
+        'guide-format-toggle-dialog',
+        plugins_url( 'build/guide-chapter-display/format-toggle.css', $plugin_root ),
+        array(),
+        $asset['version']
+    );
 }
 add_action( 'wp_enqueue_scripts', 'bitesmart_enqueue_guide_chapter_display_assets' );

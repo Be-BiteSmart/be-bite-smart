@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "custom/guide-video-playlist",
+  "title": "Guide Video Playlist",
+  "category": "widgets",
+  "icon": "playlist-video",
+  "textdomain": "custom-blocks",
+  "description": "One player with a list of every Guide chapter's video, in English or Spanish. No settings: videos, titles and order come from the Guide Chapters themselves.",
+  "supports": {
+    "html": false
+  },
+  "editorScript": "file:./index.js",
+  "viewScript": "file:./view.js",
+  "style": "file:./style-index.css",
+  "viewStyle": "file:./view.css"
+}

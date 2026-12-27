@@ -62,3 +62,176 @@
 **Decision:** ® is not repeated on every mention. Legal counts per main section, not per numbered heading, because people jump straight to one policy. Other pages mark the first mention only. The Contact pages have no ® in the text, because the name there is part of a mailing address.
 
 **Still to do:** staging and production content still has the old marks.
+
+## 2026-12-26 — Always list English first in the EN/ES video picker
+
+**What it does and why:** some guide chapters showed ES before EN, which was confusing. The picker followed the order the video links were saved in, and that differed between posts. The shared renderer (`bitesmart_render_lang_picker_html()` in `site-lang.php`) now sorts the languages itself, English first, so guide chapters and episodes can't get it wrong.
+
+- `bitesmart_order_language_codes()` now puts English first itself instead of relying on TranslatePress's configured order.
+- `site-lang.php` was added to the files that refresh the cached search and Stage cards, because guide chapter cards contain the picker.
+- New test: `tests/smoke/language-picker-order.spec.js`.
+
+**Decision:** sorted when displayed rather than by correcting saved posts, so no database changes are needed and future edits can't bring it back.
+
+**On deploy:** clear the WP Super Cache page cache, or already cached pages keep the old order.
+
+## 2026-12-26 — Remove the guide page's global Video/Text bar
+
+**What it does and why:** `/learning/guide/` had a page-wide "Show: Video / Text" bar as well as Video and Text buttons inside each chapter. Having both was confusing, so only the chapter buttons remain.
+
+- Removed `bitesmart_render_guide_format_controls()`, its calls in the search and browse blocks, its styles, and the two-column layout that placed it beside the search box.
+- `format-toggle.js`: a chapter button now shows or hides its own chapter's content directly. The saved page-wide preference is no longer read, so nobody is left with content hidden and no control to bring it back.
+- New test: `tests/smoke/guide-format-toggle.spec.js`.
+- Follow-up: the EN/ES video picker showed as plain browser buttons on chapter pages (`/learning/guide/chapter-2/`), because its styles only came with the episode and video-quote blocks. The chapter stylesheet now imports `src/shared/lang-picker.css` too.
+
+**Decision:** removed the code rather than hiding the bar with CSS, because a saved "off" setting would still have hidden content.
+
+**On deploy:** clear the WP Super Cache page cache, or cached pages keep showing the old bar, which no longer does anything.
+
+## 2026-12-26 — Give the guide chapter controls more room
+
+**What it does and why:** the Video/Text buttons and EN/ES picker inside an open chapter looked cramped, and nothing said what EN/ES applied to. They are now two labeled groups ("Show:" and "Video language:") under a divider, lined up with the chapter title. This applies to the guide page, its search results and each chapter's own page.
+
+- The picker is smaller here only (`guide-chapter-display/style.css`); episodes and video quotes keep the shared size.
+- Phones drop the indent, so videos and text use the full card width.
+- The language row sits inside the video section, so hiding the video hides it too. New test for this in `tests/smoke/guide-format-toggle.spec.js`.
+- Follow-up (2026-12-27): "Download the full guide:", "Part of:" and "View full chapter page" are now normal text size. Only the usage rights link stays small. The download label also has more space above and below it.
+- Follow-up (2026-12-27): the arrows in the Previous/Next links stay with the word beside them instead of wrapping onto their own line.
+
+**Decision:** two rows rather than one toolbar, so the language picker stays next to the video it changes.
+
+**Deviation from the plan:** chapters without a number (the Introduction) get no indent, because their title has none.
+
+**Still to do:** translate "Video language:" into Spanish in TranslatePress.
+
+**On deploy:** clear the WP Super Cache page cache. A stale local copy of `/es/learning/guide/` made `language-picker-order.spec.js` fail; an uncached copy of the page was correct.
+
+## 2026-12-26 — Make the EN/ES picker's selected language and focus clear
+
+**What it does and why:** the shared picker (guide chapters, episodes, video quotes) didn't tell screen readers which language was selected, and its white focus outline was hard to see on the white selected language.
+
+- Each language button now has `aria-pressed`, set by `site-lang.php`, `video-toggle.js` and `format-toggle.js`.
+- `src/shared/lang-picker.css`: the focus outline is drawn inside the button in its text color, so it shows on both white and blue. Buttons now fill the picker's height, which also makes them easier to click.
+- New tests in `tests/smoke/language-picker-order.spec.js` cover all three uses.
+
+**Decision:** episodes get `aria-pressed` from `video-toggle.js` on page load, not from their saved markup. Changing the saved markup would make the editor report every existing episode as invalid.
+
+**On deploy:** clear the WP Super Cache page cache.
+
+## 2026-12-26 — Guide video playlist, and two-part chapter videos
+
+**What it does and why:** the Guide page needed the Vimeo series as a playlist in English and Spanish. Vimeo's showcase embed loads the whole Vimeo site in the page, and playlist plugins can't pair the two languages. The new `custom/guide-video-playlist` block shows one player with a list of every chapter's video, plays the next one when a video ends, and switches language with the existing EN/ES picker. It reads the links already saved on the chapters, so there is nothing to keep in sync.
+
+- `src/guide-video-playlist/` (new block, no settings). Nothing plays until the visitor presses play. `/es/` starts in Spanish.
+- Chapters can have an optional second video per language (`_bitesmart_chapter_videos_part2_by_lang`), because Chapter 8's video is in two parts. "Part 1" and "Part 2" labels show only when there are two.
+- `bitesmart_guide_chapter_video_parts()` replaces `bitesmart_guide_chapter_video_ids()`. The chapter row and the playlist both use it.
+- `src/shared/lang-picker.js`: the code that marks the selected language, shared by chapters and the playlist.
+- Local database, Guide page: the 4-video `[yt_playlist]` shortcode was replaced with the block. Previous version: `app/guide-page-backup-2026-12-26.html`.
+- New test: `tests/smoke/guide-video-playlist.spec.js`, using a stand-in for Vimeo's player.
+- Follow-up, video lengths: English and Spanish versions differ by up to a minute and a half, but shared one typed label. Saving a chapter now looks up each video's length from Vimeo and stores it (`_bitesmart_chapter_video_seconds`, `src/guide-chapter-display/video-lengths.php`). Lengths show as 4:40 and change with EN/ES in the playlist. The typed length fields are gone; their old values stay in the database, unread. All 36 lengths are stored in the local database.
+- Follow-up, fewer labels: three bold labels in a stack looked busy, so an open chapter keeps only "Video language:", which shows that EN/ES doesn't change the text. "Show:" is there for screen readers only. The video length was tried bare, labeled, and as "2 min 47 sec", then removed from chapters because the player already shows it. The playlist still lists it next to each title.
+
+**Decisions:**
+- Two fixed video fields rather than an unlimited list, because only one chapter needs a second video.
+- Lengths are looked up only when a chapter is saved. A daily job to fill in missing ones was planned and dropped, because lengths rarely change. If Vimeo can't be reached, the save still works, known lengths stay, and a missing one isn't shown until the next save. A save takes 1 to 2 seconds longer.
+- Lengths are stored by Vimeo ID, not by language, so changing a link can't leave the old video's length showing.
+- Exact lengths (4:40) rather than rounded minutes. Screen readers get "4 minutes 40 seconds", because 4:40 can be read as a time of day.
+- The same Vimeo frame is reused for every video instead of being replaced, so browsers keep allowing sound when the next chapter starts by itself.
+
+**Not verified automatically:** playing a second video on real Vimeo. Vimeo's bot protection answers automated browsers with a 401 on any second video, and the existing chapter EN/ES buttons get the same answer. The first video, and moving on when it ends, were checked against real Vimeo.
+
+**Build files:** many unrelated bundles changed only by an internal webpack module number, because files were added.
+
+**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1", "Part 2", "minute(s)" and "second(s)" in TranslatePress. The YouTube Playlist Player plugin is then unused.
+
+Lengths stay blank until looked up on each site. Pushing the local database to staging brings them along. Otherwise re-save each chapter, or run this once in the site's folder on the server (about 20 seconds), before clearing the cache:
+
+```
+wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberposts" => -1 ) ) as $c ) { bitesmart_update_guide_chapter_video_lengths( $c->ID ); }'
+```
+
+**Found, not fixed:** on the Guide page, the YouTube button's playlist link is malformed and the Spotify button has no link.
+
+## 2026-12-26 — Keep the clicked guide chapter in view when another one closes
+
+**What it does and why:** on the Guide page only one chapter is open at a time. Opening a chapter while one above it was open made the page shrink above the reader, so they landed partway through the new chapter. The clicked title now stays where it was on screen. Table of Contents links had the same problem in browsers that don't correct the scroll position themselves, and now land on the chapter's start.
+
+- `src/guide-chapter-display/format-toggle.js`: `handleChapterClick()` closes the open chapter itself, then scrolls by however far the clicked title moved. `handleHashChange()` scrolls to the chapter again after opening it.
+- New tests in `tests/smoke/guide-format-toggle.spec.js` cover a click, the keyboard and a Table of Contents link. They turn off Chrome's own scroll correction, which would otherwise hide a failure.
+
+**Decision:** keep one chapter open at a time, and hold the title in place rather than scrolling it to the top on every click.
+
+**Not checked:** real Safari.
+
+**On deploy:** clear the WP Super Cache page cache.
+
+## 2026-12-26 — Title cards instead of the Vimeo player until a guide video is played
+
+**What it does and why:** Vimeo's player was about half of what a Guide page downloaded before anyone pressed play (550 KB of about 1 MB on the Guide page, 394 KB of about 760 KB on a chapter's own page), which is slow on weak connections. Guide videos now show a text title card, "Chapter 9 / What Young Children Can and Cannot Do", with the episodes' blue "Play (EN)" button. Nothing is requested from Vimeo until it's pressed. Applies to the playlist, open chapters, search results and each chapter's own page.
+
+- `src/guide-chapter-display/video-title-card.php`, `src/shared/video-title-card.js` and `.css`: the card, shared by the chapter rows and the playlist.
+- The card follows the EN/ES picker. "Capítulo" and "Parte" are fixed words in the code, matching the videos' own title cards.
+- Spanish titles come from TranslatePress. A title with no translation yet shows in English. Saving a translation refreshes the cached search results.
+- In the playlist, "Now playing:" is hidden until something plays.
+- Tests: `guide-video-playlist.spec.js` and `guide-format-toggle.spec.js` check that nothing is requested from Vimeo before a play. The playlist tests now expect the first video to start when the card is pressed.
+
+**Decisions:**
+- Text rather than images of the title cards: almost nothing to download, sharp at any size, and readable by screen readers.
+- Existing translations are looked up directly instead of with `trp_translate()`, because machine translation is on and that function would ask for missing titles while a visitor waits.
+
+**Measured result:** the download before play went from 1,029 KB to 482 KB on the Guide page (53% less) and from 764 KB to 371 KB on a chapter's own page (51% less). Vimeo requests before play went from 15 and 13 to 0. One Playwright run per page on the local site; load time wasn't measured. The README's new "Performance" section has the same table, so it's easy to find.
+
+**Checked against real Vimeo:** one click starts the video with sound in desktop Chromium, from both the playlist and a chapter. Not checked on phones: iPhones may need a second tap, because they can block sound that starts by itself.
+
+**On deploy:** translate the 17 chapter titles and "Play ({language})" in TranslatePress on each site, then clear the WP Super Cache page cache. Clear it again after any later change to a title's translation.
+
+## 2026-12-26 — Accessibility fixes on guide chapter pages
+
+**What it does and why:** an accessibility scan of the chapter pages found problems the regular tests missed, because no chapter page was in the scan list. Nothing looks different.
+
+- `src/guide-chapter-display/guide-chapter-display.php`: "About this video" is now an `h2` (it skipped from `h1` to `h3`), in a `div` instead of an `aside`, which shouldn't sit inside the main content. A small `style.css` rule keeps the heading bold, because the theme's `h2` is lighter.
+- `src/guide-single/guide-single.php`: the bottom Previous/Next links are now named "Chapter navigation, bottom of page", so screen readers can tell them from the top set.
+- `tests/helpers/paths.js`: Chapter 2's page was added to the accessibility scan. It fails on staging and production until these fixes are deployed.
+
+**Follow-up, heading color across the site:** on phones, main titles shrink to a size that needs 4.5:1 contrast, and the brand orange `#d16b0c` is only 3.6:1 on white. This affected most pages, not just chapters. All `h1` and `h2` headings now use a darker orange, `#b35a09` (4.8:1 on white, 4.55:1 on the Stage pages' cream), the same shade as the active Video/Text buttons.
+
+- `themes/twentytwentyfive-child/style.css`: new `--heading-orange` variable, used by the `h1, h2` rule. The home hero's highlighted word and the Evidence page's article title hover color use it too.
+- New test: `tests/a11y/heading-contrast-mobile.spec.js` checks headings at phone width, because the main scan runs at desktop width, where large text needs only 3:1. It fails on staging and production until this is deployed. Home isn't in it, because the scanner didn't flag that title even with the old color.
+- Decision: the brand orange itself (Accent 1) is unchanged, because borders and backgrounds use it. Enlarging phone titles was rejected (barely passes, and long titles wrap more), as were dark blue headings (biggest change in look).
+
+**On deploy:** clear the WP Super Cache page cache, and translate "Chapter navigation, bottom of page" in TranslatePress.
+
+## 2026-12-27 — Ask before a guide video restarts in another language
+
+**What it does and why:** changing the language of a guide video that was already playing restarted it without warning. The playlist's and each chapter's EN/ES picker now behave like the documentary's: once a video has been started, "Change language? The video will restart in Spanish." asks first. Cancel leaves everything as it was. Before the first play there's nothing to lose, so it switches right away. The documentary's "Switched to Spanish." and "Spanish is already selected." messages show next to the picker.
+
+- `format-toggle.js` (chapters, including search results and chapter pages) and `guide-video-playlist/view.js` use the existing dialog, `video-lang-restart-modal.js`.
+- `src/shared/lang-status.js`: the message code, moved out of `video-toggle.js` so all pickers share it.
+- The dialog's ids are now numbered, because the Guide page can have two dialogs (one per script) and screen readers would read the wrong one's text.
+- Fixed along the way: clicking a chapter's already selected language reloaded its video.
+- Tests: new cases in `guide-format-toggle.spec.js` and `guide-video-playlist.spec.js`. Two older tests expected an instant switch and were updated.
+
+**Decisions:**
+- A paused video also asks, and plays after switching, like the documentary. The playlist used to stay paused.
+- No question if the current video has no version in the chosen language, because nothing restarts.
+- In a two-part chapter with both parts started, both switch but neither plays by itself, so they don't talk over each other.
+- The message is a darker gray here than on the documentary, where it's too light for small text on white. The documentary's wasn't changed.
+- `video-toggle.js` itself isn't loaded on guide pages: it only handles videos present when the page loads, and search results add chapters later.
+
+**On deploy:** clear the WP Super Cache page cache. On `/es/`, translate the dialog and message wording in TranslatePress if it's still in English, as it is on the local site.
+
+## 2026-12-27 — Label the video language picker, and keep menus above videos
+
+**What it does and why:** on the Learning Center's front page, nothing showed that EN/ES changes the video and not the page. The picker above documentary videos now says "Video language:", like the Guide page. Open menu dropdowns were also cut through by the picker, and by the play button and video below it. Dropdowns now cover all three.
+
+- `src/video-quote/video-quote.php` and `style.css`: the label, also announced to screen readers. Applies wherever the block is used, so Home has it too.
+- `src/shared/lang-picker.css` and the theme's `css/shared-block-styles.css`: `isolation: isolate` on the picker and the video thumbnail wrapper. Their inner z-indexes (up to 10) were competing with the whole page, and WordPress gives dropdowns only 2.
+- Tests: new `tests/smoke/menu-above-videos.spec.js` (failed on all three before the fix), and label checks in `language-picker-order.spec.js`.
+
+**Decision:** contain the videos' z-indexes rather than raise the menu's, which would leave the same problem for the next block.
+
+**Not changed:** the pickers on episode cards still have no label.
+
+**Found, not fixed:** on phones, `/learning/` scrolls sideways (455px wide on a 360px screen), because the photo and text rows don't stack.
+
+**On deploy:** clear the WP Super Cache page cache, and translate "Video language:" in TranslatePress (still untranslated on the local site).

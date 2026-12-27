@@ -322,10 +322,7 @@ add_action( 'init', 'learning_search_register_block' );
 // render time (this block's own init-registered callback), not at
 // file-require time, so exact require order relative to learning-search.php
 // doesn't functionally matter, but it's required right after it here for
-// readability (same "runtime vs. require-time" fact already true of
-// guide-chapter-display.php's bitesmart_render_guide_format_controls(),
-// required much later in this file yet still safely callable from
-// learning-search.php above).
+// readability.
 require_once __DIR__ . '/src/learning-browse/learning-browse.php';
 
 function learning_browse_register_block() {
@@ -606,22 +603,23 @@ add_action( 'init', 'guide_fields_register_block' );
 require_once __DIR__ . '/src/guide-chapter-panel/guide-chapter-panel.php';
 
 // -----------------------------
-// Guide Chapter shared front-end rendering (bitesmart_render_guide_chapter_row(),
-// bitesmart_render_guide_format_controls()) + its format-toggle.js/style.css
+// Guide Chapter shared front-end rendering (bitesmart_render_guide_chapter_row())
+// + its format-toggle.js/style.css
 // enqueue. See src/guide-chapter-display/guide-chapter-display.php's header
 // comment — used by a Guide's own page, a chapter's own page, and the
 // pooled multi-Guide search page (none of which are built yet). Not a
 // registered block (no block.json) — nothing here is ever inserted via the
 // block editor.
 // -----------------------------
+require_once __DIR__ . '/src/guide-chapter-display/video-lengths.php';
+require_once __DIR__ . '/src/guide-chapter-display/video-title-card.php';
 require_once __DIR__ . '/src/guide-chapter-display/guide-chapter-display.php';
 
 // -----------------------------
 // Guide + Guide Chapter single-post front end (the_content filter, no new
 // theme template files — see src/guide-single/guide-single.php's header
 // comment for why). Requires guide-chapter-display.php above to already be
-// loaded, since it calls bitesmart_render_guide_chapter_row()/
-// bitesmart_render_guide_format_controls().
+// loaded, since it calls bitesmart_render_guide_chapter_row().
 // -----------------------------
 require_once __DIR__ . '/src/guide-single/guide-single.php';
 
@@ -646,6 +644,19 @@ function guide_description_register_block() {
     ) );
 }
 add_action( 'init', 'guide_description_register_block' );
+
+// -----------------------------
+// Guide Video Playlist block: every chapter's video in one player. Uses
+// helpers from guide-chapter-display.php, required above.
+// -----------------------------
+require_once __DIR__ . '/src/guide-video-playlist/guide-video-playlist.php';
+
+function guide_video_playlist_register_block() {
+    register_block_type( __DIR__ . '/build/guide-video-playlist', array(
+        'render_callback' => 'render_guide_video_playlist_block',
+    ) );
+}
+add_action( 'init', 'guide_video_playlist_register_block' );
 
 // -----------------------------
 // Citation admin fields (locked into the Citation CPT's canvas — see the

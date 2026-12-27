@@ -73,7 +73,10 @@ function render_video_quote_block( $attributes ) {
             <div class="video-quote-video-side">
                 <?php if ( count( $available_languages ) > 1 ) : ?>
                     <div class="video-quote-controls">
-                        <?php echo bitesmart_render_lang_picker_html( $available_languages, $active_lang ); ?>
+                        <div class="video-quote-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
+                            <span class="video-quote-lang-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
+                            <?php echo bitesmart_render_lang_picker_html( $available_languages, $active_lang ); ?>
+                        </div>
                         <p class="lang-change-status" role="status" aria-live="polite"></p>
                     </div>
                 <?php endif; ?>

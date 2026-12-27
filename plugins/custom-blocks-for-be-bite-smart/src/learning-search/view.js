@@ -35,8 +35,7 @@ const LOG_DEBOUNCE_MS = 700; // separate, longer "typing settled" delay before a
 // getEnabledTypes() below. Assumes one Stage's worth of
 // checkboxes per page (this codebase's existing convention — see e.g.
 // custom/learning-search being "placed once per Stage archive page"), so
-// no data-stage scoping here, same as format-toggle.js's own page-wide
-// .guide-format-checkbox sync. Mutating .checked directly (not
+// no data-stage scoping here. Mutating .checked directly (not
 // dispatchEvent) is deliberate — it doesn't fire another "change" event, so
 // this can't loop; browse.js has its own identical copy of this function
 // and its own document-level listener that reacts to the SAME single
@@ -190,15 +189,6 @@ function initLearningSearchBlock(block) {
       );
     } else {
       results.innerHTML = matches.map((match) => match.item.html).join("");
-      // Freshly-inserted card markup starts with the SERVER-rendered
-      // default format visibility baked in (every checkbox "on") — this
-      // reconciles it against whatever the visitor's global "Show video"/
-      // "Show text" checkboxes actually say right now. Optional-chained:
-      // this file doesn't assume format-toggle.js is loaded (e.g. a Stage
-      // whose card list has zero Guide Chapters still runs this same code
-      // path). See window.bitesmartApplyGuideFormatState's own comment in
-      // format-toggle.js for why this hook exists.
-      window.bitesmartApplyGuideFormatState?.();
       const countKey = matches.length === 1 ? "results-count-one" : "results-count-other";
       const countFallback = matches.length === 1 ? "1 result" : "{count} results";
       status.textContent = stringFor(countKey, countFallback).replace("{count}", matches.length);

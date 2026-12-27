@@ -51,8 +51,7 @@
  */
 
 /**
- * A Guide's own page: the format-toggle controls, then every one of its
- * chapters as a native-accordion list (see
+ * A Guide's own page: every one of its chapters as a native-accordion list (see
  * bitesmart_render_guide_chapter_row()'s `accordion_group` — every chapter
  * here shares one group, so opening one auto-closes the others, matching
  * Janet's "accordion is friendliest" call). Ordered by Chapter Number,
@@ -99,19 +98,6 @@ function bitesmart_render_guide_single( $guide_id ) {
     ?>
     <div class="guide-single">
         <?php if ( $chapters_with_sections ) : ?>
-            <?php
-            // NOT rendering bitesmart_render_guide_format_controls() here as
-            // of 2026-08-28 (was, always, before that) — Janet confirmed this
-            // block is placed on the SAME page as the pooled Guide-stage
-            // custom/learning-search block (stage_slug === 'guide'), which
-            // renders its own copy of this exact bar; that sibling copy is
-            // enough, same "one filter is enough" call as
-            // custom/learning-browse's now-dropped "Filter by type" copy
-            // (see learning-browse.php). See
-            // bitesmart_render_guide_format_controls()'s own docblock
-            // (guide-chapter-display.php) for the full up-to-date picture of
-            // where this bar renders.
-            ?>
             <?php
             $current_section = null;
             $chapter_rows    = '';
@@ -171,22 +157,23 @@ function bitesmart_render_guide_single( $guide_id ) {
  *
  * @param WP_Post|null $previous Previous published chapter.
  * @param WP_Post|null $next Next published chapter.
+ * @param string       $label Accessible name. Must differ between navs on the same page.
  * @return string
  */
-function bitesmart_render_guide_chapter_navigation( $previous, $next ) {
+function bitesmart_render_guide_chapter_navigation( $previous, $next, $label ) {
     if ( ! $previous && ! $next ) {
         return '';
     }
 
     ob_start();
     ?>
-    <nav class="guide-chapter-navigation guide-chapter-breadcrumb" aria-label="<?php esc_attr_e( 'Chapter navigation', 'custom-blocks' ); ?>">
+    <nav class="guide-chapter-navigation guide-chapter-breadcrumb" aria-label="<?php echo esc_attr( $label ); ?>">
         <?php if ( $previous ) : ?>
             <a class="guide-chapter-navigation-previous" href="<?php echo esc_url( get_permalink( $previous ) ); ?>">
                 <?php
                 printf(
-                    /* translators: %s: previous chapter title */
-                    esc_html__( '← Previous: %s', 'custom-blocks' ),
+                    /* translators: %s: previous chapter title. &nbsp; keeps the arrow from wrapping onto a line by itself. */
+                    esc_html__( '←&nbsp;Previous: %s', 'custom-blocks' ),
                     esc_html( get_the_title( $previous ) )
                 );
                 ?>
@@ -196,8 +183,8 @@ function bitesmart_render_guide_chapter_navigation( $previous, $next ) {
             <a class="guide-chapter-navigation-next" href="<?php echo esc_url( get_permalink( $next ) ); ?>">
                 <?php
                 printf(
-                    /* translators: %s: next chapter title */
-                    esc_html__( 'Next: %s →', 'custom-blocks' ),
+                    /* translators: %s: next chapter title. &nbsp; keeps the arrow from wrapping onto a line by itself. */
+                    esc_html__( 'Next: %s&nbsp;→', 'custom-blocks' ),
                     esc_html( get_the_title( $next ) )
                 );
                 ?>
@@ -254,7 +241,6 @@ function bitesmart_render_guide_chapter_single( $chapter_id ) {
             break;
         }
     }
-    $chapter_navigation = bitesmart_render_guide_chapter_navigation( $previous_chapter, $next_chapter );
 
     // The breadcrumb is the top-of-page counterpart to the chapter row's
     // "Part of" link. Only rendered when the parent Guide resolves.
@@ -314,7 +300,7 @@ function bitesmart_render_guide_chapter_single( $chapter_id ) {
 
         <h1 class="guide-chapter-heading"><?php echo esc_html( get_the_title( $post ) ); ?></h1>
 
-        <?php echo $chapter_navigation; // phpcs:ignore ?>
+        <?php echo bitesmart_render_guide_chapter_navigation( $previous_chapter, $next_chapter, __( 'Chapter navigation', 'custom-blocks' ) ); // phpcs:ignore ?>
 
         <?php
         echo bitesmart_render_guide_chapter_row( $chapter_id, array( // phpcs:ignore
@@ -329,7 +315,7 @@ function bitesmart_render_guide_chapter_single( $chapter_id ) {
         ) );
         ?>
 
-        <?php echo $chapter_navigation; // phpcs:ignore ?>
+        <?php echo bitesmart_render_guide_chapter_navigation( $previous_chapter, $next_chapter, __( 'Chapter navigation, bottom of page', 'custom-blocks' ) ); // phpcs:ignore ?>
 
         <?php
         // "Share this Chapter" — sits right above the AddToAny share

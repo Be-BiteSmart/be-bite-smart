@@ -55,8 +55,7 @@
  * filter usable from the search block alone, without needing the browse
  * block present. view.js and browse.js each keep every copy on the page in
  * sync and both re-apply their own filtering whenever ANY copy changes — one
- * consistent setting, not independently-behaving filters, same idea as the
- * "Show video/text" bar's own cross-block sync (format-toggle.js).
+ * consistent setting, not independently-behaving filters.
  *
  * As of 2026-08-28 this filter runs on the `media_type` taxonomy
  * (Video/Short Answer/Article/Image — see includes/media-type-taxonomy.php
@@ -368,6 +367,8 @@ function bitesmart_stage_cards_template_version() {
         __DIR__ . '/../resource-display/resource-display.php',
         __DIR__ . '/../episode-display/episode-display.php', // holds render_episode_search_card() too, not just render_episode_block()
         __DIR__ . '/../guide-chapter-display/guide-chapter-display.php', // holds render_guide_chapter_pooled_card() too, not just bitesmart_render_guide_chapter_row() (render_guide_chapter_search_card(), the old real-Stage teaser, was deleted outright 2026-09-04 along with the listing it belonged to)
+        __DIR__ . '/../guide-chapter-display/video-title-card.php', // the video title card inside guide chapter cards
+        __DIR__ . '/../includes/site-lang.php', // the EN/ES video picker inside guide chapter cards
         __FILE__, // this file's own bitesmart_build_stage_card_list() builds each card's SHAPE (id/type/mediaTypes/html/searchText), not just its 'html' — added 2026-08-28 when 'mediaTypes' was added, after a stale-cache Undefined-array-key warning on 'mediaTypes' surfaced: a cache built by the OLD version of this function (no 'mediaTypes' key) was still valid by generation-counter/other-templates' mtimes, so it kept being served as-is. Same reasoning as every other file in this array, just easy to miss since this file authors the array shape rather than any one card's HTML.
     );
     // book-display.php and coloring-book-display.php deliberately NOT in
@@ -847,7 +848,6 @@ function render_learning_search_block( $attributes ) {
 
         ?>
 
-        <div class="learning-search-controls-row">
         <div class="learning-search-box" role="search">
             <?php
             /*
@@ -883,17 +883,6 @@ function render_learning_search_block( $attributes ) {
             <p class="learning-search-status" aria-live="polite"></p>
             <?php /* Deliberately no aria-live here — results is rich, multi-card content (headings, links, an accordion each); making it a live region would have screen readers try to re-announce all of that on every keystroke's re-render. The concise status text above ("3 results") is the one thing that should be announced live. */ ?>
             <div class="learning-search-results"></div>
-        </div>
-
-        <?php
-        // Only rendered on the pooled Guide pseudo-stage (stage_slug ===
-        // 'guide'), where the card list is 100% chapters — never on a real
-        // Stage page. Kept after the search box so the Guide-specific layout
-        // can place it on the right, then below the search on small screens.
-        if ( 'guide' === $stage_slug ) {
-            echo bitesmart_render_guide_format_controls(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- own trusted markup
-        }
-        ?>
         </div>
 
         <?php bitesmart_render_learning_search_data( $cards, $instance_id ); ?>

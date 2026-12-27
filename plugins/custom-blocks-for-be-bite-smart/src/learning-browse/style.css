@@ -31,11 +31,8 @@
    2026-08-28 — its padding, bottom margin, AND flex layout all moved into
    the theme's shared .custom-block-filter-bar class
    (shared-block-styles.css, added alongside this class in the PHP markup)
-   once Janet asked for this wrapper's look to fully match
-   custom/guide-single's/custom/learning-*'s own "Show: Video/Text" bar
-   (.guide-format-controls, guide-chapter-display/style.css) — this
-   wrapper's own values won throughout (20px margin, and this rule's own
-   flex/gap below is what the shared class's flex is copied from); see the
+   (this wrapper's own flex/gap below is what the shared class's flex is
+   copied from); see the
    shared class's own comment for the full reasoning, including why making
    the wrap div a flex container too is harmless alongside the fieldset
    below (its own separate, real flex row) rather than a conflict. The
@@ -68,11 +65,7 @@
    onto its own line above the button row rather than squeezing inline
    before it, bottom padding) moved into the theme's shared
    .custom-block-filter-bar-legend class (shared-block-styles.css, added
-   alongside this class in the PHP markup), once Janet asked for
-   custom/guide-single's/custom/learning-*'s own "Show:" label
-   (.guide-format-controls-label, guide-chapter-display/style.css) to match
-   this legend's look — this legend's own values won (guide's previous
-   small/grey inline look was dropped, not merged). The class name is kept
+   alongside this class in the PHP markup). The class name is kept
    in markup for its semantic meaning, even though it carries no CSS of its
    own right now. */
 

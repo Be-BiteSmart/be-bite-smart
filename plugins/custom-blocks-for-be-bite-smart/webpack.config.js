@@ -35,6 +35,8 @@ module.exports = {
     "guide-chapter-display/format-toggle": "./src/guide-chapter-display/format-toggle.js",
     "guide-single/index": "./src/guide-single/index.js",
     "guide-description/index": "./src/guide-description/index.js",
+    "guide-video-playlist/index": "./src/guide-video-playlist/index.js",
+    "guide-video-playlist/view": "./src/guide-video-playlist/view.js",
     "citation-fields/index": "./src/citation-fields/index.js",
     "guide-references/index": "./src/guide-references/index.js",
     "learning-search/index": "./src/learning-search/index.js",

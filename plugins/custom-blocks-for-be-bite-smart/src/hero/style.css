@@ -182,7 +182,7 @@
 
 .dbp-heading__highlight {
   font-style: italic;
-  color: var(--wp--preset--color--accent-1);
+  color: var(--heading-orange, #b35a09);
   line-height: inherit;
   font-weight: 500;
   border-radius: 0.15em;

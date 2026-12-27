@@ -27,8 +27,7 @@
  * No require-order dependency on that file: none of these are called until
  * THIS block's render callback actually runs (well after every plugin file
  * has loaded), only required after it in custom-blocks-for-be-bite-smart.php
- * for readability — same "runtime vs. require-time" fact already true of
- * guide-chapter-display.php's bitesmart_render_guide_format_controls().
+ * for readability.
  *
  * Independently calls bitesmart_build_stage_card_list() for the same Stage
  * a sibling custom/learning-search block would use — a cheap transient-
@@ -84,19 +83,6 @@ function render_learning_browse_block( $attributes ) {
         // still read/sync checkboxes page-wide rather than "this block's
         // own", so removing this block's copy doesn't change its filtering
         // behavior at all — it just stops duplicating the UI.
-
-        // Same conditional as custom/learning-search's own copy (see that
-        // block's render_learning_search_block()) — only the pooled Guide
-        // pseudo-stage (100% chapters) shows the global bar; a real Stage
-        // page relies on each chapter's own per-chapter badges instead, so
-        // a handful of chapters mixed into a Q&A/Resource list doesn't get
-        // a global control that applies to almost nothing on screen. In
-        // practice this block is never placed on the Guide page at all
-        // (see file header), so this never renders here — kept for
-        // symmetry/documentation and in case that changes.
-        if ( 'guide' === $stage_slug ) {
-            echo bitesmart_render_guide_format_controls(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- own trusted markup
-        }
         ?>
 
         <div class="learning-search-browse">

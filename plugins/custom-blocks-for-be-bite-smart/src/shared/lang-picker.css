@@ -1,9 +1,9 @@
 /* ── Language picker (2+ languages available) ──
-   Shared by episode-card (switches to a different Vimeo video per language)
-   and video-quote (swaps subtitle/audio track live on one Vimeo video).
-   Imported into both blocks' entry files so each gets its own bundled
-   style chunk — a page with only one of the two blocks still gets the
-   picker styled correctly. */
+   Shared by episode-card and guide-chapter-display (switch to a different
+   Vimeo video per language) and video-quote (swaps subtitle/audio track live
+   on one Vimeo video). Imported into each one's style.css so each gets its
+   own bundled copy — a page with only one of them still gets the picker
+   styled correctly. */
 .episode-lang-picker {
   --lang-count: 2;
   --lang-index: 0;
@@ -31,6 +31,7 @@
 
 .lang-segments {
   position: relative;
+  align-self: stretch; /* segments fill the picker, so the focus outline clears the text */
   z-index: 10;
   display: flex;
   width: 100%;
@@ -55,10 +56,11 @@
   line-height: 1;
 }
 
+/* Drawn inside the segment in the text color, so it contrasts with both the
+   white selected segment and the blue unselected ones. */
 .lang-segment:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
 }
 
 .lang-segment.active {
@@ -83,6 +85,25 @@
   opacity: 0.75;
 }
 
+/* On the Guide page, the status sits at the end of the label + picker row. On
+   phones it doesn't fit there, so it gets its own line, always reserved so the
+   video doesn't jump. */
+.lang-change-status--inline {
+  min-height: 1lh;
+  text-align: start;
+}
+
+/* The faded gray above is too light for small text on white. */
+.lang-change-status--inline.is-visible {
+  opacity: 1;
+}
+
+@media (max-width: 599px) {
+  .lang-change-status--inline {
+    flex-basis: 100%;
+  }
+}
+
 /* Legacy EN/ES toggle (saved HTML until re-saved) */
 .language-toggle-container {
   display: flex;
@@ -100,6 +121,7 @@
 
 .episode-lang-picker,
 .language-toggle {
+  isolation: isolate; /* keeps the z-indexes inside, so open menus cover the picker */
   box-sizing: border-box;
   width: 9rem;
   max-width: 100%;
@@ -149,9 +171,8 @@
 }
 
 .toggle-label:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
 }
 
 .toggle-label.active {

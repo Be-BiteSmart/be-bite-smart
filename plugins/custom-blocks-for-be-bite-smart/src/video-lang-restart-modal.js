@@ -69,6 +69,10 @@ function ensureModal() {
     return;
   }
 
+  // The Guide page runs two scripts that each bundle this file, so there can be
+  // two dialogs. Their ids must differ or one gets announced as the other.
+  const idSuffix = document.querySelectorAll(".video-lang-restart-modal").length + 1;
+
   modalEl = document.createElement("div");
   modalEl.className = "video-lang-restart-modal";
   modalEl.hidden = true;
@@ -85,11 +89,11 @@ function ensureModal() {
 
   titleEl = document.createElement("h2");
   titleEl.className = "video-lang-restart-modal__title";
-  titleEl.id = "video-lang-restart-modal-title";
+  titleEl.id = `video-lang-restart-modal-title-${idSuffix}`;
 
   messageEl = document.createElement("p");
   messageEl.className = "video-lang-restart-modal__message";
-  messageEl.id = "video-lang-restart-modal-desc";
+  messageEl.id = `video-lang-restart-modal-desc-${idSuffix}`;
 
   panelEl.setAttribute("aria-labelledby", titleEl.id);
   panelEl.setAttribute("aria-describedby", messageEl.id);

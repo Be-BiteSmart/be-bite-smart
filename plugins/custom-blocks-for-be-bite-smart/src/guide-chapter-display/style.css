@@ -6,6 +6,11 @@
    no JS — same reasoning as custom/qa-entry (see qa-entry-display.php).
    ───────────────────────────────────────────────────────────────────────────── */
 
+/* The EN/ES video picker. A chapter's own page has no episode or video-quote
+   block to bring these rules in, so it needs its own copy. */
+@import "../shared/lang-picker.css";
+@import "../shared/video-title-card.css";
+
 .guide-chapter-row {
   margin-bottom: 8px;
 }
@@ -36,7 +41,11 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
   display: none; /* removes Chrome/Safari's default marker */
 }
 
+/* min-width plus the summary's 12px gap is the indent .guide-chapter-body
+   uses, so an open chapter's content lines up with its title for one- and
+   two-digit chapter numbers. Change both together. */
 .guide-chapter-index {
+  min-width: 1.5rem;
   font-family: var(--wp--preset--font-family--monospace, monospace);
   font-size: var(--wp--preset--font-size--medium);
   color: var(--wp--preset--color--contrast-2, #6b6b6b);
@@ -91,19 +100,32 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
    breakpoint overrides, since it's just normal-flow content now. See git
    history / CHANGES-2026-09.md if you want the full story, including a
    real Chromium <details> positioning gotcha hit along the way. */
-.guide-chapter-badges {
+.guide-chapter-badges,
+.guide-chapter-lang-row {
   display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.guide-chapter-badges--with-label {
+  flex-wrap: wrap;
   align-items: center;
+  gap: 10px;
 }
 
-body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-controls-label {
-  width: auto;
-  padding: 0;
+.guide-chapter-badges {
+  margin-bottom: 24px;
+}
+
+.guide-chapter-lang-row {
+  margin-bottom: 16px;
+}
+
+.guide-chapter-control-label {
+  font-size: var(--wp--preset--font-size--medium);
+  font-weight: 600;
+}
+
+/* Smaller than the shared picker (lang-picker.css), which is sized to sit
+   alone under an episode. Here it shares a row with a label. */
+.guide-chapter-video .episode-lang-picker {
+  width: calc(var(--lang-count) * 3.5rem);
+  height: 2.75rem;
 }
 
 /* Real <button>s now (see guide-chapter-display.php) — this resets the
@@ -115,7 +137,7 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
   align-items: center;
   font: inherit;
   font-size: var(--wp--preset--font-size--medium);
-  padding: 2px 9px;
+  padding: 6px 14px;
   border-radius: 20px;
   border: 1px solid transparent;
   background: none;
@@ -156,10 +178,9 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
    that entire flattened pill at 35% alpha onto the page background, which
    drags BOTH the background and the white text back toward the page color
    together, collapsing contrast to roughly 1.5:1 (WCAG AA needs 4.5:1 for
-   text this small). Reuses the SAME already-accessible off-state colors
-   this exact page's global "Show: Video/Text" bar already uses (see
-   .guide-format-toggle:has(.guide-format-checkbox:not(:checked)) further
-   down) rather than inventing a second off-state color scheme — full-
+   text this small). Uses the same off-state colors as
+   the "Filter by type" pills (.learning-search-type-toggle,
+   learning-browse/style.css) rather than inventing a second scheme: full-
    opacity dark-grey text/border on white, ~10:1 contrast. Still reads as
    clearly different from .is-active (filled orange) and from .is-inactive
    below (that state is genuinely exempt from contrast requirements —
@@ -205,8 +226,7 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
    the rest of the site) — now the same preset token .guide-chapter-title
    uses above, not a muted/small-metadata look. This is chapter preview
    text a visitor scans before deciding to open a chapter, not secondary
-   metadata like the byline-style text elsewhere in this file that's
-   deliberately small (e.g. .guide-chapter-video-duration). Not a real <p>
+   metadata. Not a real <p>
    either, same reason as .guide-chapter-title above (inside <summary>,
    HTML restricts it to phrasing content) — see that rule's comment. */
 .guide-chapter-summary-text {
@@ -229,8 +249,22 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
 }
 
 .guide-chapter-body {
-  margin-top: 16px;
-  padding-left: 32px;
+  margin-top: 20px;
+  padding-top: 24px;
+  padding-left: calc(1.5rem + 12px); /* see .guide-chapter-index */
+  border-top: 1px solid #d0e4eb;
+}
+
+/* No chapter number (the Introduction), so its title has no indent to match. */
+.guide-chapter-summary:not(:has(.guide-chapter-index)) + .guide-chapter-body {
+  padding-left: 0;
+}
+
+/* The indent costs too much width on phones. */
+@media (max-width: 600px) {
+  .guide-chapter-body {
+    padding-left: 0;
+  }
 }
 
 .guide-chapter-missing-note {
@@ -240,17 +274,21 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
 }
 
 .guide-chapter-video {
-  margin-bottom: 16px;
+  margin-bottom: 32px;
 }
 
 .guide-chapter-video-intro {
   margin-bottom: 16px;
 }
 
-.guide-chapter-video-duration {
-  font-size: 0.85em;
-  color: var(--wp--preset--color--contrast-2, #6b6b6b);
-  margin: 4px 0;
+/* The theme's h2 is lighter than the h3 look this card was designed with. */
+.guide-chapter-video-intro .custom-block-accent-heading {
+  font-weight: 600;
+}
+
+.guide-chapter-video-part-label {
+  font-weight: 600;
+  margin: 24px 0 4px;
 }
 
 .guide-chapter-video-frame {
@@ -329,14 +367,19 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
    reverted the same day from a nested <details> accordion once the real
    text turned out to need richer formatting than a plain meta field could
    hold — now a plain link to the site's existing /legal/ Page instead) —
-   grouped here since all three share an identical muted/small-text
-   treatment, not by coincidence. */
+   grouped here since all three share the same muted color and spacing. Only
+   the usage rights link is small: the other two are real navigation, so they
+   match the breadcrumb and Previous/Next links. */
 .guide-chapter-parent-link,
 .guide-chapter-own-link,
 .guide-chapter-usage-rights-link {
   margin-top: 16px;
-  font-size: 0.85em;
+  font-size: var(--wp--preset--font-size--medium);
   color: var(--wp--preset--color--contrast-2, #6b6b6b);
+}
+
+.guide-chapter-usage-rights-link {
+  font-size: 0.85em;
 }
 
 /* Downloadable PDF — always shown when uploaded, independent of the
@@ -358,14 +401,13 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
    free with the same class, not extra work here. Only the layout (wrapper
    spacing/wrapping) is this file's job. */
 .guide-chapter-downloads {
-  margin-top: 16px;
+  margin-top: 32px;
 }
 
 .guide-chapter-downloads-label {
-  margin: 0 0 8px;
-  font-size: 0.85em;
+  margin: 0 0 16px;
+  font-size: var(--wp--preset--font-size--medium);
   font-weight: 600;
-  color: var(--wp--preset--color--contrast-2, #6b6b6b);
 }
 
 .guide-chapter-download-buttons {
@@ -386,117 +428,6 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
    is unwanted either way. */
 body:not(.block-editor-page) .guide-chapter-download-buttons .block-toggle-btn {
   margin-top: 0 !important;
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   Shared format-toggle controls bar
-   Rendered once per page by bitesmart_render_guide_format_controls() —
-   never per chapter. See format-toggle.js for the localStorage/visibility
-   logic.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-/* No .guide-format-controls rule of its own left here as of 2026-08-28 —
-   its flex layout, padding, AND bottom margin all moved into the theme's
-   shared .custom-block-filter-bar class (shared-block-styles.css, added
-   alongside this class in guide-chapter-display.php's markup), once Janet
-   asked for this bar to fully match custom/learning-search's/
-   custom/learning-browse's own "Filter by type" wrapper
-   (.learning-search-type-filter-wrap, learning-browse/style.css) — that
-   other wrapper's own values won throughout (20px margin, 8px 10px gap);
-   see the shared class's own comment for the full reasoning. This bar's
-   own border-top/border-bottom (previously matching that other wrapper's
-   too) was deliberately dropped by Janet earlier today, not moved
-   anywhere. The class name is kept in markup for its semantic meaning,
-   even though it carries no CSS of its own right now. */
-
-/* No .guide-format-controls-label rule of its own left here as of
-   2026-08-28 — its previous small/grey inline look (font-size, color) is
-   GONE, not moved: Janet asked for this label to match
-   custom/learning-search's/custom/learning-browse's own "Filter by type"
-   legend (.learning-search-type-filter-legend, learning-browse/style.css)
-   instead, which is bold and sits on its own line above the pill row. That
-   look now lives in the theme's shared .custom-block-filter-bar-legend
-   class (shared-block-styles.css, added alongside this class in
-   guide-chapter-display.php's markup) — see that class's own comment. The
-   class name is kept in markup for its semantic meaning, even though it
-   carries no CSS of its own right now. */
-
-/* Pill/button look, matching custom/learning-browse's own "Filter by type"
-   checkboxes (.learning-search-type-toggle, learning-browse/style.css) —
-   same accent-3 (yellow) fill + black text while ON (checked), outlined/
-   unfilled while OFF, per Janet: "match the styling of the other filter,
-   yellow pills." Markup here was already the identical shape (a <label>
-   wrapping a real checkbox + text), so this is purely a CSS rename/reuse
-   of that same pattern, not a markup change. Filled-vs-outlined rather
-   than two different fill colors is deliberate (kept from the original):
-   WCAG 1.4.1 (Use of Color) wants state conveyed by more than color alone,
-   and a fill/outline swap reads as a distinct shape change even for a
-   colorblind visitor. The real <input type="checkbox"> stays in the DOM,
-   focusable and announced as checked/not-checked by a screen reader — only
-   visually hidden below (standard clip-based technique, NOT display:none,
-   which would remove it from the tab order). Clicking anywhere on the pill
-   still toggles it: native <label>-wraps-<input>, no JS needed for that
-   part (format-toggle.js only reacts to the resulting "change" event). */
-.guide-format-toggle {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--wp--preset--color--accent-3);
-  color: #000;
-  border: 2px solid var(--wp--preset--color--accent-3);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-/* Visually hidden, not display:none — a screen reader still finds it, Tab
-   still reaches it, and the :focus-visible rule below still fires on it. */
-.guide-format-checkbox {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* OFF state — :has() reads the real checkbox state, so this can't drift
-   out of sync with what a screen reader announces. Same white-fill/dark-
-   grey-text/border combo as the type-filter pills' own OFF state. */
-.guide-format-toggle:has(.guide-format-checkbox:not(:checked)) {
-  background: #fff;
-  color: #3f3f46;
-  border-color: #71717a;
-}
-
-.guide-format-toggle:hover {
-  filter: brightness(0.95);
-}
-
-/* Focus ring on the whole pill (not just the now visually-hidden
-   checkbox) so keyboard focus is easy to see. */
-.guide-format-toggle:has(.guide-format-checkbox:focus-visible) {
-  outline: 2px solid #154862;
-  outline-offset: 2px;
-}
-
-.guide-format-warning {
-  flex-basis: 100%;
-  margin: 0;
-  font-size: 0.85em;
-  color: var(--wp--preset--color--contrast-2, #6b6b6b);
-}
-
-.guide-format-warning[hidden] {
-  display: none;
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -533,7 +464,7 @@ body:not(.block-editor-page) .guide-chapter-download-buttons .block-toggle-btn {
 .guide-toc {
   margin-bottom: 24px;
   padding: 16px 20px;
-  border: 1px solid #d0e4eb; /* same border-line color as .guide-format-controls/.learning-search-type-filter-wrap and guide-references/download-card's own dividers — this codebase's established color for a light section/box border, not a real --wp--preset--color token */
+  border: 1px solid #d0e4eb; /* same border-line color as guide-references/download-card's own dividers — this codebase's established color for a light section/box border, not a real --wp--preset--color token */
   border-radius: 8px;
 }
 
@@ -690,7 +621,9 @@ body.single-guide_chapter .wp-block-post-title {
 
 .guide-chapter-body--standalone {
   margin-top: 0;
+  padding-top: 0;
   padding-left: 0;
+  border-top: 0;
 }
 
 /* "Share this Chapter" — the very last thing in
@@ -710,8 +643,7 @@ body.single-guide_chapter .wp-block-post-title {
    Real page-heading styling (theme defaults), same "no font-size/color
    override" choice as .guide-chapter-share-heading above — these mark
    genuine sections of the page, not small muted metadata. First heading
-   in the list sits directly under the "Show: Video/Text" bar, so its own
-   top margin already provides enough separation without doubling up; only
+   in the list needs no extra space above it; only
    headings AFTER the first one need extra top margin to separate them
    from the previous section's last chapter. */
 .guide-chapter-list > .guide-section-heading {
