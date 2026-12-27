@@ -1,14 +1,16 @@
 #!/bin/bash
 
 # read-staging-db.sh
-# Read-only view of staging's database, for a developer's machine:
+# Read-only view of staging, for a developer's machine:
 #   status - what was edited recently, by whom, and what is open right now
 #   export - a full SQL dump on stdout
+#   media-list   - size and path of each media file
+#   media-export - a tar of the media files whose paths arrive on stdin
 #
 # Security note: invoked via a forced `command=` in authorized_keys (see
 # authorized_keys_template, "staging-read-deploy" key). $SSH_ORIGINAL_COMMAND
-# is client-controlled, so it is only ever compared against the two words
-# above and never executed. This script must never write to the database.
+# is client-controlled, so it is only ever compared against the words above
+# and never executed. This script must never write to staging.
 #
 # Location: /home/USER/ on DreamHost server
 # Trigger: local-only-scripts/staging-db-status.sh, pull-staging-db.sh and
@@ -22,10 +24,13 @@ STAGING_PATH="/home/USER/staging.SITENAME.org"
 LOCK_FILE="/home/USER/sync-staging-db.lock"
 
 ACTION="${SSH_ORIGINAL_COMMAND:-}"
-if [[ "$ACTION" != "status" && "$ACTION" != "export" ]]; then
-  echo "ERROR: Only 'status' or 'export' is allowed." >&2
-  exit 1
-fi
+case "$ACTION" in
+  status|export|media-list|media-export) ;;
+  *)
+    echo "ERROR: Only status, export, media-list or media-export is allowed." >&2
+    exit 1
+    ;;
+esac
 
 # Fail-closed environment check, same as import-local-db-to-staging.sh.
 HTTP_HOST=$(wp option get siteurl --path="$STAGING_PATH" 2>/dev/null || echo "")
@@ -37,6 +42,33 @@ fi
 # Shared lock: readers can overlap each other, but not an import.
 exec 200>"$LOCK_FILE"
 flock -n -s 200 || { echo "ERROR: A database import is running. Try again shortly." >&2; exit 1; }
+
+# Prints "size<TAB>path" for each media file under a folder.
+# Keep identical in read-staging-db.sh, import-local-db-to-staging.sh and
+# copy-staging-media.sh: it decides what may be copied, on both sides.
+media_list() {
+  (cd "$1" && find . -regextype posix-extended -type f \
+    -iregex '\./20[0-9]{2}/[0-9]{2}/[^/]+\.(jpe?g|png|gif|webp|avif|svg|pdf|docx|mp4|mp3)' \
+    ! -iregex '.*\.(php[0-9]*|pht|phtml|phar)\..*' \
+    ! -name '*[[:cntrl:]]*' -printf '%s\t%P\n')
+}
+
+if [[ "$ACTION" == "media-list" || "$ACTION" == "media-export" ]]; then
+  UPLOADS="$STAGING_PATH/wp-content/uploads"
+  if [[ "$ACTION" == "media-list" ]]; then
+    media_list "$UPLOADS"
+    exit 0
+  fi
+  WANTED=$(LC_ALL=C sort -u)
+  # Every requested path must be one media-list would have shown, which rules
+  # out "..", links, and anything that isn't media.
+  if [[ -z "$WANTED" || -n "$(LC_ALL=C comm -23 <(echo "$WANTED") <(media_list "$UPLOADS" | cut -f2- | LC_ALL=C sort))" ]]; then
+    echo "ERROR: Asked for a file that isn't in staging's media list." >&2
+    exit 1
+  fi
+  echo "$WANTED" | tr '\n' '\0' | tar -C "$UPLOADS" --hard-dereference --null -T - -cf -
+  exit 0
+fi
 
 PREFIX=$(wp db prefix --path="$STAGING_PATH")
 if [[ ! "$PREFIX" =~ ^[A-Za-z0-9_]+$ ]]; then

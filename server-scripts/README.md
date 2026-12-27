@@ -51,8 +51,8 @@ This setup has been reviewed at the design level (see the Security Review sectio
 - `sync-to-staging-post.sh` - Post-sync cleanup that deactivates Wordfence and purges WP Super Cache on staging (each only if installed there) — runs after both `sync-staging-db.sh` and `import-local-db-to-staging.sh`, since either one can leave WP Super Cache serving stale HTML for content the DB sync just changed
 - `deploy-staging-branch.sh` - Checks out and pulls a specific branch on staging (used for PR deployments; validates branch name against strict allowlist before any git operations)
 - `staging-deploy-wrapper.sh` - **Deprecated** - Wrapper script that combines git pull and sync. Not recommended due to privilege escalation risk. Use separate SSH keys instead (see Step 4).
-- `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging). Refuses if staging was edited after the developer checked it, and backs up staging's current DB first. Triggered manually via `local-only-scripts/push-local-db-to-staging.sh`, never by CI.
-- `read-staging-db.sh` - Read-only: lists staging's recent edits (`status`) or streams a DB dump (`export`). Used by the scripts in `local-only-scripts/`.
+- `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging). Refuses if staging was edited after the developer checked it, and backs up staging's current DB first. Also adds media files staging is missing (`media`). Triggered manually via `local-only-scripts/push-local-db-to-staging.sh`, never by CI.
+- `read-staging-db.sh` - Read-only: lists staging's recent edits (`status`), streams a DB dump (`export`), and lists or streams media files (`media-list`, `media-export`). Used by the scripts in `local-only-scripts/`.
 
 ## Deployment Instructions
 
@@ -231,7 +231,7 @@ If staging is edited between the list and the import, the server refuses the pus
 - Editor names are a best guess for content without revisions (guides, guide chapters, media), and can show as "unknown". The times are reliable.
 - "Being edited right now" uses WordPress's edit lock, which can linger for a couple of minutes or miss a sleeping laptop.
 - An edit saved during the few seconds of the import itself can still be lost.
-- Uploaded files are not copied in either direction.
+- Media files are only ever added, never replaced or deleted. See [Images and PDFs](../local-only-scripts/README.md#images-and-pdfs).
 
 **One-time setup**, in addition to Steps 1–4 above:
 1. Upload `import-local-db-to-staging-template.sh` as `/home/USER/import-local-db-to-staging.sh`, **then** `read-staging-db-template.sh` as `/home/USER/read-staging-db.sh`. For both: fill in placeholders, check LF line endings, `chmod 700`. In that order, because an older import script ignores the "edited since you checked" test.
@@ -274,12 +274,15 @@ If staging is edited between the list and the import, the server refuses the pus
 6. **Imports** the local dump, then **rewrites URLs** local → staging
 7. **Runs the same post-sync cleanup** (`sync-to-staging-post.sh`) as the prod→staging path
 
+With the command `media` it does something separate: it unpacks a bundle of media files outside the website, refuses all of it if anything isn't a known media type in a dated folder, then adds only the files staging doesn't have. The database isn't touched.
+
 ### read-staging-db.sh
 
-1. **Accepts only `status` or `export`** from `$SSH_ORIGINAL_COMMAND`
+1. **Accepts only `status`, `export`, `media-list` or `media-export`** from `$SSH_ORIGINAL_COMMAND`
 2. **Checks environment**, fail-closed, same as the import script
 3. **Takes the same lock file** in shared mode, so it never reads a half-imported database
 4. **`status`** lists the 100 latest edits and any active edit locks, from data WordPress already keeps (no plugin needed); **`export`** streams a dump without Wordfence tables
+5. **`media-list`** lists the media files in the dated upload folders; **`media-export`** streams the ones asked for, and refuses any path not on that list
 
 ## Safety Features
 

@@ -18,10 +18,14 @@
 # "whatever wp db import does with untrusted SQL," which is the same trust
 # boundary sync-staging-db.sh already accepts for production's export.
 #
-# The one thing read from the client's command is "expect=<epoch seconds>":
+# With the command "media", stdin is instead a tar of media files to add. Only
+# files of known media types that staging lacks are added; nothing is replaced.
+#
+# Otherwise the command must be "expect=<epoch seconds>":
 # the latest staging edit the developer saw before confirming. It is matched
-# against a digits-only pattern, never executed. If staging has been edited
-# since, the import is refused so nobody's WordPress edit is silently lost.
+# against a digits-only pattern. If staging has been edited since, the import
+# is refused so nobody's WordPress edit is silently lost. Neither command is
+# ever executed.
 #
 # Usage: Called automatically via SSH forced command (stdin = the SQL dump).
 #   Not meant to be run interactively without piping a dump in first.
@@ -42,11 +46,14 @@ DUMP_FILE="$TMP_DIR/local-push-$(date +%s).sql"
 LOCK_FILE="/home/USER/sync-staging-db.lock"
 BACKUP_DIR="/home/USER/staging-db-backups"
 
-if [[ ! "${SSH_ORIGINAL_COMMAND:-}" =~ ^expect=([0-9]+)$ ]]; then
+if [[ "${SSH_ORIGINAL_COMMAND:-}" == "media" ]]; then
+  EXPECTED_EDIT=""
+elif [[ "${SSH_ORIGINAL_COMMAND:-}" =~ ^expect=([0-9]+)$ ]]; then
+  EXPECTED_EDIT="${BASH_REMATCH[1]}"
+else
   echo "ERROR: Missing the expected latest-edit time. Use the current push-local-db-to-staging.sh." >&2
   exit 1
 fi
-EXPECTED_EDIT="${BASH_REMATCH[1]}"
 
 mkdir -p "$TMP_DIR" "$BACKUP_DIR"
 
@@ -68,6 +75,49 @@ fi
 # Prevent overlapping runs (with sync-staging-db.sh, and with itself)
 exec 200>"$LOCK_FILE"
 flock -n 200 || { echo "Sync already running, exiting." >&2; exit 1; }
+
+# Prints "size<TAB>path" for each media file under a folder.
+# Keep identical in read-staging-db.sh, import-local-db-to-staging.sh and
+# copy-staging-media.sh: it decides what may be copied, on both sides.
+media_list() {
+  (cd "$1" && find . -regextype posix-extended -type f \
+    -iregex '\./20[0-9]{2}/[0-9]{2}/[^/]+\.(jpe?g|png|gif|webp|avif|svg|pdf|docx|mp4|mp3)' \
+    ! -iregex '.*\.(php[0-9]*|pht|phtml|phar)\..*' \
+    ! -name '*[[:cntrl:]]*' -printf '%s\t%P\n')
+}
+
+if [[ "$SSH_ORIGINAL_COMMAND" == "media" ]]; then
+  UPLOADS="$STAGING_PATH/wp-content/uploads"
+  # Unpacked and checked outside the website first, so nothing unexpected is
+  # ever reachable from the web, even briefly.
+  MEDIA_TMP=$(mktemp -d "$TMP_DIR/media-XXXXXX")
+  trap 'rm -rf "${MEDIA_TMP:?}"' EXIT
+  cat > "$MEDIA_TMP/bundle.tar"
+  mkdir "$MEDIA_TMP/files"
+  tar -C "$MEDIA_TMP/files" --no-same-owner --no-same-permissions -xf "$MEDIA_TMP/bundle.tar"
+
+  media_list "$MEDIA_TMP/files" > "$MEDIA_TMP/list"
+  # Anything unpacked that media_list doesn't recognise (code, links, files in
+  # other folders) means the bundle can't be trusted, so none of it is used.
+  TOTAL=$(find "$MEDIA_TMP/files" ! -type d -printf x | wc -c)
+  if (( TOTAL == 0 || TOTAL != $(wc -l < "$MEDIA_TMP/list") )); then
+    echo "ERROR: The bundle is empty or contains something other than media files. Nothing was added." >&2
+    exit 1
+  fi
+
+  ADDED=0
+  while IFS=$'\t' read -r _ path; do
+    if [[ -e "$UPLOADS/$path" || -L "$UPLOADS/$path" ]]; then
+      continue
+    fi
+    mkdir -p "$UPLOADS/${path%/*}"
+    chmod 644 "$MEDIA_TMP/files/$path"
+    mv -n "$MEDIA_TMP/files/$path" "$UPLOADS/$path"
+    ADDED=$((ADDED + 1))
+  done < "$MEDIA_TMP/list"
+  echo "Added $ADDED media file(s) to staging."
+  exit 0
+fi
 
 # Clean up this run's dump file no matter how the script exits
 trap 'rm -f "$DUMP_FILE"' EXIT

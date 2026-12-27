@@ -21,7 +21,7 @@ show_staging_status
 
 echo "This will REPLACE your whole local database with a copy of staging."
 echo "Any local database changes you haven't pushed will be gone (a backup is saved first)."
-echo "Database only: images uploaded on staging will be missing locally."
+echo "Images and PDFs that local is missing are added afterwards. None are replaced or deleted."
 read -r -p "Continue? (y/N) " CONFIRM
 if [[ "$CONFIRM" != "y" && "$CONFIRM" != "Y" ]]; then
   echo "Aborted."
@@ -61,8 +61,19 @@ wp eval 'if (function_exists("wp_cache_clear_cache")) { wp_cache_clear_cache(); 
 # When the list was read, not now: an edit made during the download is then
 # listed again next time rather than missed.
 save_sync_time "$STAGING_NOW"
+trap - EXIT
+
+echo ""
+MEDIA_OK=yes
+"$SCRIPT_DIR/copy-staging-media.sh" pull || MEDIA_OK=no
 
 echo ""
 echo "Done. Local DB now mirrors staging (Wordfence tables excluded)."
 echo "  Local backup (pre-pull): $LOCAL_BACKUP"
 echo "  To undo: wp db import \"$LOCAL_BACKUP\""
+if [[ "$MEDIA_OK" == "no" ]]; then
+  echo ""
+  echo "The database was copied, but the media files were not." >&2
+  echo "Don't run the pull again. Retry only the media: ./copy-staging-media.sh pull" >&2
+  exit 1
+fi

@@ -26,6 +26,7 @@ show_staging_status
 
 echo "This will REPLACE staging's whole database with a copy of your LOCAL database."
 echo "Any edits listed above will be lost unless they are already in local."
+echo "Images and PDFs that staging is missing are added afterwards. None are replaced or deleted."
 echo "User accounts are replaced too: a password changed on staging since your last pull will revert."
 read -r -p "Type 'replace staging' to continue: " CONFIRM
 if [[ "$CONFIRM" != "replace staging" ]]; then
@@ -65,7 +66,17 @@ remote_ssh "$STAGING_PUSH_KEY" "expect=$STAGING_LATEST" < "$PUSH_FILE"
 save_sync_time "$STAGING_NOW"
 
 echo ""
+MEDIA_OK=yes
+"$SCRIPT_DIR/copy-staging-media.sh" push || MEDIA_OK=no
+
+echo ""
 echo "Done. Staging DB now mirrors local (Wordfence tables excluded)."
 echo "  Copy of what was pushed saved at: $PUSH_FILE"
 echo "  Staging's pre-push DB was backed up server-side by import-local-db-to-staging.sh"
 echo "  (see its output above for the exact path / restore command)."
+if [[ "$MEDIA_OK" == "no" ]]; then
+  echo ""
+  echo "The database was pushed, but the media files were not." >&2
+  echo "Retry only the media: ./copy-staging-media.sh push" >&2
+  exit 1
+fi

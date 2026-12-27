@@ -21,4 +21,11 @@
 
 **Local scripts moved into the repo:** `local-only-scripts/` used to sit outside git, so it had no history and another developer couldn't get it. Personal values (server login, key locations, Local's file paths) now live in `config.sh`, which is gitignored because the repo is public; `config.example.sh` is the committed template. The site folder is worked out from the scripts' own location. `pull-live-db.sh` now shares the same settings and `wp` wrapper, with the same steps as before. Setup and daily use are in `local-only-scripts/README.md`.
 
+**Missing images are copied too:** pulling and pushing staging now also add media files the other side lacks, through the new `local-only-scripts/copy-staging-media.sh`, which can be run alone to retry. File lists are compared first, so matching files aren't sent again.
+- Only adds; never overwrites or deletes. Files with the same name but a different size are listed for a person to decide. Alt text needed nothing, because it's in the database.
+- Uses `tar` over the existing SSH keys, because `rsync` isn't available on the Windows machine.
+- The server accepts only known media types in dated folders, checked outside the website first, so the push key can't be used to upload code.
+- The list-and-compare code is in `copy-staging-media.sh`, not `common.sh` as planned: running it as its own script keeps a media failure from being reported as a failed database copy.
+- Staging and local only. Doing the same for production is wanted later, and needs its own server script and key.
+
 **Not live yet:** the updated `sync-staging-db.sh` and both of the scripts above need uploading to DreamHost and the read key needs creating (README Step 7). Tested with stubbed SSH and WP-CLI against a copy of the database, not on the real server.

@@ -7,7 +7,8 @@ Run these on your own computer to copy databases between production, staging and
 | `./staging-db-status.sh` | Lists recent edits on staging, and what is open in the editor right now | Nothing |
 | `./pull-staging-db.sh` | Copies staging to local | Your **whole local** database |
 | `./push-local-db-to-staging.sh` | Copies local to staging | The **whole staging** database |
-| `./pull-live-db.sh` | Copies production to local | Your **whole local** database |
+| `./pull-live-db.sh` | Copies production to local (database only) | Your **whole local** database |
+| `./copy-staging-media.sh pull` or `push` | Adds images and PDFs that local (`pull`) or staging (`push`) is missing | Nothing; it only adds |
 
 Nothing here can write to production.
 
@@ -28,7 +29,17 @@ Another admin edits posts directly on staging, and these copies **replace, they 
    - Nothing listed: type `replace staging` to continue.
    - Edits listed: cancel, copy those posts into local by hand, then push. Don't pull at this point; it would replace your local work.
 
-Copies are database only (no uploaded images) and leave out Wordfence's tables, which is [on purpose](../server-scripts/README.md#why-wordfence-is-production-only). What the edit list can't detect is covered in the [server README, Step 7](../server-scripts/README.md#7-checking-pulling-and-pushing-stagings-db-from-your-machine).
+Database copies leave out Wordfence's tables, which is [on purpose](../server-scripts/README.md#why-wordfence-is-production-only). What the edit list can't detect is covered in the [server README, Step 7](../server-scripts/README.md#7-checking-pulling-and-pushing-stagings-db-from-your-machine).
+
+## Images and PDFs
+
+Pulling and pushing staging also add any media files the other side is missing. The two file lists are compared first, so files both sides already have are not sent again.
+
+- **Files are never overwritten or deleted.** To remove one, delete it on **both** staging and local; otherwise the next pull or push adds it back.
+- **Alt text, titles and captions** are in the database, so they are copied with it, even when the image file isn't.
+- **"Same name but different size"** means the file was changed on one side, for example an image replaced under the same name. It is only listed, so decide which version you want and copy that one by hand. A replacement with exactly the same size isn't noticed.
+- **What's included:** jpg, png, gif, webp, avif, svg, pdf, docx, mp4 and mp3 files in the dated folders (`uploads/2026/03/`). Plugin folders in `uploads/` are left alone.
+- **`pull-live-db.sh` doesn't copy media**, so images added on production since your last copy will be missing locally.
 
 ## First-time setup
 
@@ -47,6 +58,7 @@ The site must already be [set up in Local](../README.md#quick-start-setting-up-l
 ## Undoing a copy
 
 - **After a pull:** your old local database is in `app/public/db-backups/local-backup-<date>.sql`. In Local, right-click the site, choose **Open Site Shell**, and run the `wp db import` command the script printed.
+- **Media files** that were added stay after you restore a database. They do no harm.
 - **After a push:** staging was backed up on the server first. The script prints the restore command, which you run over SSH.
 
 ## When something goes wrong
@@ -57,4 +69,5 @@ The site must already be [set up in Local](../README.md#quick-start-setting-up-l
 | `points to something that doesn't exist` | Local was probably updated and renamed a folder. Correct that path in `config.sh` |
 | `Could not read the local database` | Start the site in Local. If it's running, check `DB_PORT_OVERRIDE` against its Database tab |
 | `Could not read staging's recent edits` | The line above it gives the reason, usually a missing SSH key or a server script that hasn't been uploaded |
+| `the media files were not` | The database copy worked. Run only the `copy-staging-media.sh` command it shows; **don't** repeat a pull, which would replace your local work |
 | `Staging was edited after you checked it` | Nothing was changed. Run the push again to see the new edit |
