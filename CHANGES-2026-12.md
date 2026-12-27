@@ -121,20 +121,30 @@
 **What it does and why:** the Guide page needed the Vimeo series as a playlist in English and Spanish. Vimeo's showcase embed loads the whole Vimeo site in the page, and playlist plugins can't pair the two languages. The new `custom/guide-video-playlist` block shows one player with a list of every chapter's video, plays the next one when a video ends, and switches language with the existing EN/ES picker. It reads the links already saved on the chapters, so there is nothing to keep in sync.
 
 - `src/guide-video-playlist/` (new block, no settings). Nothing plays until the visitor presses play. `/es/` starts in Spanish.
-- Chapters can have an optional second video per language (`_bitesmart_chapter_videos_part2_by_lang`, `_bitesmart_chapter_video_part2_duration`), because Chapter 8's video is in two parts. "Part 1" and "Part 2" labels show only when there are two.
+- Chapters can have an optional second video per language (`_bitesmart_chapter_videos_part2_by_lang`), because Chapter 8's video is in two parts. "Part 1" and "Part 2" labels show only when there are two.
 - `bitesmart_guide_chapter_video_parts()` replaces `bitesmart_guide_chapter_video_ids()`. The chapter row and the playlist both use it.
 - `src/shared/lang-picker.js`: the code that marks the selected language, shared by chapters and the playlist.
 - Local database, Guide page: the 4-video `[yt_playlist]` shortcode was replaced with the block. Previous version: `app/guide-page-backup-2026-12-26.html`.
 - New test: `tests/smoke/guide-video-playlist.spec.js`, using a stand-in for Vimeo's player.
+- Follow-up, video lengths: English and Spanish versions differ by up to a minute and a half, but shared one typed label. Saving a chapter now looks up each video's length from Vimeo and stores it (`_bitesmart_chapter_video_seconds`, `src/guide-chapter-display/video-lengths.php`). Lengths show as 4:40 and change with EN/ES in the playlist and the chapters. The typed length fields are gone; their old values stay in the database, unread. All 36 lengths are stored in the local database.
 
 **Decisions:**
 - Two fixed video fields rather than an unlimited list, because only one chapter needs a second video.
+- Lengths are looked up only when a chapter is saved. A daily job to fill in missing ones was planned and dropped, because lengths rarely change. If Vimeo can't be reached, the save still works, known lengths stay, and a missing one isn't shown until the next save. A save takes 1 to 2 seconds longer.
+- Lengths are stored by Vimeo ID, not by language, so changing a link can't leave the old video's length showing.
+- Exact lengths (4:40) rather than rounded minutes. Screen readers get "4 minutes 40 seconds", because 4:40 can be read as a time of day.
 - The same Vimeo frame is reused for every video instead of being replaced, so browsers keep allowing sound when the next chapter starts by itself.
 
 **Not verified automatically:** playing a second video on real Vimeo. Vimeo's bot protection answers automated browsers with a 401 on any second video, and the existing chapter EN/ES buttons get the same answer. The first video, and moving on when it ends, were checked against real Vimeo.
 
 **Build files:** many unrelated bundles changed only by an internal webpack module number, because files were added.
 
-**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1" and "Part 2" in TranslatePress. The YouTube Playlist Player plugin is then unused.
+**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1", "Part 2", "minute(s)" and "second(s)" in TranslatePress. The YouTube Playlist Player plugin is then unused.
+
+Lengths stay blank until looked up on each site. Pushing the local database to staging brings them along. Otherwise re-save each chapter, or run this once in the site's folder on the server (about 20 seconds), before clearing the cache:
+
+```
+wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberposts" => -1 ) ) as $c ) { bitesmart_update_guide_chapter_video_lengths( $c->ID ); }'
+```
 
 **Found, not fixed:** on the Guide page, the YouTube button's playlist link is malformed and the Spotify button has no link.

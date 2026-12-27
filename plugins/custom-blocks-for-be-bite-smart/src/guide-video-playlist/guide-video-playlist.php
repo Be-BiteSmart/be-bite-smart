@@ -15,7 +15,7 @@
  * two entries; one without a video adds none.
  *
  * @param int $guide_id
- * @return array<int, array{number: string, title: string, duration: string, ids: array<string, string>}>
+ * @return array<int, array{number: string, title: string, ids: array<string, string>, seconds: array<string, int>}>
  */
 function bitesmart_get_guide_playlist_videos( $guide_id ) {
     $videos = array();
@@ -32,10 +32,10 @@ function bitesmart_get_guide_playlist_videos( $guide_id ) {
             $part_label = bitesmart_guide_video_part_label( $index, count( $parts ) );
 
             $videos[] = array(
-                'number'   => (string) get_post_meta( $chapter->ID, '_bitesmart_chapter_number', true ),
-                'title'    => get_the_title( $chapter ) . ( $part_label ? " ($part_label)" : '' ),
-                'duration' => $part['duration'],
-                'ids'      => $part['ids'],
+                'number'  => (string) get_post_meta( $chapter->ID, '_bitesmart_chapter_number', true ),
+                'title'   => get_the_title( $chapter ) . ( $part_label ? " ($part_label)" : '' ),
+                'ids'     => $part['ids'],
+                'seconds' => $part['seconds'],
             );
         }
     }
@@ -81,7 +81,7 @@ function render_guide_video_playlist_block() {
             <div class="guide-video-playlist-main">
                 <div class="guide-video-playlist-frame">
                     <iframe
-                        src="https://player.vimeo.com/video/<?php echo esc_attr( bitesmart_guide_video_id_for_lang( $first['ids'], $lang ) ); ?>?title=0&amp;byline=0&amp;portrait=0"
+                        src="https://player.vimeo.com/video/<?php echo esc_attr( $first['ids'][ bitesmart_guide_video_shown_lang( $first['ids'], $lang ) ] ); ?>?title=0&amp;byline=0&amp;portrait=0"
                         loading="lazy"
                         allow="autoplay; fullscreen; picture-in-picture"
                         allowfullscreen
@@ -107,8 +107,8 @@ function render_guide_video_playlist_block() {
                             <?php // "0" (the Introduction) is left out, same as the chapter list. ?>
                             <span class="guide-video-playlist-item-number"><?php echo $video['number'] ? esc_html( $video['number'] ) : ''; ?></span>
                             <span class="guide-video-playlist-item-title"><?php echo esc_html( $video['title'] ); ?></span>
-                            <?php if ( $video['duration'] ) : ?>
-                                <span class="guide-video-playlist-item-duration"><?php echo esc_html( $video['duration'] ); ?></span>
+                            <?php if ( $video['seconds'] ) : ?>
+                                <span class="guide-video-playlist-item-duration"><?php echo bitesmart_render_video_lengths( $video['seconds'], bitesmart_guide_video_shown_lang( $video['ids'], $lang ) ); // phpcs:ignore ?></span>
                             <?php endif; ?>
                         </button>
                     </li>

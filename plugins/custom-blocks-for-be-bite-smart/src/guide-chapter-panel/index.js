@@ -166,12 +166,14 @@ function GuideChapterPanel() {
         placeholder: "https://vimeo.com/123456789",
       }),
     ),
-    el(TextControl, {
-      label: __("Video Duration", "custom-blocks"),
-      value: meta._bitesmart_chapter_video_duration || "",
-      onChange: (val) => updateMeta("_bitesmart_chapter_video_duration", val),
-      placeholder: __("e.g. 6 min", "custom-blocks"),
-    }),
+    el(
+      "p",
+      { className: "components-base-control__help", style: { marginTop: 0 } },
+      __(
+        "Video lengths are looked up from Vimeo each time you save. If you replace a video on Vimeo under the same link, save this chapter again to update its length.",
+        "custom-blocks",
+      ),
+    ),
 
     el(
       "p",
@@ -196,12 +198,6 @@ function GuideChapterPanel() {
         placeholder: "https://vimeo.com/123456789",
       }),
     ),
-    el(TextControl, {
-      label: __("Part 2 Duration", "custom-blocks"),
-      value: meta._bitesmart_chapter_video_part2_duration || "",
-      onChange: (val) => updateMeta("_bitesmart_chapter_video_part2_duration", val),
-      placeholder: __("e.g. 6 min", "custom-blocks"),
-    }),
 
     el("hr", { style: { margin: "16px 0" } }),
 

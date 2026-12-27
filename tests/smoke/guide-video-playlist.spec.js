@@ -124,6 +124,19 @@ test.describe("Guide video playlist", () => {
       .toEqual([`load ${second.en}`, "play"]);
   });
 
+  test("video lengths follow the chosen language", async ({ page }) => {
+    const playlist = await openGuide(page);
+    const english = playlist.locator('[data-length-lang="en"]');
+    const spanish = playlist.locator('[data-length-lang="es"]');
+    await expect(english.first()).toBeVisible();
+    await expect(english.first()).toHaveText(/^\d+:\d\d\s*\d+ minutes?/); // "3:13", then the spoken version
+    await expect(spanish.first()).toBeHidden();
+
+    await playlist.locator('.lang-segment[data-lang="es"]').click();
+    await expect(spanish.first()).toBeVisible();
+    await expect(playlist.locator('[data-length-lang="en"]:not([hidden])')).toHaveCount(0);
+  });
+
   test("the Spanish page starts in Spanish", async ({ page }) => {
     const playlist = await openGuide(page, `/es${GUIDE_PATH}`);
     const { es } = await videosOf(items(playlist).first());
@@ -132,5 +145,7 @@ test.describe("Guide video playlist", () => {
       "aria-pressed",
       "true",
     );
+    await expect(playlist.locator('[data-length-lang="es"]').first()).toBeVisible();
+    await expect(playlist.locator('[data-length-lang="en"]').first()).toBeHidden();
   });
 });

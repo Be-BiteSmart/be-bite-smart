@@ -1,5 +1,6 @@
 import { ensureVimeoSdk } from "../shared/vimeo-sdk.js";
 import { setActiveLang } from "../shared/lang-picker.js";
+import { showVideoLength } from "../shared/video-lengths.js";
 
 // Front end for custom/guide-video-playlist (markup: guide-video-playlist.php).
 //
@@ -25,10 +26,14 @@ function initPlaylist(block) {
   let latestLoad = 0;
 
   // A video without the chosen language uses the first one it has, matching
-  // bitesmart_guide_video_id_for_lang() in PHP.
-  function videoId(item) {
+  // bitesmart_guide_video_shown_lang() in PHP.
+  function shownLang(item) {
     const videos = JSON.parse(item.dataset.videos);
-    return videos[lang] ?? Object.values(videos)[0];
+    return videos[lang] ? lang : Object.keys(videos)[0];
+  }
+
+  function videoId(item) {
+    return JSON.parse(item.dataset.videos)[shownLang(item)];
   }
 
   let loadedId = videoId(items[0]);
@@ -101,6 +106,7 @@ function initPlaylist(block) {
     if (!segment || segment.dataset.lang === lang) return;
     lang = segment.dataset.lang;
     setActiveLang(picker, lang);
+    items.forEach((item) => showVideoLength(item, shownLang(item)));
     load(videoId(items[current]), isPlaying);
   });
 

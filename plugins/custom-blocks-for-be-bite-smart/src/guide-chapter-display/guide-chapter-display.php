@@ -100,22 +100,27 @@ function bitesmart_guide_chapter_anchor_id( $chapter_post ) {
  * Shared by the chapter row below and custom/guide-video-playlist.
  *
  * @param int $chapter_id
- * @return array<int, array{ids: array<string, string>, duration: string}> ids: lang code => Vimeo ID.
+ * @return array<int, array{ids: array<string, string>, seconds: array<string, int>}>
+ *     ids: lang code => Vimeo ID. seconds: lang code => length, for the videos
+ *     whose length is known (see video-lengths.php).
  */
 function bitesmart_guide_chapter_video_parts( $chapter_id ) {
-    $meta_keys = array(
-        '_bitesmart_chapter_videos_by_lang'       => '_bitesmart_chapter_video_duration',
-        '_bitesmart_chapter_videos_part2_by_lang' => '_bitesmart_chapter_video_part2_duration',
-    );
+    $meta_keys = array( '_bitesmart_chapter_videos_by_lang', '_bitesmart_chapter_videos_part2_by_lang' );
+    $lengths   = bitesmart_guide_chapter_video_seconds( $chapter_id );
 
     $parts = array();
-    foreach ( $meta_keys as $videos_key => $duration_key ) {
-        $videos = get_post_meta( $chapter_id, $videos_key, true );
+    foreach ( $meta_keys as $meta_key ) {
+        $videos = get_post_meta( $chapter_id, $meta_key, true );
         $ids    = bitesmart_vimeo_ids_by_lang_map( is_array( $videos ) ? $videos : array() );
         if ( $ids ) {
             $parts[] = array(
-                'ids'      => $ids,
-                'duration' => (string) get_post_meta( $chapter_id, $duration_key, true ),
+                'ids'     => $ids,
+                'seconds' => array_filter( array_map(
+                    function ( $id ) use ( $lengths ) {
+                        return (int) ( $lengths[ $id ] ?? 0 );
+                    },
+                    $ids
+                ) ),
             );
         }
     }
@@ -138,14 +143,14 @@ function bitesmart_guide_video_langs( array $parts ) {
 }
 
 /**
- * The Vimeo ID to show for a preferred language, or the first one there is.
+ * The language to show a video in: the preferred one, or the first it has.
  *
  * @param array<string, string> $ids  Lang code => Vimeo ID, not empty.
  * @param string                $lang Preferred language code.
  * @return string
  */
-function bitesmart_guide_video_id_for_lang( array $ids, $lang ) {
-    return $ids[ $lang ] ?? reset( $ids );
+function bitesmart_guide_video_shown_lang( array $ids, $lang ) {
+    return isset( $ids[ $lang ] ) ? $lang : array_key_first( $ids );
 }
 
 /**
@@ -852,21 +857,24 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                             <?php
                             $part_label   = bitesmart_guide_video_part_label( $part_index, count( $video_parts ) );
                             $iframe_title = get_the_title( $post ) . ( $part_label ? " ($part_label)" : '' );
+                            $shown_lang   = bitesmart_guide_video_shown_lang( $part['ids'], $default_lang );
                             ?>
-                            <?php if ( $part_label ) : ?>
-                                <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
-                            <?php endif; ?>
-                            <?php if ( $part['duration'] ) : ?>
-                                <p class="guide-chapter-video-duration"><?php echo esc_html( $part['duration'] ); ?></p>
-                            <?php endif; ?>
-                            <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
-                                <iframe
-                                    src="https://player.vimeo.com/video/<?php echo esc_attr( bitesmart_guide_video_id_for_lang( $part['ids'], $default_lang ) ); ?>?title=0&amp;byline=0&amp;portrait=0"
-                                    loading="lazy"
-                                    allow="autoplay; fullscreen; picture-in-picture"
-                                    allowfullscreen
-                                    title="<?php echo esc_attr( $iframe_title ); ?>"
-                                ></iframe>
+                            <div class="guide-chapter-video-part">
+                                <?php if ( $part_label ) : ?>
+                                    <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
+                                <?php endif; ?>
+                                <?php if ( $part['seconds'] ) : ?>
+                                    <p class="guide-chapter-video-duration"><?php echo bitesmart_render_video_lengths( $part['seconds'], $shown_lang ); // phpcs:ignore ?></p>
+                                <?php endif; ?>
+                                <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
+                                    <iframe
+                                        src="https://player.vimeo.com/video/<?php echo esc_attr( $part['ids'][ $shown_lang ] ); ?>?title=0&amp;byline=0&amp;portrait=0"
+                                        loading="lazy"
+                                        allow="autoplay; fullscreen; picture-in-picture"
+                                        allowfullscreen
+                                        title="<?php echo esc_attr( $iframe_title ); ?>"
+                                    ></iframe>
+                                </div>
                             </div>
                         <?php endforeach; ?>
                     </div>

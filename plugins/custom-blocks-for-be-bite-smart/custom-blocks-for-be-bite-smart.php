@@ -611,6 +611,7 @@ require_once __DIR__ . '/src/guide-chapter-panel/guide-chapter-panel.php';
 // registered block (no block.json) — nothing here is ever inserted via the
 // block editor.
 // -----------------------------
+require_once __DIR__ . '/src/guide-chapter-display/video-lengths.php';
 require_once __DIR__ . '/src/guide-chapter-display/guide-chapter-display.php';
 
 // -----------------------------

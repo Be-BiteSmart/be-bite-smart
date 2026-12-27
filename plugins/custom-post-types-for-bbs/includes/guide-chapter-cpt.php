@@ -449,22 +449,10 @@ function bitesmart_register_guide_chapter_meta() {
         'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
     ) );
 
-    // Optional display-only label for the video badge/placeholder (e.g.
-    // "6 min") — matches the prototype's "dur" field. Free text rather than
-    // a computed value since nothing here talks to the Vimeo API.
-    register_post_meta( 'guide_chapter', '_bitesmart_chapter_video_duration', array(
-        'type'              => 'string',
-        'single'            => true,
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-        'show_in_rest'      => true,
-        'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
-    ) );
-
     // Optional second video, for a chapter whose video is split in two
-    // (Chapter 8). Same shapes as the two fields above, which then hold
-    // Part 1. Two fixed fields rather than an open-ended list, since no
-    // chapter needs more than two.
+    // (Chapter 8). Same shape as the field above, which then holds Part 1.
+    // Two fixed fields rather than an open-ended list, since no chapter
+    // needs more than two.
     register_post_meta( 'guide_chapter', '_bitesmart_chapter_videos_part2_by_lang', array(
         'type'              => 'object',
         'single'            => true,
@@ -478,13 +466,18 @@ function bitesmart_register_guide_chapter_meta() {
         ),
         'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
     ) );
-    register_post_meta( 'guide_chapter', '_bitesmart_chapter_video_part2_duration', array(
-        'type'              => 'string',
-        'single'            => true,
-        'default'           => '',
-        'sanitize_callback' => 'sanitize_text_field',
-        'show_in_rest'      => true,
-        'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
+
+    // How long each of this chapter's videos is: Vimeo ID => seconds. Filled
+    // in from Vimeo on save (video-lengths.php, Custom Blocks plugin), never
+    // typed, so it's kept out of the editor's REST data. Replaced the typed
+    // _bitesmart_chapter_video_duration and _bitesmart_chapter_video_part2_duration;
+    // old values of those may remain in the database, unread.
+    register_post_meta( 'guide_chapter', '_bitesmart_chapter_video_seconds', array(
+        'type'          => 'object',
+        'single'        => true,
+        'default'       => array(),
+        'show_in_rest'  => false,
+        'auth_callback' => 'bitesmart_guide_chapter_meta_auth_callback',
     ) );
 
     // Whether this chapter has a text version at all — the prototype's
