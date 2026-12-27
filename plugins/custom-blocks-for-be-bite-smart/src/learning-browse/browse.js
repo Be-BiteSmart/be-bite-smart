@@ -123,13 +123,6 @@ function initLearningBrowseBlock(block) {
     }
 
     browseContent.innerHTML = list + pagination;
-    // Freshly-inserted card markup starts with the SERVER-rendered default
-    // format visibility baked in (every checkbox "on") — this reconciles
-    // it against whatever the visitor's global "Show video"/"Show text"
-    // checkboxes actually say right now. Optional-chained: this file
-    // doesn't assume format-toggle.js is loaded (e.g. a Stage whose card
-    // list has zero Guide Chapters still runs this same code path).
-    window.bitesmartApplyGuideFormatState?.();
   }
 
   // Delegated (not bound per-button) since renderBrowse() replaces

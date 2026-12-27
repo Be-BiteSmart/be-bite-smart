@@ -51,8 +51,7 @@
  */
 
 /**
- * A Guide's own page: the format-toggle controls, then every one of its
- * chapters as a native-accordion list (see
+ * A Guide's own page: every one of its chapters as a native-accordion list (see
  * bitesmart_render_guide_chapter_row()'s `accordion_group` — every chapter
  * here shares one group, so opening one auto-closes the others, matching
  * Janet's "accordion is friendliest" call). Ordered by Chapter Number,
@@ -99,19 +98,6 @@ function bitesmart_render_guide_single( $guide_id ) {
     ?>
     <div class="guide-single">
         <?php if ( $chapters_with_sections ) : ?>
-            <?php
-            // NOT rendering bitesmart_render_guide_format_controls() here as
-            // of 2026-08-28 (was, always, before that) — Janet confirmed this
-            // block is placed on the SAME page as the pooled Guide-stage
-            // custom/learning-search block (stage_slug === 'guide'), which
-            // renders its own copy of this exact bar; that sibling copy is
-            // enough, same "one filter is enough" call as
-            // custom/learning-browse's now-dropped "Filter by type" copy
-            // (see learning-browse.php). See
-            // bitesmart_render_guide_format_controls()'s own docblock
-            // (guide-chapter-display.php) for the full up-to-date picture of
-            // where this bar renders.
-            ?>
             <?php
             $current_section = null;
             $chapter_rows    = '';

@@ -448,12 +448,8 @@ function bitesmart_render_guide_format_badges( $has_video, $has_text, $show_labe
         // format-toggle.js for why that matters (it used to be nested
         // inside <summary>, a WCAG violation; no longer applicable here).
         //
-        // Two independent layers of visibility, both true by default:
-        // bitesmart_render_guide_format_controls()'s checkboxes turn a
-        // format off EVERYWHERE (all chapters at once); this button turns
-        // it off/on for just THIS chapter — see applyFormatState() in
-        // format-toggle.js for how the two combine (both have to be "on"
-        // for the format to actually show for a given chapter).
+        // This is the only format control: it turns a format off/on for
+        // just THIS chapter (handleBadgeClick(), format-toggle.js).
         //
         // Only real toggle buttons when the chapter actually HAS that
         // format — aria-pressed="true" starting state, class is-active
@@ -613,8 +609,8 @@ function bitesmart_render_guide_table_of_contents( array $chapters_with_sections
 
 /**
  * Renders ONE chapter as a native <details> row — badges always visible,
- * expand to reveal video and/or text (each independently hideable by the
- * page-level format-toggle checkboxes — see format-toggle.js), plus, at the
+ * expand to reveal video and/or text (each independently hideable by
+ * that chapter's own badges — see format-toggle.js), plus, at the
  * bottom of the expanded body (2026-08-16), a Download PDF button per
  * language that has one uploaded — always shown regardless of the
  * video/text toggle state, not part of that system at all. **Revised same
@@ -847,8 +843,8 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                     <?php
                     // Deliberately NOT a .guide-chapter-format[data-format="..."]
                     // element — that class/attribute pair is specifically what
-                    // format-toggle.js's applyFormatState() reads to show/hide
-                    // video/text per the "Show:" checkboxes above (see that
+                    // format-toggle.js's handleBadgeClick() uses to show/hide
+                    // video/text per this chapter's badges above (see that
                     // file), and a downloadable PDF isn't part of that video/
                     // text toggle system at all: it's an always-available extra,
                     // independent of whichever formats a visitor currently has
@@ -1039,73 +1035,13 @@ function render_guide_chapter_pooled_card( $attributes ) {
 }
 
 /**
- * The shared "Show video" / "Show text" checkbox bar + zero-formats-picked
- * warning — rendered once per BLOCK that needs it (never per chapter), read
- * by format-toggle.js. Only rendered where the surrounding content is 100%
- * chapters: a chapter's own single page (guide-single.php,
- * bitesmart_render_guide_chapter_single()) and the pooled Guide-stage
- * custom/learning-search block (stage_slug === 'guide', in
- * learning-search.php). Deliberately NOT rendered on real Stage pages,
- * where chapters are at most a small slice of a mixed Q&A/Resource/Episode
- * list and a global control would apply to almost nothing on screen —
- * those pages rely solely on each chapter's own per-chapter badges instead.
- *
- * NOT rendered by the main Guide page (guide-single.php,
- * bitesmart_render_guide_single()) as of 2026-08-28 — that page is placed
- * on the SAME page as the pooled Guide-stage custom/learning-search block
- * above, whose own copy of this bar is enough; Janet's call, same "one
- * filter is enough" reasoning as custom/learning-browse's dropped "Filter
- * by type" copy (see learning-browse.php). Before that, guide-single.php
- * rendered its own copy unconditionally ("always") and up to two copies
- * could render on that pooled page at once (this bar being idempotent/
- * synchronized regardless of copy count — see below — made that a
- * deliberate, accepted redundancy at the time, not a bug); now there's
- * only ever the one.
- *
- * format-toggle.js treats every `.guide-format-checkbox` on the page as one
- * synchronized group regardless of how many copies of this bar exist, so
- * nothing else needed to change when guide-single.php's copy was dropped —
- * this remains true for the two surfaces that still render it. Both
- * checked by default, preference persisted per-browser via localStorage (no
- * accounts on this site — see [[be-bitesmart-guide-cpt-plan]] in memory) —
- * the actual default/restore logic lives client-side in format-toggle.js;
- * this just emits the checked="checked" starting markup so the controls
- * render correctly before JS runs (progressive enhancement: with JS
- * disabled, every chapter's video AND text both show, matching these
- * boxes' server-rendered checked state).
- *
- * @return string
- */
-function bitesmart_render_guide_format_controls() {
-    ob_start();
-    ?>
-    <div class="guide-format-controls custom-block-filter-bar">
-        <span class="guide-format-controls-label custom-block-filter-bar-legend"><?php esc_html_e( 'Show:', 'custom-blocks' ); ?></span>
-        <label class="guide-format-toggle">
-            <input type="checkbox" class="guide-format-checkbox" data-format="video" checked>
-            <?php esc_html_e( 'Video', 'custom-blocks' ); ?>
-        </label>
-        <label class="guide-format-toggle">
-            <input type="checkbox" class="guide-format-checkbox" data-format="text" checked>
-            <?php esc_html_e( 'Text', 'custom-blocks' ); ?>
-        </label>
-        <p class="guide-format-warning" role="status" hidden>
-            <?php esc_html_e( 'Turn on video or text above to see chapter content.', 'custom-blocks' ); ?>
-        </p>
-    </div>
-    <?php
-    return ob_get_clean();
-}
-
-/**
- * Enqueues format-toggle.js + its style.css wherever a chapter row (or the
- * format controls bar) can actually appear. NOT a registered block, so it
+ * Enqueues format-toggle.js + its style.css wherever a chapter row can actually appear. NOT a registered block, so it
  * can't rely on WordPress's automatic "saved content contains this block"
  * detection (has_block()) the way most blocks in this plugin do for their
  * OWN markup — but the block surfaces here DO place real blocks
  * (custom/guide-single, wherever an editor put the main Guide Page;
  * custom/learning-search AND custom/learning-browse, split 2026-08-16 —
- * either can independently render a format-controls bar/chapter rows for
+ * either can independently render chapter rows for
  * the same Stage, see each block's own render callback), so has_block()
  * works for all three. The remaining surface (a chapter's own single-post
  * page) is a real template view, not block content at all — is_singular()
@@ -1114,7 +1050,7 @@ function bitesmart_render_guide_format_controls() {
  * front end is the custom/guide-single block, already covered.
  *
  * custom/guide-description also checked here (added 2026-08-16) even
- * though it never renders a chapter row or the format bar itself — its
+ * though it never renders a chapter row itself — its
  * OWN tiny bit of CSS (.guide-description-block) lives in this same
  * style.css file rather than a dedicated stylesheet of its own, same
  * "minimal, piggyback on this file" precedent custom/guide-single's own

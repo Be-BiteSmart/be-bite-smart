@@ -55,8 +55,7 @@
  * filter usable from the search block alone, without needing the browse
  * block present. view.js and browse.js each keep every copy on the page in
  * sync and both re-apply their own filtering whenever ANY copy changes — one
- * consistent setting, not independently-behaving filters, same idea as the
- * "Show video/text" bar's own cross-block sync (format-toggle.js).
+ * consistent setting, not independently-behaving filters.
  *
  * As of 2026-08-28 this filter runs on the `media_type` taxonomy
  * (Video/Short Answer/Article/Image — see includes/media-type-taxonomy.php
@@ -848,7 +847,6 @@ function render_learning_search_block( $attributes ) {
 
         ?>
 
-        <div class="learning-search-controls-row">
         <div class="learning-search-box" role="search">
             <?php
             /*
@@ -884,17 +882,6 @@ function render_learning_search_block( $attributes ) {
             <p class="learning-search-status" aria-live="polite"></p>
             <?php /* Deliberately no aria-live here — results is rich, multi-card content (headings, links, an accordion each); making it a live region would have screen readers try to re-announce all of that on every keystroke's re-render. The concise status text above ("3 results") is the one thing that should be announced live. */ ?>
             <div class="learning-search-results"></div>
-        </div>
-
-        <?php
-        // Only rendered on the pooled Guide pseudo-stage (stage_slug ===
-        // 'guide'), where the card list is 100% chapters — never on a real
-        // Stage page. Kept after the search box so the Guide-specific layout
-        // can place it on the right, then below the search on small screens.
-        if ( 'guide' === $stage_slug ) {
-            echo bitesmart_render_guide_format_controls(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- own trusted markup
-        }
-        ?>
         </div>
 
         <?php bitesmart_render_learning_search_data( $cards, $instance_id ); ?>
