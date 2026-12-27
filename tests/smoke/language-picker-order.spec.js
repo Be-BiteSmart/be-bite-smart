@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
-import { EDUCATION_PATH, GUIDE_PATH, LEARNING_HUB_PATH } from "../helpers/paths.js";
+import { EDUCATION_PATH, GUIDE_PATH, LEARNING_HUB_PATH, VIDEO_QUOTE_PAGES } from "../helpers/paths.js";
 
 /**
  * English always comes first in the EN/ES video picker, whatever order the
@@ -62,5 +62,20 @@ for (const { path, label } of [
     await spanish.click();
     await expect(english).toHaveAttribute("aria-pressed", "false");
     await expect(spanish).toHaveAttribute("aria-pressed", "true");
+  });
+}
+
+/** Without a label, EN/ES can look like it changes the whole page's language. */
+for (const { path, label } of VIDEO_QUOTE_PAGES) {
+  test(`every video quote picker on ${label} says it changes the video`, async ({ page }) => {
+    await gotoExpectOk(page, `${path}?bscachebust=${Date.now()}`);
+
+    const pickers = page.locator(".video-quote-block .episode-lang-picker");
+    const count = await pickers.count();
+    expect(count).toBeGreaterThan(0);
+    await expect(page.getByRole("group", { name: "Video language" })).toHaveCount(count);
+    await expect(
+      page.locator(".video-quote-block").getByText("Video language:", { exact: true }),
+    ).toHaveCount(count);
   });
 }

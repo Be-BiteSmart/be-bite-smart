@@ -121,6 +121,7 @@
 
 .episode-lang-picker,
 .language-toggle {
+  isolation: isolate; /* keeps the z-indexes inside, so open menus cover the picker */
   box-sizing: border-box;
   width: 9rem;
   max-width: 100%;

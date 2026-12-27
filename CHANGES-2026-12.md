@@ -217,3 +217,19 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 - `video-toggle.js` itself isn't loaded on guide pages: it only handles videos present when the page loads, and search results add chapters later.
 
 **On deploy:** clear the WP Super Cache page cache. On `/es/`, translate the dialog and message wording in TranslatePress if it's still in English, as it is on the local site.
+
+## 2026-12-27 — Label the video language picker, and keep menus above videos
+
+**What it does and why:** on the Learning Center's front page, nothing showed that EN/ES changes the video and not the page. The picker above documentary videos now says "Video language:", like the Guide page. Open menu dropdowns were also cut through by the picker, and by the play button and video below it. Dropdowns now cover all three.
+
+- `src/video-quote/video-quote.php` and `style.css`: the label, also announced to screen readers. Applies wherever the block is used, so Home has it too.
+- `src/shared/lang-picker.css` and the theme's `css/shared-block-styles.css`: `isolation: isolate` on the picker and the video thumbnail wrapper. Their inner z-indexes (up to 10) were competing with the whole page, and WordPress gives dropdowns only 2.
+- Tests: new `tests/smoke/menu-above-videos.spec.js` (failed on all three before the fix), and label checks in `language-picker-order.spec.js`.
+
+**Decision:** contain the videos' z-indexes rather than raise the menu's, which would leave the same problem for the next block.
+
+**Not changed:** the pickers on episode cards still have no label.
+
+**Found, not fixed:** on phones, `/learning/` scrolls sideways (455px wide on a 360px screen), because the photo and text rows don't stack.
+
+**On deploy:** clear the WP Super Cache page cache, and translate "Video language:" in TranslatePress (still untranslated on the local site).
