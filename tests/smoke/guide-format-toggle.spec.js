@@ -94,6 +94,67 @@ test.describe("Guide chapter Video/Text buttons", () => {
 });
 
 /**
+ * A chapter's video is a title card until it's played, so that opening a
+ * chapter downloads nothing from Vimeo. See also guide-video-playlist.spec.js.
+ */
+test.describe("Guide chapter video title card", () => {
+  let vimeoRequests;
+
+  test.beforeEach(async ({ page }) => {
+    vimeoRequests = [];
+    await page.route(/vimeo/, (route) => {
+      vimeoRequests.push(route.request().url());
+      return route.fulfill({ contentType: "text/html", body: "" });
+    });
+    await gotoExpectOk(page, `${GUIDE_PATH}?bscachebust=${Date.now()}`);
+  });
+
+  async function openChapter(page, scope) {
+    const row = page
+      .locator(`${scope} .guide-chapter-row`)
+      .filter({ has: page.locator(".guide-chapter-lang-row") })
+      .filter({ has: page.locator(".guide-chapter-index") })
+      .first();
+    await row.locator("summary").first().click();
+    const frame = row.locator(".guide-chapter-video-frame").first();
+    return { row, frame, videos: JSON.parse(await frame.getAttribute("data-videos")) };
+  }
+
+  test("follows the language picker, then plays that language", async ({ page }) => {
+    const { row, frame, videos } = await openChapter(page, ".guide-single");
+    const card = frame.locator(".guide-video-card");
+    const number = await row.locator(".guide-chapter-index").textContent();
+    await expect(card.locator(".guide-video-card-label:visible")).toContainText(`Chapter ${number}`);
+    await expect(card.locator(".play-button-label:visible")).toHaveText("Play (EN)");
+
+    await row.locator('.lang-segment[data-lang="es"]').click();
+    await expect(card.locator(".guide-video-card-label:visible")).toContainText(`Capítulo ${number}`);
+    await expect(card.locator(".play-button-label:visible")).toHaveText("Play (ES)");
+    expect(vimeoRequests).toEqual([]);
+
+    await card.focus();
+    await page.keyboard.press("Enter");
+    const iframe = frame.locator("iframe");
+    await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${videos.es}\\?.*autoplay=1`));
+    await expect(iframe).toHaveAttribute("title", new RegExp(`^Capítulo ${number}`));
+    await expect(iframe).toBeFocused();
+
+    await row.locator('.lang-segment[data-lang="en"]').click();
+    await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${videos.en}\\?`));
+  });
+
+  test("works on chapters shown in search results", async ({ page }) => {
+    await page.locator(".learning-search-input").fill("growling");
+    const { frame, videos } = await openChapter(page, ".learning-search-results");
+    await frame.locator(".guide-video-card").click();
+    await expect(frame.locator("iframe")).toHaveAttribute(
+      "src",
+      new RegExp(`/video/${videos.en}\\?.*autoplay=1`),
+    );
+  });
+});
+
+/**
  * Only one chapter is open at a time on the Guide page. Closing one above the
  * chapter being opened used to leave the reader partway through the new one.
  */

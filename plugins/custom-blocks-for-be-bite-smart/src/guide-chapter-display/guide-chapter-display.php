@@ -45,21 +45,15 @@
  * Guide (or they themselves) are viewed, so there's no insertion point that
  * would need one.
  *
- * DELIBERATELY SIMPLER than Episode's video embed (episode-display.php +
- * video-toggle.js): no thumbnail/play-button/lazy-load dance, no live
- * in-player language switching via the Vimeo Player SDK. A chapter's video
- * is already hidden behind a collapsed <details> by default, so there's no
- * "don't load the iframe until clicked" problem to solve the way Episode's
- * always-visible embed has — a plain <iframe loading="lazy"> inside the
- * (collapsed-by-default) body is enough. This also sidesteps a real timing
- * problem Episode's approach would have hit here: video-toggle.js wires up
- * every ".video-episode-block" exactly once, at DOMContentLoaded — but a
+ * A chapter's video is a title card until it's played (video-title-card.php),
+ * so opening a chapter downloads nothing from Vimeo. It doesn't share
+ * Episode's script (video-toggle.js), which wires up every
+ * ".video-episode-block" exactly once, at DOMContentLoaded — but a
  * chapter row can enter the DOM LATER, when the pooled search page's
  * Fuse.js swaps in newly-matched cards well after DOMContentLoaded (same
- * mechanism as [[be-bitesmart-search-status]]'s existing card list). A
- * plain <iframe> needs no JS to work regardless of when it's inserted;
- * format-toggle.js's own language-picker clicks are event-delegated (see
- * that file) for the same reason. The language PICKER markup is still
+ * mechanism as [[be-bitesmart-search-status]]'s existing card list).
+ * format-toggle.js's card and language-picker clicks are event-delegated
+ * (see that file) for that reason. The language PICKER markup is still
  * reused from bitesmart_render_lang_picker_html() (site-lang.php) for
  * visual consistency with Episode/video-quote, just driven by
  * format-toggle.js's own delegated handler instead of video-toggle.js.
@@ -854,22 +848,15 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                         <?php endif; ?>
                         <?php foreach ( $video_parts as $part_index => $part ) : ?>
                             <?php
-                            $part_label   = bitesmart_guide_video_part_label( $part_index, count( $video_parts ) );
-                            $iframe_title = get_the_title( $post ) . ( $part_label ? " ($part_label)" : '' );
-                            $shown_lang   = bitesmart_guide_video_shown_lang( $part['ids'], $default_lang );
+                            $part_label = bitesmart_guide_video_part_label( $part_index, count( $video_parts ) );
+                            $shown_lang = bitesmart_guide_video_shown_lang( $part['ids'], $default_lang );
                             ?>
                             <div class="guide-chapter-video-part">
                                 <?php if ( $part_label ) : ?>
                                     <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
                                 <?php endif; ?>
                                 <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
-                                    <iframe
-                                        src="https://player.vimeo.com/video/<?php echo esc_attr( $part['ids'][ $shown_lang ] ); ?>?title=0&amp;byline=0&amp;portrait=0"
-                                        loading="lazy"
-                                        allow="autoplay; fullscreen; picture-in-picture"
-                                        allowfullscreen
-                                        title="<?php echo esc_attr( $iframe_title ); ?>"
-                                    ></iframe>
+                                    <?php echo bitesmart_render_guide_video_title_card( $post, $part_index, count( $video_parts ), $part['ids'], $shown_lang ); // phpcs:ignore ?>
                                 </div>
                             </div>
                         <?php endforeach; ?>

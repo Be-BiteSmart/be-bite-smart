@@ -9,6 +9,7 @@
 /* The EN/ES video picker. A chapter's own page has no episode or video-quote
    block to bring these rules in, so it needs its own copy. */
 @import "../shared/lang-picker.css";
+@import "../shared/video-title-card.css";
 
 .guide-chapter-row {
   margin-bottom: 8px;

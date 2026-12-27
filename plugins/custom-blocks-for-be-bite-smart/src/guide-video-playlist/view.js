@@ -1,25 +1,30 @@
 import { ensureVimeoSdk } from "../shared/vimeo-sdk.js";
 import { setActiveLang } from "../shared/lang-picker.js";
 import { showVideoLength } from "../shared/video-lengths.js";
+import { playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
 
 // Front end for custom/guide-video-playlist (markup: guide-video-playlist.php).
 //
-// The same iframe is reused for every video instead of being replaced: the
-// browser then keeps allowing sound after the visitor's first play, which is
-// what lets the next chapter start by itself.
+// A title card stands in for the player until the visitor first plays something,
+// and nothing is requested from Vimeo before that. From then on the same iframe
+// is reused for every video instead of being replaced: the browser keeps
+// allowing sound after that first play, which is what lets the next chapter
+// start by itself.
 
 const EMBED_OPTIONS = { title: false, byline: false, portrait: false };
 
 function initPlaylist(block) {
-  const iframe = block.querySelector(".guide-video-playlist-frame iframe");
+  const frame = block.querySelector(".guide-video-playlist-frame");
+  const card = frame?.querySelector(".guide-video-card");
   const list = block.querySelector(".guide-video-playlist-list");
   const nowTitle = block.querySelector(".guide-video-playlist-now-title");
   const picker = block.querySelector(".episode-lang-picker");
   const items = Array.from(block.querySelectorAll(".guide-video-playlist-item"));
-  if (!iframe || !items.length) return;
+  if (!card || !items.length) return;
 
   let lang = block.dataset.lang;
   let current = 0;
+  let iframe = null; // null until the visitor first plays something
   let player = null; // null until Vimeo's script has loaded
   let isPlaying = false;
   let isLoading = false;
@@ -36,7 +41,7 @@ function initPlaylist(block) {
     return JSON.parse(item.dataset.videos)[shownLang(item)];
   }
 
-  let loadedId = videoId(items[0]);
+  let loadedId = null;
 
   function play() {
     // Browsers can refuse to start sound. The video is then loaded and
@@ -47,6 +52,14 @@ function initPlaylist(block) {
   }
 
   async function load(id, shouldPlay) {
+    if (!iframe) {
+      if (!shouldPlay) return; // the card is still showing
+      loadedId = id;
+      isPlaying = true;
+      iframe = playInsteadOfCard(card, id);
+      connectPlayer();
+      return;
+    }
     if (id === loadedId) {
       if (shouldPlay && player) play();
       if (player || !shouldPlay) return;
@@ -54,7 +67,7 @@ function initPlaylist(block) {
     loadedId = id;
 
     if (!player) {
-      iframe.src = `https://player.vimeo.com/video/${id}?title=0&byline=0&portrait=0${shouldPlay ? "&autoplay=1" : ""}`;
+      iframe.src = vimeoSrc(id, shouldPlay);
       return;
     }
 
@@ -87,19 +100,21 @@ function initPlaylist(block) {
 
     items.forEach((el) => el.removeAttribute("aria-current"));
     item.setAttribute("aria-current", "true");
-    iframe.title = title;
     if (nowTitle.textContent !== title) nowTitle.textContent = title;
     keepInListView(item);
     load(videoId(item), shouldPlay);
+    iframe.title = title;
   }
 
   items.forEach((item, index) => {
     item.addEventListener("click", () => {
       select(index, true);
       // On phones the list sits below the player, which may be off screen.
-      iframe.parentElement.scrollIntoView({ block: "nearest" });
+      frame.scrollIntoView({ block: "nearest" });
     });
   });
+
+  card.addEventListener("click", () => select(0, true));
 
   picker?.addEventListener("click", (event) => {
     const segment = event.target.closest(".lang-segment");
@@ -107,6 +122,7 @@ function initPlaylist(block) {
     lang = segment.dataset.lang;
     setActiveLang(picker, lang);
     items.forEach((item) => showVideoLength(item, shownLang(item)));
+    setCardLang(card, shownLang(items[0]));
     load(videoId(items[current]), isPlaying);
   });
 
@@ -131,17 +147,6 @@ function initPlaylist(block) {
       if (current < items.length - 1) select(current + 1, true);
     });
   }
-
-  // Nothing is requested from Vimeo until the player is nearly on screen.
-  const observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      connectPlayer();
-    },
-    { rootMargin: "400px" },
-  );
-  observer.observe(block);
 }
 
 function init() {

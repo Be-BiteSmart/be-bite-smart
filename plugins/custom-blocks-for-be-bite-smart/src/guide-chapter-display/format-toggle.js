@@ -1,5 +1,6 @@
 import "./style.css";
 import { setActiveLang } from "../shared/lang-picker.js";
+import { cardLang, playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
 import "./citation-tooltip.js"; // separate, self-contained script — see its own header comment; imported here so it loads under the same enqueue/webpack entry as everything else in this file
 
 // Front-end controller for:
@@ -9,7 +10,7 @@ import "./citation-tooltip.js"; // separate, self-contained script — see its o
 //     because having both a global and a per-chapter control was confusing.
 //     (The Table of Contents deliberately doesn't carry its own copy of
 //     these, see bitesmart_render_guide_toc_item()'s own comment for why.)
-//  2. Each chapter row's video language picker.
+//  2. Each chapter row's video: its title card and language picker.
 //  3. Keeping a chapter's title in place when opening it closes another one.
 //  All are event-delegated (document-level listeners, not
 //  bound to specific elements up front) — see the "why" in
@@ -54,6 +55,14 @@ function handleBadgeClick(e) {
     });
 }
 
+function handleCardClick(e) {
+  const card = e.target.closest(".guide-chapter-video-frame .guide-video-card");
+  if (!card) return;
+
+  const videos = JSON.parse(card.parentElement.dataset.videos);
+  playInsteadOfCard(card, videos[cardLang(card)]);
+}
+
 function handleLangSegmentClick(e) {
   const segment = e.target.closest(".lang-segment");
   if (!segment) return;
@@ -73,10 +82,11 @@ function handleLangSegmentClick(e) {
 
     // A part without this language keeps showing the one it has.
     const vimeoId = videos[segment.dataset.lang];
-    const iframe = frame.querySelector("iframe");
-    if (!vimeoId || !iframe) return;
+    if (!vimeoId) return;
 
-    iframe.src = `https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`;
+    const iframe = frame.querySelector("iframe");
+    if (iframe) iframe.src = vimeoSrc(vimeoId, false);
+    else setCardLang(frame, segment.dataset.lang);
     switched = true;
   });
 
@@ -138,6 +148,7 @@ function handleHashChange() {
 function init() {
   openHashTargetChapter();
 
+  document.addEventListener("click", handleCardClick);
   document.addEventListener("click", handleLangSegmentClick);
   document.addEventListener("click", handleBadgeClick);
   document.addEventListener("click", handleChapterClick);

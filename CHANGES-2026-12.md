@@ -162,3 +162,21 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 **Not checked:** real Safari.
 
 **On deploy:** clear the WP Super Cache page cache.
+
+## 2026-12-26 — Title cards instead of the Vimeo player until a guide video is played
+
+**What it does and why:** Vimeo's player was about half of what a Guide page downloaded before anyone pressed play (550 KB of about 1 MB on the Guide page, 394 KB of about 760 KB on a chapter's own page), which is slow on weak connections. Guide videos now show a text title card, "Chapter 9 / What Young Children Can and Cannot Do", with the episodes' blue "Play (EN)" button. Nothing is requested from Vimeo until it's pressed. Applies to the playlist, open chapters, search results and each chapter's own page.
+
+- `src/guide-chapter-display/video-title-card.php`, `src/shared/video-title-card.js` and `.css`: the card, shared by the chapter rows and the playlist.
+- The card follows the EN/ES picker. "Capítulo" and "Parte" are fixed words in the code, matching the videos' own title cards.
+- Spanish titles come from TranslatePress. A title with no translation yet shows in English. Saving a translation refreshes the cached search results.
+- In the playlist, "Now playing:" is hidden until something plays.
+- Tests: `guide-video-playlist.spec.js` and `guide-format-toggle.spec.js` check that nothing is requested from Vimeo before a play. The playlist tests now expect the first video to start when the card is pressed.
+
+**Decisions:**
+- Text rather than images of the title cards: almost nothing to download, sharp at any size, and readable by screen readers.
+- Existing translations are looked up directly instead of with `trp_translate()`, because machine translation is on and that function would ask for missing titles while a visitor waits.
+
+**Checked against real Vimeo:** one click starts the video with sound in desktop Chromium, from both the playlist and a chapter. Not checked on phones: iPhones may need a second tap, because they can block sound that starts by itself.
+
+**On deploy:** translate the 17 chapter titles and "Play ({language})" in TranslatePress on each site, then clear the WP Super Cache page cache. Clear it again after any later change to a title's translation.

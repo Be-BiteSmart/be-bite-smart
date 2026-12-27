@@ -1,5 +1,6 @@
 /* Guide Video Playlist (markup: guide-video-playlist.php) */
 @import "../shared/lang-picker.css";
+@import "../shared/video-title-card.css";
 
 .guide-video-playlist-lang-row {
   display: flex;
@@ -26,7 +27,6 @@
 
 .guide-video-playlist-frame {
   aspect-ratio: 16 / 9;
-  background: #000;
 }
 
 .guide-video-playlist-frame iframe {
@@ -38,6 +38,11 @@
 
 .guide-video-playlist-now {
   margin: 12px 0 0;
+}
+
+/* Nothing is playing yet. Keeps its space, so the page doesn't move later. */
+.guide-video-playlist-frame:has(.guide-video-card) + .guide-video-playlist-now {
+  visibility: hidden;
 }
 
 .guide-video-playlist-now-label {

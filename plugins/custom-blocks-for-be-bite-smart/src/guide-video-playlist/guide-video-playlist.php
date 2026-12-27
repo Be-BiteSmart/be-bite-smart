@@ -7,7 +7,8 @@
  *
  * Everything is read from the chapters at render time, so a video added or
  * changed on a chapter shows up here with nothing to update on the page.
- * Playback, language switching and moving to the next video are in view.js.
+ * The player starts as a title card (video-title-card.php). Playback, language
+ * switching and moving to the next video are in view.js.
  */
 
 /**
@@ -15,7 +16,7 @@
  * two entries; one without a video adds none.
  *
  * @param int $guide_id
- * @return array<int, array{number: string, title: string, ids: array<string, string>, seconds: array<string, int>}>
+ * @return array<int, array{chapter: WP_Post, part_index: int, part_total: int, number: string, title: string, ids: array<string, string>, seconds: array<string, int>}>
  */
 function bitesmart_get_guide_playlist_videos( $guide_id ) {
     $videos = array();
@@ -32,10 +33,13 @@ function bitesmart_get_guide_playlist_videos( $guide_id ) {
             $part_label = bitesmart_guide_video_part_label( $index, count( $parts ) );
 
             $videos[] = array(
-                'number'  => (string) get_post_meta( $chapter->ID, '_bitesmart_chapter_number', true ),
-                'title'   => get_the_title( $chapter ) . ( $part_label ? " ($part_label)" : '' ),
-                'ids'     => $part['ids'],
-                'seconds' => $part['seconds'],
+                'chapter'    => $chapter,
+                'part_index' => $index,
+                'part_total' => count( $parts ),
+                'number'     => (string) get_post_meta( $chapter->ID, '_bitesmart_chapter_number', true ),
+                'title'      => get_the_title( $chapter ) . ( $part_label ? " ($part_label)" : '' ),
+                'ids'        => $part['ids'],
+                'seconds'    => $part['seconds'],
             );
         }
     }
@@ -80,13 +84,7 @@ function render_guide_video_playlist_block() {
         <div class="guide-video-playlist-layout">
             <div class="guide-video-playlist-main">
                 <div class="guide-video-playlist-frame">
-                    <iframe
-                        src="https://player.vimeo.com/video/<?php echo esc_attr( $first['ids'][ bitesmart_guide_video_shown_lang( $first['ids'], $lang ) ] ); ?>?title=0&amp;byline=0&amp;portrait=0"
-                        loading="lazy"
-                        allow="autoplay; fullscreen; picture-in-picture"
-                        allowfullscreen
-                        title="<?php echo esc_attr( $first['title'] ); ?>"
-                    ></iframe>
+                    <?php echo bitesmart_render_guide_video_title_card( $first['chapter'], $first['part_index'], $first['part_total'], $first['ids'], bitesmart_guide_video_shown_lang( $first['ids'], $lang ) ); // phpcs:ignore ?>
                 </div>
                 <p class="guide-video-playlist-now" aria-live="polite" aria-atomic="true">
                     <span class="guide-video-playlist-now-label"><?php esc_html_e( 'Now playing:', 'custom-blocks' ); ?></span>
