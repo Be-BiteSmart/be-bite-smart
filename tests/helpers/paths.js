@@ -19,6 +19,9 @@ export const AFTER_BITE_PATH = "/learning/bite/";
 /** A Parents' Guide to Preventing Dog Bites in Young Children (guide_chapter CPT, headless). */
 export const GUIDE_PATH = "/learning/guide/";
 
+/** One chapter's own page, standing in for all of them (same template). */
+export const GUIDE_CHAPTER_PATH = "/learning/guide/chapter-2/";
+
 /** The Guide's citations/sources subpage. */
 export const GUIDE_REFERENCES_PATH = "/learning/guide/references/";
 
@@ -82,13 +85,17 @@ export const CRITICAL_PAGES = [
 ];
 
 /** Pages scanned for axe violations (critical / serious / moderate; read-only production checks). */
-export const A11Y_CHECK_PAGES = CRITICAL_PAGES;
+export const A11Y_CHECK_PAGES = [
+  ...CRITICAL_PAGES,
+  { path: GUIDE_CHAPTER_PATH, label: "Guide chapter" },
+];
 
 /**
  * Before axe runs, wait for these selectors so cached or slow HTML does not
  * produce a false pass (e.g. Advisors scanned before bio cards are in the DOM).
  */
 export const A11Y_PAGE_READY_SELECTORS = {
+  [GUIDE_CHAPTER_PATH]: ".guide-chapter-single",
   "/advisors/": "article.wp-block-custom-bio-card",
   "/team/": "article.wp-block-custom-bio-card",
 };

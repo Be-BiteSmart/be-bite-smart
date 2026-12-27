@@ -834,10 +834,11 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                 <?php if ( $has_video ) : ?>
                     <div class="guide-chapter-format guide-chapter-video" data-format="video">
                         <?php if ( $args['show_video_intro'] ) : ?>
-                            <aside class="guide-chapter-video-intro custom-block-accent-card">
-                                <h3 class="custom-block-accent-heading"><?php esc_html_e( 'About this video', 'custom-blocks' ); ?></h3>
+                            <?php // A div, not <aside>: that landmark shouldn't sit inside <main>. h2 follows the page's h1. ?>
+                            <div class="guide-chapter-video-intro custom-block-accent-card">
+                                <h2 class="custom-block-accent-heading"><?php esc_html_e( 'About this video', 'custom-blocks' ); ?></h2>
                                 <p class="custom-block-accent-text"><?php esc_html_e( 'This video covers this topic in a more casual format.', 'custom-blocks' ); ?></p>
-                            </aside>
+                            </div>
                         <?php endif; ?>
                         <?php if ( count( $video_langs ) > 1 ) : ?>
                             <?php // aria-label, not aria-labelledby: a chapter can be in both the search results and the list, which would duplicate ids. ?>

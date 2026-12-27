@@ -281,6 +281,11 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
   margin-bottom: 16px;
 }
 
+/* The theme's h2 is lighter than the h3 look this card was designed with. */
+.guide-chapter-video-intro .custom-block-accent-heading {
+  font-weight: 600;
+}
+
 .guide-chapter-video-part-label {
   font-weight: 600;
   margin: 24px 0 4px;

@@ -180,3 +180,15 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 **Checked against real Vimeo:** one click starts the video with sound in desktop Chromium, from both the playlist and a chapter. Not checked on phones: iPhones may need a second tap, because they can block sound that starts by itself.
 
 **On deploy:** translate the 17 chapter titles and "Play ({language})" in TranslatePress on each site, then clear the WP Super Cache page cache. Clear it again after any later change to a title's translation.
+
+## 2026-12-26 — Accessibility fixes on guide chapter pages
+
+**What it does and why:** an accessibility scan of the chapter pages found problems the regular tests missed, because no chapter page was in the scan list. Nothing looks different.
+
+- `src/guide-chapter-display/guide-chapter-display.php`: "About this video" is now an `h2` (it skipped from `h1` to `h3`), in a `div` instead of an `aside`, which shouldn't sit inside the main content. A small `style.css` rule keeps the heading bold, because the theme's `h2` is lighter.
+- `src/guide-single/guide-single.php`: the bottom Previous/Next links are now named "Chapter navigation, bottom of page", so screen readers can tell them from the top set.
+- `tests/helpers/paths.js`: Chapter 2's page was added to the accessibility scan. It fails on staging and production until these fixes are deployed.
+
+**Found, waiting on Janet:** on phones the orange chapter title has too little contrast on white (3.6:1, needs 4.5:1). The scan runs at desktop width, where larger text only needs 3:1, so it won't flag this.
+
+**On deploy:** clear the WP Super Cache page cache, and translate "Chapter navigation, bottom of page" in TranslatePress.
