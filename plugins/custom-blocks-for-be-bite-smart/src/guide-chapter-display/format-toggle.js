@@ -11,7 +11,8 @@ import "./citation-tooltip.js"; // separate, self-contained script — see its o
 //     (The Table of Contents deliberately doesn't carry its own copy of
 //     these, see bitesmart_render_guide_toc_item()'s own comment for why.)
 //  2. Each chapter row's video language picker.
-//  Both are event-delegated (document-level listeners, not
+//  3. Keeping a chapter's title in place when opening it closes another one.
+//  All are event-delegated (document-level listeners, not
 //  bound to specific elements up front) — see the "why" in
 //  guide-chapter-display.php's header comment: a chapter row can enter the
 //  DOM well after DOMContentLoaded, e.g. when the pooled search page's
@@ -85,6 +86,31 @@ function handleLangSegmentClick(e) {
   if (switched && picker) setActiveLang(picker, segment.dataset.lang);
 }
 
+// On the Guide's own page, opening a chapter makes the browser close the open
+// one (they share a <details name>). If that one is above, the page shrinks and
+// the reader ends up partway through the new chapter. Chrome only sometimes
+// corrects for this. So close the open chapter here, before the browser opens
+// the clicked one, and scroll by however far the clicked title moved.
+// Enter and Space on a <summary> fire a click too, so this covers keyboards.
+function handleChapterClick(e) {
+  const summary = e.target.closest(".guide-chapter-summary");
+  const chapter = summary?.closest("details");
+  // Chapters in search results have no name, and can be open together.
+  if (!chapter || chapter.open || !chapter.name) return;
+
+  const openChapter = [
+    ...document.querySelectorAll("details.guide-chapter-container[open]"),
+  ].find((el) => el.name === chapter.name);
+  if (!openChapter) return;
+
+  const topBefore = summary.getBoundingClientRect().top;
+  openChapter.open = false;
+  window.scrollBy({
+    top: summary.getBoundingClientRect().top - topBefore,
+    behavior: "instant",
+  });
+}
+
 // Landing on e.g. /learning/guide/#some-guide-chapter-3 (a hash link to one
 // chapter within the Guide's own accordion page — see
 // bitesmart_guide_chapter_anchor_id() in guide-chapter-display.php) scrolls
@@ -96,12 +122,19 @@ function handleLangSegmentClick(e) {
 // away from the content they actually clicked through for.
 function openHashTargetChapter() {
   const id = decodeURIComponent(location.hash.slice(1));
-  if (!id) return;
+  if (!id) return null;
 
   const el = document.getElementById(id);
-  if (el && el.tagName === "DETAILS") {
-    el.open = true;
-  }
+  if (!el || el.tagName !== "DETAILS") return null;
+
+  el.open = true;
+  return el;
+}
+
+// By now the browser has already scrolled to the chapter. Opening it can close
+// one above it, which moves it, so scroll to it again.
+function handleHashChange() {
+  openHashTargetChapter()?.scrollIntoView({ behavior: "instant" });
 }
 
 function init() {
@@ -109,7 +142,8 @@ function init() {
 
   document.addEventListener("click", handleLangSegmentClick);
   document.addEventListener("click", handleBadgeClick);
-  window.addEventListener("hashchange", openHashTargetChapter);
+  document.addEventListener("click", handleChapterClick);
+  window.addEventListener("hashchange", handleHashChange);
 }
 
 if (document.readyState === "loading") {

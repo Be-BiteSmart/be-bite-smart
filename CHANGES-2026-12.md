@@ -148,3 +148,16 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 ```
 
 **Found, not fixed:** on the Guide page, the YouTube button's playlist link is malformed and the Spotify button has no link.
+
+## 2026-12-26 — Keep the clicked guide chapter in view when another one closes
+
+**What it does and why:** on the Guide page only one chapter is open at a time. Opening a chapter while one above it was open made the page shrink above the reader, so they landed partway through the new chapter. The clicked title now stays where it was on screen. Table of Contents links had the same problem in browsers that don't correct the scroll position themselves, and now land on the chapter's start.
+
+- `src/guide-chapter-display/format-toggle.js`: `handleChapterClick()` closes the open chapter itself, then scrolls by however far the clicked title moved. `handleHashChange()` scrolls to the chapter again after opening it.
+- New tests in `tests/smoke/guide-format-toggle.spec.js` cover a click, the keyboard and a Table of Contents link. They turn off Chrome's own scroll correction, which would otherwise hide a failure.
+
+**Decision:** keep one chapter open at a time, and hold the title in place rather than scrolling it to the top on every click.
+
+**Not checked:** real Safari.
+
+**On deploy:** clear the WP Super Cache page cache.

@@ -107,3 +107,57 @@ test.describe("Guide chapter Video/Text buttons", () => {
     await expect(text).toBeHidden();
   });
 });
+
+/**
+ * Only one chapter is open at a time on the Guide page. Closing one above the
+ * chapter being opened used to leave the reader partway through the new one.
+ */
+test.describe("Opening a Guide chapter while another is open", () => {
+  const titleTop = (summary) => summary.evaluate((el) => el.getBoundingClientRect().top);
+
+  let first;
+  let second;
+
+  test.beforeEach(async ({ page }) => {
+    await gotoExpectOk(page, `${GUIDE_PATH}?bscachebust=${Date.now()}`);
+    // Chrome sometimes corrects the scroll position by itself, which would hide
+    // a failure that other browsers show.
+    await page.addStyleTag({ content: "* { overflow-anchor: none !important; }" });
+
+    const chapters = page.locator(".guide-single details.guide-chapter-container");
+    first = chapters.nth(0);
+    second = chapters.nth(1);
+    await first.locator("summary").first().click();
+    await expect(first).toHaveAttribute("open", "");
+  });
+
+  for (const [how, open] of [
+    ["a click", (summary) => summary.click()],
+    ["the keyboard", (summary) => summary.press("Enter")],
+  ]) {
+    test(`with ${how}, the chapter's title stays where it was`, async () => {
+      const summary = second.locator("summary").first();
+      await summary.evaluate((el) => {
+        el.focus({ preventScroll: true });
+        window.scrollBy({ top: el.getBoundingClientRect().top - 300, behavior: "instant" });
+      });
+      const before = await titleTop(summary);
+
+      await open(summary);
+      await expect(second).toHaveAttribute("open", "");
+      await expect(first).not.toHaveAttribute("open", "");
+      expect(Math.abs((await titleTop(summary)) - before)).toBeLessThan(5);
+    });
+  }
+
+  test("a Table of Contents link goes to the start of its chapter", async ({ page }) => {
+    const id = await second.getAttribute("id");
+    await page.locator(`.guide-toc-chapter-link[href="#${id}"]`).click();
+
+    await expect(second).toHaveAttribute("open", "");
+    await expect(first).not.toHaveAttribute("open", "");
+    await expect
+      .poll(async () => Math.abs(await second.evaluate((el) => el.getBoundingClientRect().top)))
+      .toBeLessThan(5);
+  });
+});
