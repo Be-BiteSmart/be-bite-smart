@@ -496,7 +496,6 @@ function bitesmart_render_guide_format_badges( $has_video, $has_text ) {
     ob_start();
     ?>
     <div class="guide-chapter-badges" role="group" aria-label="<?php esc_attr_e( 'Show', 'custom-blocks' ); ?>">
-        <span class="guide-chapter-control-label"><?php esc_html_e( 'Show:', 'custom-blocks' ); ?></span>
         <?php
         // Real <button>s, not <span>s — they're independently clickable
         // toggles (format-toggle.js), not just status indicators. Rendered
@@ -864,10 +863,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                     <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
                                 <?php endif; ?>
                                 <?php if ( $part['seconds'] ) : ?>
-                                    <p class="guide-chapter-video-duration">
-                                        <span class="guide-chapter-control-label"><?php esc_html_e( 'Video length:', 'custom-blocks' ); ?></span>
-                                        <?php echo bitesmart_render_video_lengths( $part['seconds'], $shown_lang ); // phpcs:ignore ?>
-                                    </p>
+                                    <p class="guide-chapter-video-duration"><?php echo bitesmart_render_video_lengths( $part['seconds'], $shown_lang, true ); // phpcs:ignore ?></p>
                                 <?php endif; ?>
                                 <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
                                     <iframe

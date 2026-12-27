@@ -59,6 +59,8 @@ test.describe("Guide chapter Video/Text buttons", () => {
     );
   });
 
+  // The Video/Text buttons are named for screen readers only: with a visible
+  // "Show:" as well, the controls looked busy.
   test("both controls are labeled, and hiding the video hides its language picker", async ({
     page,
   }) => {
@@ -69,7 +71,7 @@ test.describe("Guide chapter Video/Text buttons", () => {
     await row.locator("summary").first().click();
 
     const languageRow = row.locator(".guide-chapter-lang-row");
-    await expect(row.locator(".guide-chapter-badges .guide-chapter-control-label")).toBeVisible();
+    await expect(row.getByRole("group", { name: "Show", exact: true })).toBeVisible();
     await expect(languageRow.locator(".guide-chapter-control-label")).toBeVisible();
 
     await row.locator('.guide-chapter-badge[data-format="video"]').click();
@@ -85,8 +87,8 @@ test.describe("Guide chapter Video/Text buttons", () => {
 
     const english = row.locator('[data-length-lang="en"]').first();
     const spanish = row.locator('[data-length-lang="es"]').first();
-    await expect(row.getByText("Video length:").first()).toBeVisible();
     await expect(english).toBeVisible();
+    await expect(english.locator('[aria-hidden="true"]')).toHaveText(/^\d+ min( \d+ sec)?$/);
     await expect(spanish).toBeHidden();
 
     await row.locator('.lang-segment[data-lang="es"]').click();
