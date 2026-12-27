@@ -33,12 +33,12 @@ registerBlockType("custom/callout-card", {
     quote: {
       type: "string",
       default:
-        "Be BiteSmart<sup>SM</sup> addresses this gap through proactive education grounded in canine behavioral science, early child development, and pediatric injury-prevention research.",
+        "Be BiteSmart<sup>®</sup> addresses this gap through proactive education grounded in canine behavioral science, early child development, and pediatric injury-prevention research.",
     },
     body: {
       type: "string",
       default:
-        "Be BiteSmart<sup>SM</sup> educational materials are provided free of charge and are publicly accessible worldwide. All videos and learning resources may be shared and used for non-commercial educational purposes by families, schools, healthcare providers, and community organizations.",
+        "Be BiteSmart<sup>®</sup> educational materials are provided free of charge and are publicly accessible worldwide. All videos and learning resources may be shared and used for non-commercial educational purposes by families, schools, healthcare providers, and community organizations.",
     },
     quoteSource: { type: "string", default: "" },
     quoteSourceUrl: { type: "string", default: "" },

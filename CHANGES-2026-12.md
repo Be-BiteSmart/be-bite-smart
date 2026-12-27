@@ -41,3 +41,24 @@
 **Kept the old sync key and GitHub secret:** the automatic production to staging sync is wanted again eventually, so `staging-sync-deploy` and `DREAMHOST_STAGING_SYNC_SSH_KEY` stay. It will need a check for staging edits first.
 
 **Live on DreamHost since 2026-12-26:** all four server scripts were uploaded (including `sync-to-staging-post.sh`, whose live copy was still the June version without the page cache purge) and the read key was added. Status, pulling, and pushing (database plus 12 missing media files) have all been run for real. Only the production to staging sync has not; it was tested with stand-ins.
+
+## 2026-12-26 — Replace the SM service mark with ®
+
+**What it does and why:** the Be BiteSmart trademark registration was granted, so the site shows ® instead of SM.
+
+- `themes/twentytwentyfive-child/style.css`: the symbol added after the site title and `.service-mark` text is now ®. It is 0.5em in headers (0.4em elsewhere), because it was hard to read on phones. 0.6em was tried and stuck up above the title.
+- Callout card block (`src` and `build`): default text uses ®.
+
+- Local database: 89 marks typed into Our Team, News & Media, Legal, References, the Family Dog Bites post and the guide Introduction changed to ®, through `wp_update_post()`. The original content is in `app/sm-to-registered-backup-2026-12-26.json` (outside this repo). General phrases such as "names, logos, or service marks" were left alone.
+
+- Local database, News & Media: repaired the Thomson Reuters press release. Its stored summary had lost its backslashes (`u003cp` instead of `\u003cp`), and its anchor, which the block builds from the headline, still had the old `bitesmartsm` spelling. Previous version: `app/news-media-backup-2026-12-26.html`. The PR Newswire entry (National Dog Bite Prevention Week, April 7-13) had the same missing backslashes and was repaired too; previous version: `app/news-media-backup-2-2026-12-26.html`. No other local content has the problem. Likely cause: an earlier script that called `wp_update_post()` without `wp_slash()`, the same bug recorded in `CHANGES-2026-09.md`. The oldest revision still kept (2026-12-20) was already damaged, so the exact save can't be identified.
+
+- Local database, Legal: cut the visible marks in the page text from 76 to 9. Each main section keeps its first ®, plus two extra: the required attribution line (people copy it word for word) and the trademark ownership sentence in Terms of Use. Previous version: `app/legal-backup-2026-12-26.html`.
+
+- Local database, other pages: removed repeated marks from News & Media (Thomson Reuters headline and summary), Our Team and Evidence Library, and added ® to the first mention on Donate. Corrected "BeBiteSmart" to "Be BiteSmart" on Our Team and the Family Dog Bites post. Previous versions: `app/trademark-cleanup-backup-2026-12-26.json`.
+
+**Decision:** the logo image keeps its SM for now.
+
+**Decision:** ® is not repeated on every mention. Legal counts per main section, not per numbered heading, because people jump straight to one policy. Other pages mark the first mention only. The Contact pages have no ® in the text, because the name there is part of a mailing address.
+
+**Still to do:** staging and production content still has the old marks.
