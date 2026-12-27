@@ -18,8 +18,12 @@ This directory contains scripts that run on the DreamHost server to manage stagi
 - **Wordfence is not installed on staging at all** (by design — see below), and the post-sync deactivation step checks for its presence before attempting to deactivate it, so a normal sync completes cleanly whether or not it's there
 - There is **no scheduled/cron sync** — this was tried and deliberately removed (see Step 6 and the Residual Risks section for why)
 
-### Why Wordfence isn't installed on staging
-Wordfence runs continuous background scanning, live traffic monitoring, and firewall rule processing — meaningful, always-on resource overhead. On a shared DreamHost plan, that's not a great trade for a disposable staging box whose job is just testing. So staging intentionally never had it installed, only production.
+### Why Wordfence is production-only
+**It would interfere with the tests.** The Playwright suite runs against staging and sends many requests quickly, which Wordfence can rate-limit or block. Tests would then fail for reasons unrelated to the code.
+
+**Its data is left out of database copies to staging too.** Both scripts that replace staging's database (`sync-staging-db.sh` from production, `push-local-db-to-staging.sh` from local) skip every `<prefix>wf...` table, so old block lists, login history and settings can't take effect if Wordfence is ever installed there. `read-staging-db.sh` skips them when copying staging to local. Missing Wordfence tables after a copy are expected, not a bug.
+
+**It's also heavy.** Wordfence runs continuous background scanning, live traffic monitoring, and firewall rule processing — meaningful, always-on resource overhead. On a shared DreamHost plan, that's not a great trade for a disposable staging box whose job is just testing. So staging intentionally never had it installed, only production.
 
 This used to cause the post-sync cleanup step to **fail outright** (`wp plugin deactivate` errors out if the plugin isn't present, and with `set -e`, that aborts the whole sync with exit status 1 even though the actual DB/media sync had already succeeded). `sync-to-staging-post.sh` now checks for the plugin's presence first (`wp plugin is-installed`) and skips deactivation gracefully if it's absent, logging that it did so. If a future dev does install Wordfence on staging — e.g. specifically to test how a Wordfence update behaves before letting it anywhere near production — the same step still correctly deactivates it post-sync, with no further changes needed.
 

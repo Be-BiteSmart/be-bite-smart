@@ -98,6 +98,8 @@ Smoke, analytics, video, link, accessibility, and security tests. In GitHub Acti
 
 **Security tests always run against production**, regardless of what environment the rest of the suite targets — security checks validate server/file-level hardening specific to production's actual configuration, and staging is intentionally configured differently (no Wordfence, different `.htaccess` state).
 
+**Wordfence is for production only. Don't install or activate it on staging.** The tests run against staging, and Wordfence can rate-limit or block them. Its database tables are also left out when a database is copied to staging, so production's block lists and settings don't come along. Details: [Why Wordfence is production-only](./server-scripts/README.md#why-wordfence-is-production-only).
+
 **Non-technical overview:** see **[TESTING.md](./TESTING.md)** — what each test group checks, how to read results, and known issues in plain language.
 
 **Server-side infrastructure:** see **[server-scripts/README.md](./server-scripts/README.md)** — how to check, pull and push the staging database, how deploys work, SSH key setup, troubleshooting, and the full security review.
