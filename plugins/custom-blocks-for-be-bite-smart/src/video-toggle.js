@@ -206,11 +206,13 @@ document.addEventListener("DOMContentLoaded", function () {
     function setEpisodeLanguage(lang) {
       currentLang = normalizeLangCode(lang);
 
+      // aria-pressed is set here, not in episode-card's save(): changing that
+      // saved markup would make the editor flag every existing episode as
+      // invalid. This also runs on page load, so saved episodes get it too.
       langSegments.forEach((segment) => {
-        segment.classList.toggle(
-          "active",
-          segment.dataset.lang === currentLang,
-        );
+        const isSelected = segment.dataset.lang === currentLang;
+        segment.classList.toggle("active", isSelected);
+        segment.setAttribute("aria-pressed", String(isSelected));
       });
 
       updatePickerIndex(langPicker, langSegments, currentLang);

@@ -103,3 +103,15 @@
 **Still to do:** translate "Video language:" into Spanish in TranslatePress.
 
 **On deploy:** clear the WP Super Cache page cache. A stale local copy of `/es/learning/guide/` made `language-picker-order.spec.js` fail; an uncached copy of the page was correct.
+
+## 2026-12-26 — Make the EN/ES picker's selected language and focus clear
+
+**What it does and why:** the shared picker (guide chapters, episodes, video quotes) didn't tell screen readers which language was selected, and its white focus outline was hard to see on the white selected language.
+
+- Each language button now has `aria-pressed`, set by `site-lang.php`, `video-toggle.js` and `format-toggle.js`.
+- `src/shared/lang-picker.css`: the focus outline is drawn inside the button in its text color, so it shows on both white and blue. Buttons now fill the picker's height, which also makes them easier to click.
+- New tests in `tests/smoke/language-picker-order.spec.js` cover all three uses.
+
+**Decision:** episodes get `aria-pressed` from `video-toggle.js` on page load, not from their saved markup. Changing the saved markup would make the editor report every existing episode as invalid.
+
+**On deploy:** clear the WP Super Cache page cache.

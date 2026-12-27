@@ -540,6 +540,7 @@ function bitesmart_render_lang_picker_html( array $codes, $active_code = 'en' ) 
                 ?>
                 <button type="button"
                         class="lang-segment<?php echo $code === $active_code ? ' active' : ''; ?>"
+                        aria-pressed="<?php echo $code === $active_code ? 'true' : 'false'; ?>"
                         data-lang="<?php echo esc_attr( $code ); ?>">
                     <?php echo esc_html( $label ); ?>
                 </button>

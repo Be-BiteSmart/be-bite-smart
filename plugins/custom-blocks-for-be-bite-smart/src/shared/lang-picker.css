@@ -31,6 +31,7 @@
 
 .lang-segments {
   position: relative;
+  align-self: stretch; /* segments fill the picker, so the focus outline clears the text */
   z-index: 10;
   display: flex;
   width: 100%;
@@ -55,10 +56,11 @@
   line-height: 1;
 }
 
+/* Drawn inside the segment in the text color, so it contrasts with both the
+   white selected segment and the blue unselected ones. */
 .lang-segment:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
 }
 
 .lang-segment.active {
@@ -149,9 +151,8 @@
 }
 
 .toggle-label:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.3);
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
 }
 
 .toggle-label.active {

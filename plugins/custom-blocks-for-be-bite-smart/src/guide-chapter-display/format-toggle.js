@@ -76,7 +76,10 @@ function handleLangSegmentClick(e) {
   const picker = segment.closest(".episode-lang-picker");
   if (!picker) return;
   const segments = Array.from(picker.querySelectorAll(".lang-segment"));
-  segments.forEach((el) => el.classList.toggle("active", el === segment));
+  segments.forEach((el) => {
+    el.classList.toggle("active", el === segment);
+    el.setAttribute("aria-pressed", String(el === segment));
+  });
   picker.style.setProperty("--lang-count", String(segments.length));
   picker.style.setProperty("--lang-index", String(Math.max(0, segments.indexOf(segment))));
 }
