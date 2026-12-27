@@ -864,7 +864,10 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                     <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
                                 <?php endif; ?>
                                 <?php if ( $part['seconds'] ) : ?>
-                                    <p class="guide-chapter-video-duration"><?php echo bitesmart_render_video_lengths( $part['seconds'], $shown_lang ); // phpcs:ignore ?></p>
+                                    <p class="guide-chapter-video-duration">
+                                        <span class="guide-chapter-control-label"><?php esc_html_e( 'Video length:', 'custom-blocks' ); ?></span>
+                                        <?php echo bitesmart_render_video_lengths( $part['seconds'], $shown_lang ); // phpcs:ignore ?>
+                                    </p>
                                 <?php endif; ?>
                                 <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
                                     <iframe

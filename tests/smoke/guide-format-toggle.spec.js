@@ -85,6 +85,7 @@ test.describe("Guide chapter Video/Text buttons", () => {
 
     const english = row.locator('[data-length-lang="en"]').first();
     const spanish = row.locator('[data-length-lang="es"]').first();
+    await expect(row.getByText("Video length:").first()).toBeVisible();
     await expect(english).toBeVisible();
     await expect(spanish).toBeHidden();
 

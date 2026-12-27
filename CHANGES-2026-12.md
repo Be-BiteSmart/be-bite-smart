@@ -127,6 +127,7 @@
 - Local database, Guide page: the 4-video `[yt_playlist]` shortcode was replaced with the block. Previous version: `app/guide-page-backup-2026-12-26.html`.
 - New test: `tests/smoke/guide-video-playlist.spec.js`, using a stand-in for Vimeo's player.
 - Follow-up, video lengths: English and Spanish versions differ by up to a minute and a half, but shared one typed label. Saving a chapter now looks up each video's length from Vimeo and stores it (`_bitesmart_chapter_video_seconds`, `src/guide-chapter-display/video-lengths.php`). Lengths show as 4:40 and change with EN/ES in the playlist and the chapters. The typed length fields are gone; their old values stay in the database, unread. All 36 lengths are stored in the local database.
+- Follow-up, length label: in a chapter, the length now reads "Video length: 2:47" at the same size as the "Show:" and "Video language:" labels. A small gray time alone under the language picker didn't say what it was. The playlist keeps the bare time, where it sits next to each video's title.
 
 **Decisions:**
 - Two fixed video fields rather than an unlimited list, because only one chapter needs a second video.
@@ -139,7 +140,7 @@
 
 **Build files:** many unrelated bundles changed only by an internal webpack module number, because files were added.
 
-**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1", "Part 2", "minute(s)" and "second(s)" in TranslatePress. The YouTube Playlist Player plugin is then unused.
+**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1", "Part 2", "Video length:", "minute(s)" and "second(s)" in TranslatePress. The YouTube Playlist Player plugin is then unused.
 
 Lengths stay blank until looked up on each site. Pushing the local database to staging brings them along. Otherwise re-save each chapter, or run this once in the site's folder on the server (about 20 seconds), before clearing the cache:
 

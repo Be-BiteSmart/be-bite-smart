@@ -225,8 +225,7 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
    the rest of the site) — now the same preset token .guide-chapter-title
    uses above, not a muted/small-metadata look. This is chapter preview
    text a visitor scans before deciding to open a chapter, not secondary
-   metadata like the byline-style text elsewhere in this file that's
-   deliberately small (e.g. .guide-chapter-video-duration). Not a real <p>
+   metadata. Not a real <p>
    either, same reason as .guide-chapter-title above (inside <summary>,
    HTML restricts it to phrasing content) — see that rule's comment. */
 .guide-chapter-summary-text {
@@ -287,9 +286,8 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
 }
 
 .guide-chapter-video-duration {
-  font-size: 0.85em;
-  color: var(--wp--preset--color--contrast-2, #6b6b6b);
-  margin: 4px 0;
+  font-size: var(--wp--preset--font-size--medium);
+  margin: 4px 0 16px;
 }
 
 .guide-chapter-video-frame {
