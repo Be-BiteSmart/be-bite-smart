@@ -30,4 +30,4 @@
 - The list-and-compare code is in `copy-staging-media.sh`, not `common.sh` as planned: running it as its own script keeps a media failure from being reported as a failed database copy.
 - Staging and local only. Doing the same for production is wanted later, and needs its own server script and key.
 
-**Not live yet:** the updated `sync-staging-db.sh` and both of the scripts above need uploading to DreamHost and the read key needs creating (README Step 7). Tested with stubbed SSH and WP-CLI against a copy of the database, not on the real server.
+**Live on DreamHost since 2026-12-26:** all four server scripts were uploaded (including `sync-to-staging-post.sh`, whose live copy was still the June version without the page cache purge) and the read key was added. Status, pulling media and pulling the database have been run for real. Pushing to staging, and the production to staging sync, have only been tested with stand-ins.

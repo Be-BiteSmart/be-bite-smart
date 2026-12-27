@@ -443,7 +443,7 @@ A daily cron-triggered sync was implemented and then removed. Rejected because p
 - **Security tests correctly pinned to production:** confirmed — `test.use({ baseURL: PRODUCTION_URL })` in `security.spec.js` overrides the shared `baseURL` for that suite only
 - **Fail-closed environment check:** confirmed in success path; abort path not yet deliberately tested against a forced failure
 - **Lock file behavior under concurrent runs:** not yet stress-tested; design is reasoned through but unobserved under real concurrent conditions
-- **`read-staging-db.sh`, the edited-since check, and the pull/push/status scripts:** tested locally with stubbed SSH and WP-CLI against a copy of the database; **not yet run on the real server**
+- **`read-staging-db.sh`, the edited-since check, and the pull/push/status scripts:** status, media pull and database pull confirmed against the real server on 2026-12-26. **Pushing (`push-local-db-to-staging.sh`, `copy-staging-media.sh push`) has only been tested with stand-ins so far**
 
 **Found via live testing (not anticipated at design time):**
 - Unguarded `wp plugin deactivate wordfence` failed the entire sync on first real run (Wordfence not installed on staging). Fixed: presence check added.
