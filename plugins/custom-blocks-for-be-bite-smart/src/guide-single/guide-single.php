@@ -172,8 +172,8 @@ function bitesmart_render_guide_chapter_navigation( $previous, $next, $label ) {
             <a class="guide-chapter-navigation-previous" href="<?php echo esc_url( get_permalink( $previous ) ); ?>">
                 <?php
                 printf(
-                    /* translators: %s: previous chapter title */
-                    esc_html__( '← Previous: %s', 'custom-blocks' ),
+                    /* translators: %s: previous chapter title. &nbsp; keeps the arrow from wrapping onto a line by itself. */
+                    esc_html__( '←&nbsp;Previous: %s', 'custom-blocks' ),
                     esc_html( get_the_title( $previous ) )
                 );
                 ?>
@@ -183,8 +183,8 @@ function bitesmart_render_guide_chapter_navigation( $previous, $next, $label ) {
             <a class="guide-chapter-navigation-next" href="<?php echo esc_url( get_permalink( $next ) ); ?>">
                 <?php
                 printf(
-                    /* translators: %s: next chapter title */
-                    esc_html__( 'Next: %s →', 'custom-blocks' ),
+                    /* translators: %s: next chapter title. &nbsp; keeps the arrow from wrapping onto a line by itself. */
+                    esc_html__( 'Next: %s&nbsp;→', 'custom-blocks' ),
                     esc_html( get_the_title( $next ) )
                 );
                 ?>
