@@ -367,14 +367,19 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
    reverted the same day from a nested <details> accordion once the real
    text turned out to need richer formatting than a plain meta field could
    hold — now a plain link to the site's existing /legal/ Page instead) —
-   grouped here since all three share an identical muted/small-text
-   treatment, not by coincidence. */
+   grouped here since all three share the same muted color and spacing. Only
+   the usage rights link is small: the other two are real navigation, so they
+   match the breadcrumb and Previous/Next links. */
 .guide-chapter-parent-link,
 .guide-chapter-own-link,
 .guide-chapter-usage-rights-link {
   margin-top: 16px;
-  font-size: 0.85em;
+  font-size: var(--wp--preset--font-size--medium);
   color: var(--wp--preset--color--contrast-2, #6b6b6b);
+}
+
+.guide-chapter-usage-rights-link {
+  font-size: 0.85em;
 }
 
 /* Downloadable PDF — always shown when uploaded, independent of the
@@ -396,14 +401,13 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
    free with the same class, not extra work here. Only the layout (wrapper
    spacing/wrapping) is this file's job. */
 .guide-chapter-downloads {
-  margin-top: 16px;
+  margin-top: 32px;
 }
 
 .guide-chapter-downloads-label {
   margin: 0 0 8px;
-  font-size: 0.85em;
+  font-size: var(--wp--preset--font-size--medium);
   font-weight: 600;
-  color: var(--wp--preset--color--contrast-2, #6b6b6b);
 }
 
 .guide-chapter-download-buttons {
