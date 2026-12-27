@@ -29,33 +29,14 @@ on:
 
 jobs:
   deploy-staging:
-    # TEMPORARILY DISABLED: staging sync and branch deployment are paused
-    # without removing the existing deployment code below.
+    # TEMPORARILY DISABLED: branch deployment to staging is paused without
+    # removing the existing deployment code below.
+    # Do not add a database sync here: staging holds another admin's edits, so
+    # replacing its DB is manual only (see server-scripts/README.md, Step 7).
     if: false
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - name: Sync production to staging
-        # TEMPORARILY DISABLED (2026-09-05, janet): the /parents + /learn ->
-        # /learning/kids content consolidation only exists in staging's DB
-        # (pushed manually via local-only-scripts/push-local-db-to-staging.sh),
-        # not in production yet. This sync overwrites staging with prod's DB
-        # on every PR, which reverts that content before tests run and 404s
-        # the Learn a11y test. Re-enable once the migration ships to prod.
-        # NOTE: staging is shared across all open PRs — other PRs' test runs
-        # will also see local/stale content while this is off.
-        if: false
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.DREAMHOST_HOST }}
-          username: ${{ secrets.DREAMHOST_USER }}
-          key: ${{ secrets.DREAMHOST_STAGING_SYNC_SSH_KEY }}
-          # The sync script is enforced server-side via a forced `command=` in
-          # authorized_keys, so the real /home/USER/sync-staging-db.sh always runs
-          # from there, not from whatever's written below. This key can ONLY run
-          # the sync script — even if this workflow file were compromised, it
-          # couldn't be used to run arbitrary commands or touch prod.
-          script: echo "Sync is enforced server-side via restricted SSH key"
       - name: Deploy PR branch to staging via SSH
         uses: appleboy/ssh-action@v1
         with:

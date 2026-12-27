@@ -44,3 +44,8 @@ themes/twentytwentyfive-child/node_modules/
 !server-scripts/
 !server-scripts/**
 
+
+!local-only-scripts/
+!local-only-scripts/**
+# Personal settings (server login, file paths). Must never be committed.
+local-only-scripts/config.sh

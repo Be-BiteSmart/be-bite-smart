@@ -3,7 +3,7 @@ Theme Name: child theme
 Template: twentytwentyfive
 */
 
-/* logic for SM trademark icon */
+/* logic for the registered trademark symbol */
 :root {
   --sm-font-size: 0.4em;
   --sm-vertical-align: super; /* classic trademark position */
@@ -147,10 +147,15 @@ p.ages-badge {
   outline: none;
 }
 
-/* Add small "SM" after the site title, and after anything with .service-mark */
+/* Slightly larger in headers, where the symbol is hard to read at the default size on phones */
+header {
+  --sm-font-size: 0.5em;
+}
+
+/* Add small registered trademark symbol (\00AE) after the site title, and after anything with .service-mark */
 .wp-block-site-title::after,
 .service-mark::after {
-  content: "SM";
+  content: "\00AE";
   display: inline !important;
   white-space: nowrap;
   font-size: var(--sm-font-size);

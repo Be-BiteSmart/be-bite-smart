@@ -94,13 +94,17 @@ If the Plausible plugin also logs a generic **file download** goal for PDF click
 
 ### Playwright Tests
 
-Smoke, analytics, video, link, accessibility, and security tests. In GitHub Actions they run against **staging** (`https://staging.bebitesmart.org`) — a fresh copy of production data with the PR's branch deployed to it. Locally they default to production (`https://www.bebitesmart.org`). Override the target with `BASE_URL` or `PLAYWRIGHT_BASE_URL` for local or staging runs.
+Smoke, analytics, video, link, accessibility, and security tests. In GitHub Actions they run against **staging** (`https://staging.bebitesmart.org`) — as it currently stands: neither its database nor its code is refreshed automatically. Locally they default to production (`https://www.bebitesmart.org`). Override the target with `BASE_URL` or `PLAYWRIGHT_BASE_URL` for local or staging runs.
 
 **Security tests always run against production**, regardless of what environment the rest of the suite targets — security checks validate server/file-level hardening specific to production's actual configuration, and staging is intentionally configured differently (no Wordfence, different `.htaccess` state).
 
+**Wordfence is for production only. Don't install or activate it on staging.** The tests run against staging, and Wordfence can rate-limit or block them. Its database tables are also left out when a database is copied to staging, so production's block lists and settings don't come along. Details: [Why Wordfence is production-only](./server-scripts/README.md#why-wordfence-is-production-only).
+
 **Non-technical overview:** see **[TESTING.md](./TESTING.md)** — what each test group checks, how to read results, and known issues in plain language.
 
-**Server-side infrastructure:** see **[server-scripts/README.md](./server-scripts/README.md)** — how the staging sync and PR branch deploy work, SSH key setup, troubleshooting, and the full security review.
+**Server-side infrastructure:** see **[server-scripts/README.md](./server-scripts/README.md)** — how to check, pull and push the staging database, how deploys work, SSH key setup, troubleshooting, and the full security review.
+
+**Copying databases between production, staging and local:** see **[local-only-scripts/README.md](./local-only-scripts/README.md)** — the scripts you run on your own computer, first-time setup, and how to avoid overwriting edits made on staging.
 
 **Install and run** (from `app/public/wp-content`):
 
@@ -170,10 +174,7 @@ For pnpm install errors (`ERR_PNPM_NO_MATURE_MATCHING_VERSION`), see **Quick Sta
 
 ### Github Actions
 
-Workflow configuration for automated CI runs. On every **pull request to `main`**, the workflow:
-1. Syncs production database and media to staging (fresh real-world data for every test run)
-2. Deploys the PR's specific branch to staging (not just `main` — the actual proposed changes)
-3. Runs the full Playwright test suite against staging as the merge gate
+Workflow configuration for automated CI runs. On every **pull request to `main`**, the workflow runs the full Playwright test suite against staging as the merge gate. It does **not** touch staging's database, and deploying the PR's branch to staging is currently switched off (`deploy-staging` has `if: false`), so staging's code has to be updated by hand for a PR's changes to be tested.
 
 On **merge to `main`**, the workflow deploys to production (requires manual approval).
 
@@ -250,7 +251,11 @@ When install fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`:
 
 Applies to the Playwright test package, child theme, and custom blocks plugin equally.
 
-### Step 6: Push changes to GitHub and sync the server
+### Step 6: Set up the database scripts (optional)
+
+To copy the database from staging or production without a new Duplicator backup, follow the first-time setup in [local-only-scripts/README.md](./local-only-scripts/README.md). Your personal settings go in `local-only-scripts/config.sh`, which git ignores.
+
+### Step 7: Push changes to GitHub and sync the server
 
 #### Setting up SSH access
 
