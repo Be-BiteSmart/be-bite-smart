@@ -644,6 +644,19 @@ function guide_description_register_block() {
 add_action( 'init', 'guide_description_register_block' );
 
 // -----------------------------
+// Guide Video Playlist block: every chapter's video in one player. Uses
+// helpers from guide-chapter-display.php, required above.
+// -----------------------------
+require_once __DIR__ . '/src/guide-video-playlist/guide-video-playlist.php';
+
+function guide_video_playlist_register_block() {
+    register_block_type( __DIR__ . '/build/guide-video-playlist', array(
+        'render_callback' => 'render_guide_video_playlist_block',
+    ) );
+}
+add_action( 'init', 'guide_video_playlist_register_block' );
+
+// -----------------------------
 // Citation admin fields (locked into the Citation CPT's canvas — see the
 // 'template'/'template_lock' args in the Custom Post Types for BBS
 // plugin's includes/citation-cpt.php)

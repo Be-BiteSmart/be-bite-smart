@@ -1,0 +1,149 @@
+import { ensureVimeoSdk } from "../shared/vimeo-sdk.js";
+import { setActiveLang } from "../shared/lang-picker.js";
+
+// Front end for custom/guide-video-playlist (markup: guide-video-playlist.php).
+//
+// The same iframe is reused for every video instead of being replaced: the
+// browser then keeps allowing sound after the visitor's first play, which is
+// what lets the next chapter start by itself.
+
+const EMBED_OPTIONS = { title: false, byline: false, portrait: false };
+
+function initPlaylist(block) {
+  const iframe = block.querySelector(".guide-video-playlist-frame iframe");
+  const list = block.querySelector(".guide-video-playlist-list");
+  const nowTitle = block.querySelector(".guide-video-playlist-now-title");
+  const picker = block.querySelector(".episode-lang-picker");
+  const items = Array.from(block.querySelectorAll(".guide-video-playlist-item"));
+  if (!iframe || !items.length) return;
+
+  let lang = block.dataset.lang;
+  let current = 0;
+  let player = null; // null until Vimeo's script has loaded
+  let isPlaying = false;
+  let isLoading = false;
+  let latestLoad = 0;
+
+  // A video without the chosen language uses the first one it has, matching
+  // bitesmart_guide_video_id_for_lang() in PHP.
+  function videoId(item) {
+    const videos = JSON.parse(item.dataset.videos);
+    return videos[lang] ?? Object.values(videos)[0];
+  }
+
+  let loadedId = videoId(items[0]);
+
+  function play() {
+    // Browsers can refuse to start sound. The video is then loaded and
+    // paused, so the visitor only has to press play.
+    player.play().catch((error) => {
+      if (error?.name !== "NotAllowedError") console.error("Guide playlist:", error);
+    });
+  }
+
+  async function load(id, shouldPlay) {
+    if (id === loadedId) {
+      if (shouldPlay && player) play();
+      if (player || !shouldPlay) return;
+    }
+    loadedId = id;
+
+    if (!player) {
+      iframe.src = `https://player.vimeo.com/video/${id}?title=0&byline=0&portrait=0${shouldPlay ? "&autoplay=1" : ""}`;
+      return;
+    }
+
+    // Quick clicks can overlap; only the newest one may start playing.
+    const thisLoad = ++latestLoad;
+    isLoading = true;
+    isPlaying = shouldPlay;
+    try {
+      await player.loadVideo({ id: Number(id), ...EMBED_OPTIONS });
+      if (thisLoad === latestLoad && shouldPlay) play();
+    } catch (error) {
+      if (thisLoad === latestLoad) console.error("Guide playlist:", error);
+    } finally {
+      if (thisLoad === latestLoad) isLoading = false;
+    }
+  }
+
+  // Scrolls only the list's own box, so the page never moves by itself.
+  function keepInListView(item) {
+    const box = list.getBoundingClientRect();
+    const row = item.getBoundingClientRect();
+    if (row.top < box.top) list.scrollTop -= box.top - row.top;
+    else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+  }
+
+  function select(index, shouldPlay) {
+    current = index;
+    const item = items[index];
+    const title = item.querySelector(".guide-video-playlist-item-title").textContent;
+
+    items.forEach((el) => el.removeAttribute("aria-current"));
+    item.setAttribute("aria-current", "true");
+    iframe.title = title;
+    if (nowTitle.textContent !== title) nowTitle.textContent = title;
+    keepInListView(item);
+    load(videoId(item), shouldPlay);
+  }
+
+  items.forEach((item, index) => {
+    item.addEventListener("click", () => {
+      select(index, true);
+      // On phones the list sits below the player, which may be off screen.
+      iframe.parentElement.scrollIntoView({ block: "nearest" });
+    });
+  });
+
+  picker?.addEventListener("click", (event) => {
+    const segment = event.target.closest(".lang-segment");
+    if (!segment || segment.dataset.lang === lang) return;
+    lang = segment.dataset.lang;
+    setActiveLang(picker, lang);
+    load(videoId(items[current]), isPlaying);
+  });
+
+  async function connectPlayer() {
+    try {
+      const Vimeo = await ensureVimeoSdk();
+      player = new Vimeo.Player(iframe);
+    } catch (error) {
+      // Choosing videos still works without it; only auto-advance is lost.
+      console.error("Guide playlist: Vimeo's player script didn't load.", error);
+      return;
+    }
+    player.on("play", () => {
+      isPlaying = true;
+    });
+    player.on("pause", () => {
+      // Swapping videos also reports a pause, which isn't the visitor's choice.
+      if (!isLoading) isPlaying = false;
+    });
+    player.on("ended", () => {
+      isPlaying = false;
+      if (current < items.length - 1) select(current + 1, true);
+    });
+  }
+
+  // Nothing is requested from Vimeo until the player is nearly on screen.
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      connectPlayer();
+    },
+    { rootMargin: "400px" },
+  );
+  observer.observe(block);
+}
+
+function init() {
+  document.querySelectorAll(".guide-video-playlist").forEach(initPlaylist);
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}

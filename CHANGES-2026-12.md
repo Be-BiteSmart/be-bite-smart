@@ -115,3 +115,26 @@
 **Decision:** episodes get `aria-pressed` from `video-toggle.js` on page load, not from their saved markup. Changing the saved markup would make the editor report every existing episode as invalid.
 
 **On deploy:** clear the WP Super Cache page cache.
+
+## 2026-12-26 — Guide video playlist, and two-part chapter videos
+
+**What it does and why:** the Guide page needed the Vimeo series as a playlist in English and Spanish. Vimeo's showcase embed loads the whole Vimeo site in the page, and playlist plugins can't pair the two languages. The new `custom/guide-video-playlist` block shows one player with a list of every chapter's video, plays the next one when a video ends, and switches language with the existing EN/ES picker. It reads the links already saved on the chapters, so there is nothing to keep in sync.
+
+- `src/guide-video-playlist/` (new block, no settings). Nothing plays until the visitor presses play. `/es/` starts in Spanish.
+- Chapters can have an optional second video per language (`_bitesmart_chapter_videos_part2_by_lang`, `_bitesmart_chapter_video_part2_duration`), because Chapter 8's video is in two parts. "Part 1" and "Part 2" labels show only when there are two.
+- `bitesmart_guide_chapter_video_parts()` replaces `bitesmart_guide_chapter_video_ids()`. The chapter row and the playlist both use it.
+- `src/shared/lang-picker.js`: the code that marks the selected language, shared by chapters and the playlist.
+- Local database, Guide page: the 4-video `[yt_playlist]` shortcode was replaced with the block. Previous version: `app/guide-page-backup-2026-12-26.html`.
+- New test: `tests/smoke/guide-video-playlist.spec.js`, using a stand-in for Vimeo's player.
+
+**Decisions:**
+- Two fixed video fields rather than an unlimited list, because only one chapter needs a second video.
+- The same Vimeo frame is reused for every video instead of being replaced, so browsers keep allowing sound when the next chapter starts by itself.
+
+**Not verified automatically:** playing a second video on real Vimeo. Vimeo's bot protection answers automated browsers with a 401 on any second video, and the existing chapter EN/ES buttons get the same answer. The first video, and moving on when it ends, were checked against real Vimeo.
+
+**Build files:** many unrelated bundles changed only by an internal webpack module number, because files were added.
+
+**On deploy:** add the block to the Guide page on staging and production (it replaces the shortcode), enter Chapter 8's Part 2 links there, clear the WP Super Cache page cache, and translate "Now playing:", "Part 1" and "Part 2" in TranslatePress. The YouTube Playlist Player plugin is then unused.
+
+**Found, not fixed:** on the Guide page, the YouTube button's playlist link is malformed and the Spotify button has no link.
