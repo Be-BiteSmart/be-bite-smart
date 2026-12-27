@@ -368,6 +368,7 @@ function bitesmart_stage_cards_template_version() {
         __DIR__ . '/../resource-display/resource-display.php',
         __DIR__ . '/../episode-display/episode-display.php', // holds render_episode_search_card() too, not just render_episode_block()
         __DIR__ . '/../guide-chapter-display/guide-chapter-display.php', // holds render_guide_chapter_pooled_card() too, not just bitesmart_render_guide_chapter_row() (render_guide_chapter_search_card(), the old real-Stage teaser, was deleted outright 2026-09-04 along with the listing it belonged to)
+        __DIR__ . '/../includes/site-lang.php', // the EN/ES video picker inside guide chapter cards
         __FILE__, // this file's own bitesmart_build_stage_card_list() builds each card's SHAPE (id/type/mediaTypes/html/searchText), not just its 'html' — added 2026-08-28 when 'mediaTypes' was added, after a stale-cache Undefined-array-key warning on 'mediaTypes' surfaced: a cache built by the OLD version of this function (no 'mediaTypes' key) was still valid by generation-counter/other-templates' mtimes, so it kept being served as-is. Same reasoning as every other file in this array, just easy to miss since this file authors the array shape rather than any one card's HTML.
     );
     // book-display.php and coloring-book-display.php deliberately NOT in

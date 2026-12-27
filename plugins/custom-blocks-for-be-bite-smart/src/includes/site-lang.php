@@ -302,7 +302,10 @@ function bitesmart_order_language_codes( array $codes ) {
         bitesmart_site_languages()
     );
 
-    return array_values( array_intersect( $known, $codes ) );
+    // Enforced here rather than relying on TranslatePress's configured order.
+    array_unshift( $known, 'en' );
+
+    return array_values( array_intersect( array_unique( $known ), $codes ) );
 }
 
 /**
@@ -498,7 +501,11 @@ function bitesmart_render_lang_restart_dialog_templates() {
  * the exact same classes/structure so video-toggle.js's generic
  * getLangPicker()/getLangSegments() helpers work unmodified.
  *
- * @param array<int, string> $codes       Language codes to show, in display order.
+ * Always shows English first, whatever order $codes arrives in: callers often
+ * pass the keys of saved post meta, which follow the order an editor happened
+ * to fill the fields in.
+ *
+ * @param array<int, string> $codes       Language codes to show, in any order.
  * @param string             $active_code Which code starts active.
  * @return string HTML, or '' if fewer than 2 languages (matches episode-card behavior).
  */
@@ -506,6 +513,10 @@ function bitesmart_render_lang_picker_html( array $codes, $active_code = 'en' ) 
     if ( count( $codes ) <= 1 ) {
         return '';
     }
+
+    // Codes the site doesn't publish go last instead of being dropped.
+    $ordered = bitesmart_order_language_codes( $codes );
+    $codes   = array_merge( $ordered, array_values( array_diff( $codes, $ordered ) ) );
 
     $languages    = bitesmart_site_languages();
     $found_index  = array_search( $active_code, $codes, true );

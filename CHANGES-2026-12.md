@@ -62,3 +62,27 @@
 **Decision:** ® is not repeated on every mention. Legal counts per main section, not per numbered heading, because people jump straight to one policy. Other pages mark the first mention only. The Contact pages have no ® in the text, because the name there is part of a mailing address.
 
 **Still to do:** staging and production content still has the old marks.
+
+## 2026-12-26 — Always list English first in the EN/ES video picker
+
+**What it does and why:** some guide chapters showed ES before EN, which was confusing. The picker followed the order the video links were saved in, and that differed between posts. The shared renderer (`bitesmart_render_lang_picker_html()` in `site-lang.php`) now sorts the languages itself, English first, so guide chapters and episodes can't get it wrong.
+
+- `bitesmart_order_language_codes()` now puts English first itself instead of relying on TranslatePress's configured order.
+- `site-lang.php` was added to the files that refresh the cached search and Stage cards, because guide chapter cards contain the picker.
+- New test: `tests/smoke/language-picker-order.spec.js`.
+
+**Decision:** sorted when displayed rather than by correcting saved posts, so no database changes are needed and future edits can't bring it back.
+
+**On deploy:** clear the WP Super Cache page cache, or already cached pages keep the old order.
+
+## 2026-12-26 — Remove the guide page's global Video/Text bar
+
+**What it does and why:** `/learning/guide/` had a page-wide "Show: Video / Text" bar as well as Video and Text buttons inside each chapter. Having both was confusing, so only the chapter buttons remain.
+
+- Removed `bitesmart_render_guide_format_controls()`, its calls in the search and browse blocks, its styles, and the two-column layout that placed it beside the search box.
+- `format-toggle.js`: a chapter button now shows or hides its own chapter's content directly. The saved page-wide preference is no longer read, so nobody is left with content hidden and no control to bring it back.
+- New test: `tests/smoke/guide-format-toggle.spec.js`.
+
+**Decision:** removed the code rather than hiding the bar with CSS, because a saved "off" setting would still have hidden content.
+
+**On deploy:** clear the WP Super Cache page cache, or cached pages keep showing the old bar, which no longer does anything.
