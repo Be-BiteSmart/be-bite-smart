@@ -82,6 +82,7 @@
 - Removed `bitesmart_render_guide_format_controls()`, its calls in the search and browse blocks, its styles, and the two-column layout that placed it beside the search box.
 - `format-toggle.js`: a chapter button now shows or hides its own chapter's content directly. The saved page-wide preference is no longer read, so nobody is left with content hidden and no control to bring it back.
 - New test: `tests/smoke/guide-format-toggle.spec.js`.
+- Follow-up: the EN/ES video picker showed as plain browser buttons on chapter pages (`/learning/guide/chapter-2/`), because its styles only came with the episode and video-quote blocks. The chapter stylesheet now imports `src/shared/lang-picker.css` too.
 
 **Decision:** removed the code rather than hiding the bar with CSS, because a saved "off" setting would still have hidden content.
 

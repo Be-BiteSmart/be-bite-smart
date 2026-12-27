@@ -6,6 +6,10 @@
    no JS — same reasoning as custom/qa-entry (see qa-entry-display.php).
    ───────────────────────────────────────────────────────────────────────────── */
 
+/* The EN/ES video picker. A chapter's own page has no episode or video-quote
+   block to bring these rules in, so it needs its own copy. */
+@import "../shared/lang-picker.css";
+
 .guide-chapter-row {
   margin-bottom: 8px;
 }

@@ -1,9 +1,9 @@
 /* ── Language picker (2+ languages available) ──
-   Shared by episode-card (switches to a different Vimeo video per language)
-   and video-quote (swaps subtitle/audio track live on one Vimeo video).
-   Imported into both blocks' entry files so each gets its own bundled
-   style chunk — a page with only one of the two blocks still gets the
-   picker styled correctly. */
+   Shared by episode-card and guide-chapter-display (switch to a different
+   Vimeo video per language) and video-quote (swaps subtitle/audio track live
+   on one Vimeo video). Imported into each one's style.css so each gets its
+   own bundled copy — a page with only one of them still gets the picker
+   styled correctly. */
 .episode-lang-picker {
   --lang-count: 2;
   --lang-index: 0;
