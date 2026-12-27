@@ -122,7 +122,7 @@ command="/home/USER/deploy-staging-branch.sh",no-port-forwarding,no-X11-forwardi
 ```bash
 ssh-keygen -lf ~/.ssh/authorized_keys
 ```
-This should print one fingerprint per key line (6 in this setup: personal admin key, `staging-deploy`, `staging-sync-deploy`, `prod-deploy`, `local-push-deploy`, `staging-read-deploy`; 5 once `staging-sync-deploy` is removed, see Step 7). If the count is short, re-check the line you just edited — don't assume the rest of the file is fine.
+This should print one fingerprint per key line (6 in this setup: personal admin key, `staging-deploy`, `staging-sync-deploy`, `prod-deploy`, `local-push-deploy`, `staging-read-deploy`). If the count is short, re-check the line you just edited — don't assume the rest of the file is fine.
 
 **How the deploy key passes the branch name:** `deploy-staging-branch.sh` reads its target branch from `$SSH_ORIGINAL_COMMAND` — whatever the SSH client sends as its "script." The GitHub Actions workflow passes `${{ github.head_ref }}` (the PR's source branch) as that value. The script validates it against a strict allowlist (`^[a-zA-Z0-9_/-]+$`) before any git operation, so a leaked key can only trigger a checkout of a valid-looking branch name — not arbitrary shell commands.
 
@@ -240,7 +240,7 @@ If staging is edited between the list and the import, the server refuses the pus
    - `~/.ssh/staging_read_key` for `staging-read-deploy` (reads only): `ssh-keygen -t ed25519 -f ~/.ssh/staging_read_key -C "staging-read-deploy"`
 3. Create `local-only-scripts/config.sh` from `config.example.sh` and fill it in. It is ignored by git because this repo is public.
 4. Run `./staging-db-status.sh`, edit a post on staging, and confirm it appears.
-5. Recommended: remove the `staging-sync-deploy` line from `authorized_keys` and delete the `DREAMHOST_STAGING_SYNC_SSH_KEY` secret. No workflow on `main` needs them, and older branches still contain the sync step. Step 6 uses your admin login, so it keeps working.
+5. Keep the `staging-sync-deploy` key and the `DREAMHOST_STAGING_SYNC_SSH_KEY` secret. Nothing uses them now, but an automatic production to staging sync is wanted again eventually. Before turning it back on, make it stop when staging has edits that would be lost: `sync-staging-db.sh` replaces staging's database without checking.
 
 ## How It Works
 

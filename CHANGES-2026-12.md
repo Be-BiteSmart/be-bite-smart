@@ -38,4 +38,6 @@
 
 **Found, not fixed: two headers at exactly 681px wide.** The phone header stops at 681px and the desktop one starts at 681px, because their breakpoints are 681px and 680px. Setting both to 680px would fix it.
 
+**Kept the old sync key and GitHub secret:** the automatic production to staging sync is wanted again eventually, so `staging-sync-deploy` and `DREAMHOST_STAGING_SYNC_SSH_KEY` stay. It will need a check for staging edits first.
+
 **Live on DreamHost since 2026-12-26:** all four server scripts were uploaded (including `sync-to-staging-post.sh`, whose live copy was still the June version without the page cache purge) and the read key was added. Status, pulling, and pushing (database plus 12 missing media files) have all been run for real. Only the production to staging sync has not; it was tested with stand-ins.
