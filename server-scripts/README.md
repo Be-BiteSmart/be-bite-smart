@@ -11,7 +11,7 @@ This directory contains scripts that run on the DreamHost server to manage stagi
 - Two separate, narrowly-scoped SSH keys already exist and are wired into `~/.ssh/authorized_keys` on the server:
   - `staging-deploy` — can only run `deploy-staging-branch.sh` (checks out and pulls the PR's specific branch)
   - `staging-sync-deploy` — can only run the sync script
-- GitHub Actions (`deploy-staging` job in `playwright-tests.yml`) automatically syncs staging from production first, then deploys the PR's branch to staging, on every PR — this is the trigger for the Playwright test suite
+- **GitHub Actions never replaces staging's database.** Another admin edits posts there, so database copies are manual only (Steps 6 and 7). The `deploy-staging` job, which used to deploy each PR's branch, is currently disabled; the Playwright suite runs against staging as it stands
 - All staging-specific secrets (`DREAMHOST_STAGING_SSH_KEY`, `DREAMHOST_STAGING_SYNC_SSH_KEY`, `STAGING_AUTH_PASS`, `STAGING_AUTH_USER`) are scoped to GitHub's `staging` environment; production's key is scoped to `production`, which also requires manual approval before deploying
 - **Both the `deploy-staging` job and the `test` job declare `environment: staging`** — this is required for secrets like `STAGING_AUTH_USER`/`STAGING_AUTH_PASS` to resolve in the test runner, not just the deploy step
 - Wordfence is configured to stay deactivated on staging after every sync (so CI and manual logins never get rate-limited or locked out), while staying fully active and untouched on production
@@ -27,7 +27,9 @@ This used to cause the post-sync cleanup step to **fail outright** (`wp plugin d
 | Situation | What to do |
 |---|---|
 | You want to test a plugin update against real production data | SSH in and run `./sync-staging-db.sh` manually — see Step 6 below for the full walkthrough |
-| You want staging to reflect your LOCAL DB changes for manual review | Run `push-local-db-to-staging.sh` from your machine (in `local-only-scripts/`, not this repo) — see Step 7. Staging CI is currently disabled, so no PR run will overwrite it automatically. |
+| You want to know whether anyone has edited staging | Run `staging-db-status.sh` from your machine (in `local-only-scripts/`, not this repo). See Step 7 |
+| You want staging's content on your machine | Run `pull-staging-db.sh`, **before** starting local work. See Step 7 |
+| You want staging to reflect your LOCAL DB changes for manual review | Run `push-local-db-to-staging.sh`, which lists staging's recent edits first. See Step 7 |
 | Wordfence gets updated and adds new DB tables | Update the `WORDFENCE_TABLES` array in `sync-staging-db.sh` — see Step 5 and the "Wordfence table exclusion drift" risk below |
 | You want to test a Wordfence update specifically | Install Wordfence on staging yourself first (it's not there by default — see above), test, then either leave it deactivated via the next sync or remove it again once done |
 | You're setting this up fresh for a *different* repo/site (not just inheriting this one) | Follow Steps 1–4 in order — they cover initial deployment, key generation, and GitHub configuration from scratch |
@@ -45,7 +47,8 @@ This setup has been reviewed at the design level (see the Security Review sectio
 - `sync-to-staging-post.sh` - Post-sync cleanup that deactivates Wordfence and purges WP Super Cache on staging (each only if installed there) — runs after both `sync-staging-db.sh` and `import-local-db-to-staging.sh`, since either one can leave WP Super Cache serving stale HTML for content the DB sync just changed
 - `deploy-staging-branch.sh` - Checks out and pulls a specific branch on staging (used for PR deployments; validates branch name against strict allowlist before any git operations)
 - `staging-deploy-wrapper.sh` - **Deprecated** - Wrapper script that combines git pull and sync. Not recommended due to privilege escalation risk. Use separate SSH keys instead (see Step 4).
-- `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging, the reverse direction of `sync-staging-db.sh`). Backs up staging's current DB first. Triggered manually from a developer's machine via `local-only-scripts/push-local-db-to-staging.sh` (outside this repo, not committed) — never by CI. **Important:** the next CI-triggered sync (every PR) will overwrite whatever this pushes with production's DB again — this is for transient manual testing, not a durable state.
+- `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging). Refuses if staging was edited after the developer checked it, and backs up staging's current DB first. Triggered manually via `local-only-scripts/push-local-db-to-staging.sh` (outside this repo, not committed), never by CI.
+- `read-staging-db.sh` - Read-only: lists staging's recent edits (`status`) or streams a DB dump (`export`). Used by the scripts in `local-only-scripts/`.
 
 ## Deployment Instructions
 
@@ -115,7 +118,7 @@ command="/home/USER/deploy-staging-branch.sh",no-port-forwarding,no-X11-forwardi
 ```bash
 ssh-keygen -lf ~/.ssh/authorized_keys
 ```
-This should print one fingerprint per key line (5, in this setup: personal admin key, `staging-deploy`, `staging-sync-deploy`, `prod-deploy`, `local-push-deploy`). If the count is short, re-check the line you just edited — don't assume the rest of the file is fine.
+This should print one fingerprint per key line (6 in this setup: personal admin key, `staging-deploy`, `staging-sync-deploy`, `prod-deploy`, `local-push-deploy`, `staging-read-deploy`; 5 once `staging-sync-deploy` is removed, see Step 7). If the count is short, re-check the line you just edited — don't assume the rest of the file is fine.
 
 **How the deploy key passes the branch name:** `deploy-staging-branch.sh` reads its target branch from `$SSH_ORIGINAL_COMMAND` — whatever the SSH client sends as its "script." The GitHub Actions workflow passes `${{ github.head_ref }}` (the PR's source branch) as that value. The script validates it against a strict allowlist (`^[a-zA-Z0-9_/-]+$`) before any git operation, so a leaked key can only trigger a checkout of a valid-looking branch name — not arbitrary shell commands.
 
@@ -138,7 +141,7 @@ Once confirmed working end-to-end, delete the local copies of the private keys o
 
 Both the `deploy-staging` job and the `test` job must declare `environment: staging`. This is what makes environment-scoped secrets resolve inside those jobs at all — without it, secrets like `STAGING_AUTH_USER` resolve to empty/null with no error, causing 401s in the test runner that look like a credential problem but are actually a scope problem.
 
-The `deploy-staging` job runs sync first, then branch deploy:
+The `deploy-staging` job (currently disabled with `if: false`) deploys the PR's branch:
 
 ```yaml
 jobs:
@@ -147,14 +150,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: staging
     steps:
-      - name: Sync production to staging
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.DREAMHOST_HOST }}
-          username: ${{ secrets.DREAMHOST_USER }}
-          key: ${{ secrets.DREAMHOST_STAGING_SYNC_SSH_KEY }}
-          # Forced command server-side runs sync-staging-db.sh — this echo is never executed.
-          script: echo "Sync is enforced server-side via restricted SSH key"
       - name: Deploy PR branch to staging via SSH
         uses: appleboy/ssh-action@v1
         with:
@@ -177,7 +172,7 @@ jobs:
     # ... rest of test job unchanged
 ```
 
-**Step order matters:** sync runs before deploy so that if a PR's code depends on fresh production data (a new plugin, a schema change), that data is already in place before the new code runs against it.
+**Do not add a database sync to this job.** It used to copy production over staging on every PR, which silently erased edits made on staging.
 
 ### 5. Verify Wordfence table prefix
 
@@ -195,13 +190,13 @@ You can check your table prefix in `wp-config.php` on the server.
 
 ### 6. Manually triggering a sync (e.g. before testing plugin updates)
 
-There's no scheduled/automatic sync outside of CI. A daily cron job was considered and rejected — see rationale below — in favor of running the sync on-demand whenever fresh staging data is actually needed.
+There's no scheduled or automatic sync. **This replaces staging's database without a backup or a prompt, and removes staging-only uploads**, so run `staging-db-status.sh` first (Step 7). A daily cron job was considered and rejected — see rationale below — in favor of running the sync on-demand whenever fresh staging data is actually needed.
 
 **Why not a daily cron:**
 - Plugin-update testing on staging is occasional, not daily. A nightly sync would frequently be stale by the time anyone actually used staging (e.g. testing at 2pm against a midnight snapshot), so it didn't actually serve the "fresh data right before I test" need it was meant for.
 - Every sync run is a full production DB export + import + media rsync — real load on a shared-hosting box. Running that unconditionally every night, regardless of whether anyone used staging that day, wasn't worth the resource cost for an occasional use case.
 - It introduced a lock-file overlap risk with the CI-triggered sync (a PR-triggered run and the midnight cron colliding) that didn't exist before, and added an invocation path with no audit trail — a 3am cron failure is invisible unless someone happens to check the server directly.
-- Removing it simplifies the model back to two clear, visible triggers: CI-triggered (on every PR) and manually-triggered (on demand), both observable, neither silent.
+- Without it, every sync is something a person chose to run.
 
 **How to manually sync staging before testing plugin updates:**
 
@@ -211,7 +206,7 @@ cd /home/USER
 ./sync-staging-db.sh
 ```
 
-This runs the full sync — production DB export (Wordfence tables excluded), import to staging, URL rewrite, media rsync, and the post-sync Wordfence deactivation (skipped automatically if Wordfence isn't installed on staging) — exactly as it would run from CI, just invoked directly instead of through the `staging-sync-deploy` SSH key.
+This runs the full sync — production DB export (Wordfence tables excluded), import to staging, URL rewrite, media rsync, and the post-sync Wordfence deactivation (skipped automatically if Wordfence isn't installed on staging).
 
 Once it completes, staging will reflect current production content with Wordfence deactivated (or simply absent, on a normal sync), so you can:
 1. Log into staging's `wp-admin` (no login lockout risk, since Wordfence is either deactivated or not installed)
@@ -219,24 +214,39 @@ Once it completes, staging will reflect current production content with Wordfenc
 3. Click around / run your usual manual checks (or trigger the Playwright suite against staging manually if you want automated coverage too)
 4. If something breaks, staging is disposable — just re-run the sync above to reset it back to a clean copy of production, then try again
 
-**Note:** this manual sync uses the same script, same lock file, and same safety mechanisms as the CI-triggered path. If a CI sync happens to be running at the same time (e.g. someone just opened a PR), the lock file will cause your manual run to wait/fail rather than race against it; just re-run it once the CI sync finishes.
+**Note:** this shares a lock file with the local → staging push. If one is running, the other exits; re-run it once the first finishes.
 
-### 7. Pushing your local DB to staging (for manual review of local changes)
+### 7. Checking, pulling and pushing staging's DB from your machine
 
-This is the reverse direction: instead of refreshing staging from production, it overwrites staging's DB with a copy of **your local** database. Useful when you've made content/data changes locally (not just code) and want to see them on staging before/without a PR.
+Another admin edits posts directly on staging. Pulling and pushing each replace a **whole database**; neither one merges. The scripts are in `local-only-scripts/` (outside this repo), and the site must be started in Local.
 
-**One-time setup**, in addition to Steps 1–4 above (same process, one more key/script):
-1. Upload `import-local-db-to-staging-template.sh` to the server as `/home/USER/import-local-db-to-staging.sh`, fill in placeholders, `chmod 700` it — same as Step 1–3 for the other scripts.
-2. Generate a fourth, separately-scoped key pair (`local-push-deploy`) and add it to `authorized_keys` with its own forced command — see `authorized_keys_template` for the exact line. This key is **not** added to any GitHub Secret; it's manual-only, so it stays local to your machine (`~/.ssh/local_push_key`), never uploaded anywhere.
-3. Fill in `local-only-scripts/push-local-db-to-staging.sh`'s CONFIG block (this file lives outside the repo, alongside `pull-live-db.sh` — see [[be-bitesmart-local-env]]).
+**Routine:**
+1. `./pull-staging-db.sh` **before** starting local work, to bring down the other admin's edits and account.
+2. Work locally.
+3. `./push-local-db-to-staging.sh`. It lists everything edited on staging since your last pull or push, and anything open in the editor right now.
+   - **Nothing listed:** type `replace staging` to continue.
+   - **Edits listed:** cancel, copy those posts into local by hand, then push. Don't pull at this point; it would replace your local work.
 
-**To run it:**
-```bash
-./push-local-db-to-staging.sh
-```
-It exports your local DB, backs up staging's current DB server-side first (so it's reversible — the script prints the restore command), imports your local dump into staging, and rewrites URLs local → staging.
+`./staging-db-status.sh` shows the same list at any time and changes nothing.
 
-**Important:** the CI-triggered sync (`deploy-staging` job) still runs prod → staging on every PR — this script doesn't disable or interact with that. If you open a PR after pushing your local DB, CI will overwrite your push with production's DB again on that PR's run. Use this for "let me eyeball this on staging right now," not as a lasting change.
+If staging is edited between the list and the import, the server refuses the push and nothing changes. Run it again to see the new edit.
+
+**What the list can't tell you:**
+- It covers posts, pages, media, menus and templates. Settings, users, comments, categories and permanent deletions are not listed.
+- A push replaces user accounts, so a password changed on staging after your pull reverts.
+- Editor names are a best guess for content without revisions (guides, guide chapters, media), and can show as "unknown". The times are reliable.
+- "Being edited right now" uses WordPress's edit lock, which can linger for a couple of minutes or miss a sleeping laptop.
+- An edit saved during the few seconds of the import itself can still be lost.
+- Uploaded files are not copied in either direction.
+
+**One-time setup**, in addition to Steps 1–4 above:
+1. Upload `import-local-db-to-staging-template.sh` as `/home/USER/import-local-db-to-staging.sh`, **then** `read-staging-db-template.sh` as `/home/USER/read-staging-db.sh`. For both: fill in placeholders, check LF line endings, `chmod 700`. In that order, because an older import script ignores the "edited since you checked" test.
+2. Generate two key pairs with no passphrase, and add each to `authorized_keys` with its forced command (exact lines in `authorized_keys_template`). Neither goes into GitHub Secrets.
+   - `~/.ssh/local_push_key` for `local-push-deploy` (imports only)
+   - `~/.ssh/staging_read_key` for `staging-read-deploy` (reads only): `ssh-keygen -t ed25519 -f ~/.ssh/staging_read_key -C "staging-read-deploy"`
+3. Check the CONFIG block in `local-only-scripts/staging-db-common.sh`.
+4. Run `./staging-db-status.sh`, edit a post on staging, and confirm it appears.
+5. Recommended: remove the `staging-sync-deploy` line from `authorized_keys` and delete the `DREAMHOST_STAGING_SYNC_SSH_KEY` secret. No workflow on `main` needs them, and older branches still contain the sync step. Step 6 uses your admin login, so it keeps working.
 
 ## How It Works
 
@@ -263,11 +273,19 @@ It exports your local DB, backs up staging's current DB server-side first (so it
 ### import-local-db-to-staging.sh
 
 1. **Checks environment** by verifying the site URL contains "staging" — fail-closed, same as `sync-to-staging-post.sh`, and runs *before* anything else so a misconfigured path can never touch production
-2. **Acquires the same lock file** `sync-staging-db.sh` uses, so a manual local push can never race the CI-triggered prod sync
+2. **Acquires the same lock file** `sync-staging-db.sh` uses, so a local push can never race the prod → staging sync
 3. **Reads the incoming dump from stdin** (piped over SSH by `push-local-db-to-staging.sh`)
-4. **Backs up staging's current DB** before overwriting it (7 days of these backups are kept, for rollback)
-5. **Imports** the local dump, then **rewrites URLs** local → staging
-6. **Runs the same post-sync cleanup** (`sync-to-staging-post.sh`) as the prod→staging path
+4. **Refuses if staging was edited** after the developer checked it, by comparing the latest edit time with the `expect=` value the push sent
+5. **Backs up staging's current DB** before overwriting it (7 days of these backups are kept, for rollback)
+6. **Imports** the local dump, then **rewrites URLs** local → staging
+7. **Runs the same post-sync cleanup** (`sync-to-staging-post.sh`) as the prod→staging path
+
+### read-staging-db.sh
+
+1. **Accepts only `status` or `export`** from `$SSH_ORIGINAL_COMMAND`
+2. **Checks environment**, fail-closed, same as the import script
+3. **Takes the same lock file** in shared mode, so it never reads a half-imported database
+4. **`status`** lists the 100 latest edits and any active edit locks, from data WordPress already keeps (no plugin needed); **`export`** streams a dump without Wordfence tables
 
 ## Safety Features
 
@@ -328,7 +346,7 @@ This sync process moves production WordPress data (including the database and me
 1. **Preventing security state inheritance:** Ensuring staging doesn't inherit production's Wordfence lockout state, blocklists, or enforcement settings in ways that block legitimate testing or CI access
 2. **Credential scope containment:** Ensuring the credentials that perform this sync can't be abused beyond their intended scope if leaked
 
-**Note on invocation paths:** the sync runs via two intentional triggers — the GitHub Actions `staging-sync-deploy` SSH key (on every PR) and manual SSH invocation by a developer (Step 6, for ad-hoc testing). A daily cron trigger was considered and rejected — see Step 6 for the rationale.
+**Note on invocation paths:** the sync is run only by a developer over SSH (Step 6). GitHub Actions used to trigger it on every PR through the `staging-sync-deploy` key; that step has been removed. A daily cron trigger was considered and rejected — see Step 6 for the rationale.
 
 ### Concerns and Resolutions
 
@@ -346,7 +364,7 @@ This sync process moves production WordPress data (including the database and me
 | **Test job couldn't resolve staging auth secrets** | Fixed | Added `environment: staging` to the `test` job — required for `STAGING_AUTH_USER`/`STAGING_AUTH_PASS` to resolve; without it they silently return null, causing 401 on every request. |
 | **Security tests running against staging instead of production** | Fixed | `security.spec.js` uses `test.use({ baseURL: PRODUCTION_URL })` to pin all security checks to production, independent of whatever `baseURL` the rest of the suite resolves to for a given run. Security checks validate server/file-level hardening specific to production's actual configuration. |
 | **Local→staging DB push could target prod if misconfigured** | Fixed | `import-local-db-to-staging.sh` runs the same fail-closed siteurl check as `sync-to-staging-post.sh`, first, before any import/backup step. A leaked `local-push-deploy` key is also forced-command restricted to this one script, so it can't run arbitrary shell even if the check were somehow bypassed. |
-| **Local→staging push racing the CI prod→staging sync** | Fixed | `import-local-db-to-staging.sh` acquires the same lock file as `sync-staging-db.sh`, so the two can never run concurrently against staging's DB. |
+| **Local→staging push racing the prod→staging sync** | Fixed | `import-local-db-to-staging.sh` acquires the same lock file as `sync-staging-db.sh`, so the two can never run concurrently against staging's DB. |
 
 ### Reasoning for Key Design Decisions
 
@@ -429,7 +447,7 @@ A daily cron-triggered sync was implemented and then removed. Rejected because p
 - **Security tests correctly pinned to production:** confirmed — `test.use({ baseURL: PRODUCTION_URL })` in `security.spec.js` overrides the shared `baseURL` for that suite only
 - **Fail-closed environment check:** confirmed in success path; abort path not yet deliberately tested against a forced failure
 - **Lock file behavior under concurrent runs:** not yet stress-tested; design is reasoned through but unobserved under real concurrent conditions
-- **`import-local-db-to-staging.sh` / `push-local-db-to-staging.sh` (local→staging push):** newly added, not yet deployed or run end-to-end — needs the same live-validation pass (key generation, forced command, fail-closed check, actual import/rewrite/backup) before being trusted the way the other three scripts now are
+- **`read-staging-db.sh`, the edited-since check, and the pull/push/status scripts:** tested locally with stubbed SSH and WP-CLI against a copy of the database; **not yet run on the real server**
 
 **Found via live testing (not anticipated at design time):**
 - Unguarded `wp plugin deactivate wordfence` failed the entire sync on first real run (Wordfence not installed on staging). Fixed: presence check added.

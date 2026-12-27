@@ -260,7 +260,7 @@ Confirms WordPress’s background API responds and that key pages (`learn`, `evi
 Tests run automatically on **pull requests targeting `main`** via GitHub Actions (`.github/workflows/playwright.yml`). **`PLAYWRIGHT_BASE_URL` is explicitly set to `https://staging.bebitesmart.org` in that workflow — CI does not test production.** The `https://www.bebitesmart.org` default in `playwright.config.js` only applies when *nobody* sets `PLAYWRIGHT_BASE_URL`/`BASE_URL` — e.g. running `pnpm test` locally with no env var.
 
 Per the workflow file's own comments, the actual flow is:
-1. **On `pull_request`** (`deploy-staging` job): the PR's own branch is deployed live to the staging server via a restricted SSH key, then (`test` job) the full Playwright suite runs against `https://staging.bebitesmart.org` — this is the merge gate.
+1. **On `pull_request`** (`test` job): the full Playwright suite runs against `https://staging.bebitesmart.org` as it currently stands. This is the merge gate. The `deploy-staging` job, which deployed the PR's own branch first, is currently disabled (`if: false`), so staging may not have the PR's code. CI never replaces staging's database; see [server-scripts/README.md](./server-scripts/README.md), Step 7.
 2. **On `push` to `main`** (i.e. after merge — `deploy-prod` job): production is deployed directly via a separate restricted SSH key. This job requires manual approval (GitHub **Settings > Environments > production**) before it's allowed to run. Tests are **not** re-run at this step — branch protection already guarantees this exact code passed on staging during the PR run.
 
 ### ⚠️ Needs a maintainer update: "Merging when production must be updated first"

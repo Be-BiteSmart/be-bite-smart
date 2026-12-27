@@ -18,6 +18,11 @@
 # "whatever wp db import does with untrusted SQL," which is the same trust
 # boundary sync-staging-db.sh already accepts for production's export.
 #
+# The one thing read from the client's command is "expect=<epoch seconds>":
+# the latest staging edit the developer saw before confirming. It is matched
+# against a digits-only pattern, never executed. If staging has been edited
+# since, the import is refused so nobody's WordPress edit is silently lost.
+#
 # Usage: Called automatically via SSH forced command (stdin = the SQL dump).
 #   Not meant to be run interactively without piping a dump in first.
 # Location: /home/USER/ on DreamHost server
@@ -31,11 +36,17 @@ STAGING_URL="https://staging.SITENAME.org"
 TMP_DIR="/home/USER/tmp"
 DUMP_FILE="$TMP_DIR/local-push-$(date +%s).sql"
 # Shares the SAME lock file as sync-staging-db.sh, deliberately: this script
-# and the CI-triggered prod->staging sync both write to staging's DB, so they
+# and the prod->staging sync both write to staging's DB, so they
 # must never run concurrently. Whichever one wins the lock finishes cleanly;
 # the other waits/fails and can just be re-run.
 LOCK_FILE="/home/USER/sync-staging-db.lock"
 BACKUP_DIR="/home/USER/staging-db-backups"
+
+if [[ ! "${SSH_ORIGINAL_COMMAND:-}" =~ ^expect=([0-9]+)$ ]]; then
+  echo "ERROR: Missing the expected latest-edit time. Use the current push-local-db-to-staging.sh." >&2
+  exit 1
+fi
+EXPECTED_EDIT="${BASH_REMATCH[1]}"
 
 mkdir -p "$TMP_DIR" "$BACKUP_DIR"
 
@@ -70,6 +81,22 @@ cat > "$DUMP_FILE"
 
 if [[ ! -s "$DUMP_FILE" ]]; then
   echo "ERROR: Received empty dump — aborting before touching staging's DB." >&2
+  exit 1
+fi
+
+# Refuse if staging was edited after the developer checked it. Done after the
+# upload, right before the backup, to leave as small a gap as possible.
+# Keep this filter identical to CONTENT in read-staging-db.sh.
+PREFIX=$(wp db prefix --path="$STAGING_PATH")
+LATEST_EDIT_SQL="SELECT TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', MAX(p.post_modified_gmt))
+  FROM ${PREFIX}posts p WHERE p.post_type <> 'revision' AND p.post_status <> 'auto-draft'"
+# Keep only the number: PHP can print warnings into WP-CLI's output. If the
+# query fails, this is empty, never matches, and the import is refused.
+LATEST_EDIT=$(wp db query --skip-column-names --path="$STAGING_PATH" <<< "$LATEST_EDIT_SQL" \
+  | grep -E '^[0-9]+$' | tail -n 1)
+if [[ "$LATEST_EDIT" != "$EXPECTED_EDIT" ]]; then
+  echo "ERROR: Staging was edited after you checked it. Nothing was changed." >&2
+  echo "Run the push again to see the new edits." >&2
   exit 1
 fi
 

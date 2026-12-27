@@ -1,0 +1,18 @@
+# Changes — December 2026
+
+## 2026-12-26 — Check staging for other admins' edits before replacing its database
+
+**What it does and why:** another WordPress admin edits posts directly on staging, and pushing the local database replaced staging's after a plain `y`. A push now first lists what was edited on staging since the last pull or push (when, by whom, which post) and what is open in the editor right now. It then needs `replace staging` typed out, and the server refuses it if anything was edited after the list was shown. Staging can also be pulled down to local.
+
+- `server-scripts/templates/read-staging-db-template.sh` (new): read-only `status` and `export`, behind its own restricted SSH key.
+- `import-local-db-to-staging-template.sh`: requires the latest-edit time the developer saw, and stops before the backup and import if it changed.
+- `local-only-scripts/` (outside this repo): new `staging-db-common.sh`, `staging-db-status.sh` and `pull-staging-db.sh`; updated `push-local-db-to-staging.sh`.
+- `playwright.yml`: removed the disabled "Sync production to staging" step. `deploy-staging` stays disabled.
+- `server-scripts/README.md`, `README.md`, `testing.md`: corrected the claims that CI refreshes staging on every PR.
+
+**Decisions:**
+- No activity-tracking plugin, which was the original idea. WordPress already stores edit times, revisions and edit locks, so nothing needs installing and existing edits show up too.
+- Guides and guide chapters keep no revisions here, so the editor's name falls back to the edit lock, then to "unknown".
+- The last-sync time is stored in the local database (`bbs_last_staging_sync` option), not in a file as planned. A file would go stale after restoring a backup or running `pull-live-db.sh`, and would then hide edits.
+
+**Not live yet:** both server scripts need uploading to DreamHost and the read key needs creating (README Step 7). Tested with stubbed SSH and WP-CLI against a copy of the database, not on the real server.
