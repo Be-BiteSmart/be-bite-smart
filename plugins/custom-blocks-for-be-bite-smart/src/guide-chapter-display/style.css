@@ -40,7 +40,11 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
   display: none; /* removes Chrome/Safari's default marker */
 }
 
+/* min-width plus the summary's 12px gap is the indent .guide-chapter-body
+   uses, so an open chapter's content lines up with its title for one- and
+   two-digit chapter numbers. Change both together. */
 .guide-chapter-index {
+  min-width: 1.5rem;
   font-family: var(--wp--preset--font-family--monospace, monospace);
   font-size: var(--wp--preset--font-size--medium);
   color: var(--wp--preset--color--contrast-2, #6b6b6b);
@@ -95,19 +99,32 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
    breakpoint overrides, since it's just normal-flow content now. See git
    history / CHANGES-2026-09.md if you want the full story, including a
    real Chromium <details> positioning gotcha hit along the way. */
-.guide-chapter-badges {
+.guide-chapter-badges,
+.guide-chapter-lang-row {
   display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
-}
-
-.guide-chapter-badges--with-label {
+  flex-wrap: wrap;
   align-items: center;
+  gap: 10px;
 }
 
-body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-controls-label {
-  width: auto;
-  padding: 0;
+.guide-chapter-badges {
+  margin-bottom: 24px;
+}
+
+.guide-chapter-lang-row {
+  margin-bottom: 16px;
+}
+
+.guide-chapter-control-label {
+  font-size: var(--wp--preset--font-size--medium);
+  font-weight: 600;
+}
+
+/* Smaller than the shared picker (lang-picker.css), which is sized to sit
+   alone under an episode. Here it shares a row with a label. */
+.guide-chapter-video .episode-lang-picker {
+  width: calc(var(--lang-count) * 3.5rem);
+  height: 2.75rem;
 }
 
 /* Real <button>s now (see guide-chapter-display.php) — this resets the
@@ -119,7 +136,7 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
   align-items: center;
   font: inherit;
   font-size: var(--wp--preset--font-size--medium);
-  padding: 2px 9px;
+  padding: 6px 14px;
   border-radius: 20px;
   border: 1px solid transparent;
   background: none;
@@ -232,8 +249,22 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
 }
 
 .guide-chapter-body {
-  margin-top: 16px;
-  padding-left: 32px;
+  margin-top: 20px;
+  padding-top: 24px;
+  padding-left: calc(1.5rem + 12px); /* see .guide-chapter-index */
+  border-top: 1px solid #d0e4eb;
+}
+
+/* No chapter number (the Introduction), so its title has no indent to match. */
+.guide-chapter-summary:not(:has(.guide-chapter-index)) + .guide-chapter-body {
+  padding-left: 0;
+}
+
+/* The indent costs too much width on phones. */
+@media (max-width: 600px) {
+  .guide-chapter-body {
+    padding-left: 0;
+  }
 }
 
 .guide-chapter-missing-note {
@@ -243,7 +274,7 @@ body:not(.block-editor-page) .guide-chapter-badges--with-label .guide-format-con
 }
 
 .guide-chapter-video {
-  margin-bottom: 16px;
+  margin-bottom: 32px;
 }
 
 .guide-chapter-video-intro {
@@ -582,7 +613,9 @@ body.single-guide_chapter .wp-block-post-title {
 
 .guide-chapter-body--standalone {
   margin-top: 0;
+  padding-top: 0;
   padding-left: 0;
+  border-top: 0;
 }
 
 /* "Share this Chapter" — the very last thing in

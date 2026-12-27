@@ -65,8 +65,7 @@
    onto its own line above the button row rather than squeezing inline
    before it, bottom padding) moved into the theme's shared
    .custom-block-filter-bar-legend class (shared-block-styles.css, added
-   alongside this class in the PHP markup), shared with the "Show:" label
-   on a chapter's own page (.guide-format-controls-label). The class name is kept
+   alongside this class in the PHP markup). The class name is kept
    in markup for its semantic meaning, even though it carries no CSS of its
    own right now. */
 

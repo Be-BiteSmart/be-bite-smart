@@ -59,6 +59,23 @@ test.describe("Guide chapter Video/Text buttons", () => {
     );
   });
 
+  test("both controls are labeled, and hiding the video hides its language picker", async ({
+    page,
+  }) => {
+    const row = page
+      .locator(".guide-single .guide-chapter-row")
+      .filter({ has: page.locator(".guide-chapter-lang-row") })
+      .first();
+    await row.locator("summary").first().click();
+
+    const languageRow = row.locator(".guide-chapter-lang-row");
+    await expect(row.locator(".guide-chapter-badges .guide-chapter-control-label")).toBeVisible();
+    await expect(languageRow.locator(".guide-chapter-control-label")).toBeVisible();
+
+    await row.locator('.guide-chapter-badge[data-format="video"]').click();
+    await expect(languageRow).toBeHidden();
+  });
+
   test("buttons work on chapters shown in search results", async ({ page }) => {
     await page.locator(".learning-search-input").fill("growling");
     const row = page

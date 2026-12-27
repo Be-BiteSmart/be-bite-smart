@@ -432,13 +432,11 @@ function bitesmart_render_guide_badge_icons() {
  * @param bool $has_text
  * @return string
  */
-function bitesmart_render_guide_format_badges( $has_video, $has_text, $show_label = false ) {
+function bitesmart_render_guide_format_badges( $has_video, $has_text ) {
     ob_start();
     ?>
-    <span class="guide-chapter-badges<?php echo $show_label ? ' guide-chapter-badges--with-label' : ''; ?>">
-        <?php if ( $show_label ) : ?>
-            <span class="guide-format-controls-label custom-block-filter-bar-legend"><?php esc_html_e( 'Show:', 'custom-blocks' ); ?></span>
-        <?php endif; ?>
+    <div class="guide-chapter-badges" role="group" aria-label="<?php esc_attr_e( 'Show', 'custom-blocks' ); ?>">
+        <span class="guide-chapter-control-label"><?php esc_html_e( 'Show:', 'custom-blocks' ); ?></span>
         <?php
         // Real <button>s, not <span>s — they're independently clickable
         // toggles (format-toggle.js), not just status indicators. Rendered
@@ -484,7 +482,7 @@ function bitesmart_render_guide_format_badges( $has_video, $has_text, $show_labe
             <?php endif; ?>
             <?php esc_html_e( 'Text', 'custom-blocks' ); ?>
         </button>
-    </span>
+    </div>
     <?php
     return ob_get_clean();
 }
@@ -778,7 +776,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                  * entirely (see git history / CHANGES-2026-09.md if curious),
                  * no special positioning is needed here at all.
                  */
-                echo bitesmart_render_guide_format_badges( $has_video, $has_text, ! $args['collapsible'] ); // phpcs:ignore
+                echo bitesmart_render_guide_format_badges( $has_video, $has_text ); // phpcs:ignore
                 ?>
 
                 <?php if ( $has_video ) : ?>
@@ -790,7 +788,11 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                             </aside>
                         <?php endif; ?>
                         <?php if ( count( $video_ids ) > 1 ) : ?>
-                            <?php echo bitesmart_render_lang_picker_html( array_keys( $video_ids ), $default_lang ); ?>
+                            <?php // aria-label, not aria-labelledby: a chapter can be in both the search results and the list, which would duplicate ids. ?>
+                            <div class="guide-chapter-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
+                                <span class="guide-chapter-control-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
+                                <?php echo bitesmart_render_lang_picker_html( array_keys( $video_ids ), $default_lang ); ?>
+                            </div>
                         <?php endif; ?>
                         <?php if ( $duration ) : ?>
                             <p class="guide-chapter-video-duration"><?php echo esc_html( $duration ); ?></p>

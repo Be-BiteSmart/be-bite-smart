@@ -87,3 +87,19 @@
 **Decision:** removed the code rather than hiding the bar with CSS, because a saved "off" setting would still have hidden content.
 
 **On deploy:** clear the WP Super Cache page cache, or cached pages keep showing the old bar, which no longer does anything.
+
+## 2026-12-26 — Give the guide chapter controls more room
+
+**What it does and why:** the Video/Text buttons and EN/ES picker inside an open chapter looked cramped, and nothing said what EN/ES applied to. They are now two labeled groups ("Show:" and "Video language:") under a divider, lined up with the chapter title. This applies to the guide page, its search results and each chapter's own page.
+
+- The picker is smaller here only (`guide-chapter-display/style.css`); episodes and video quotes keep the shared size.
+- Phones drop the indent, so videos and text use the full card width.
+- The language row sits inside the video section, so hiding the video hides it too. New test for this in `tests/smoke/guide-format-toggle.spec.js`.
+
+**Decision:** two rows rather than one toolbar, so the language picker stays next to the video it changes.
+
+**Deviation from the plan:** chapters without a number (the Introduction) get no indent, because their title has none.
+
+**Still to do:** translate "Video language:" into Spanish in TranslatePress.
+
+**On deploy:** clear the WP Super Cache page cache. A stale local copy of `/es/learning/guide/` made `language-picker-order.spec.js` fail; an uncached copy of the page was correct.

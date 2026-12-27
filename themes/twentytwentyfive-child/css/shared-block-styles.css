@@ -313,11 +313,8 @@ body:not(.block-editor-page) .custom-block-filter-bar {
 }
 
 /* ── Filter/controls bar label (shared) ──
-   The "Filter by type" legend (.learning-search-type-filter-legend) and the
-   "Show:" label beside the format buttons on a chapter's own page
-   (.guide-format-controls-label). width:100% puts the legend on its own
-   line above the pills; the chapter page's label overrides that to sit
-   inline (guide-chapter-display/style.css). */
+   The "Filter by type" legend (.learning-search-type-filter-legend).
+   width:100% puts the legend on its own line above the pills. */
 body:not(.block-editor-page) .custom-block-filter-bar-legend {
   font-weight: 600;
   padding: 0 0 10px 0;
