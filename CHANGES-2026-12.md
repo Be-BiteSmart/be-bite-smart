@@ -17,4 +17,6 @@
 
 **Wordfence exclusion fixed in `push-local-db-to-staging.sh`:** its table list used the prefix `wp_` instead of `bbs_wp_`, so every push copied local's 24 leftover Wordfence tables to staging. It now looks the tables up by the real prefix. Wordfence stays deliberately off on staging because it interferes with the tests; this keeps its old block lists and settings out too.
 
-**Not live yet:** both server scripts need uploading to DreamHost and the read key needs creating (README Step 7). Tested with stubbed SSH and WP-CLI against a copy of the database, not on the real server.
+**Same exclusion fixed in `sync-staging-db-template.sh` (production to staging):** it passed `--exclude_tables` once per table and WP-CLI only keeps the last, so nearly all of production's Wordfence tables were copied. It now uses the same lookup, so the table list no longer needs maintaining.
+
+**Not live yet:** the updated `sync-staging-db.sh` and both of the scripts above need uploading to DreamHost and the read key needs creating (README Step 7). Tested with stubbed SSH and WP-CLI against a copy of the database, not on the real server.

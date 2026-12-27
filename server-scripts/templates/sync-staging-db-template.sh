@@ -18,29 +18,6 @@ TMP_DIR="/home/USER/tmp"
 DUMP_FILE="$TMP_DIR/prod-dump-$(date +%s).sql"
 LOCK_FILE="/home/USER/sync-staging-db.lock"
 
-# Wordfence tables to exclude (using prefix_wp_ prefix from wp-config.php)
-# These tables contain lockout state, blocklists, enforcement settings, and plugin config
-#
-# IMPORTANT: This list must be reviewed and updated if Wordfence is ever updated or
-# reinstalled. Plugin updates can add new tables or change the schema, which would
-# cause this exclusion list to drift out of date. The post-sync deactivation step
-# (sync-to-staging-post.sh) is the primary safety mechanism; this table exclusion
-# is a secondary defense only.
-WORDFENCE_TABLES=(
-  "prefix_wp_wfBlockedIPLog"
-  "prefix_wp_wfBlocks"
-  "prefix_wp_wfCrawlers"
-  "prefix_wp_wfHits"
-  "prefix_wp_wfHoover"
-  "prefix_wp_wfIssues"
-  "prefix_wp_wfLockedOut"
-  "prefix_wp_wfLogins"
-  "prefix_wp_wfReverseCache"
-  "prefix_wp_wfStatus"
-  "prefix_wp_wfNotifications"
-  "prefix_wp_wfConfig"
-)
-
 mkdir -p "$TMP_DIR"
 
 # Prevent overlapping runs
@@ -56,15 +33,29 @@ trap 'rm -f "$DUMP_FILE"' EXIT
 # mtime is set at creation time, and stale cleanup only touches files >24h old.
 find "$TMP_DIR" -name "prod-dump-*.sql" -mtime +1 -delete
 
-# Build exclude list for wp db export
-EXCLUDE_ARGS=""
-for table in "${WORDFENCE_TABLES[@]}"; do
-  EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude_tables=$table"
-done
+# Leave Wordfence's tables (lockouts, block lists, settings) out of the copy.
+# They are looked up rather than listed by name, so tables added by a Wordfence
+# update are covered too. The greps drop any PHP warnings from WP-CLI's output.
+# This is a secondary defense: sync-to-staging-post.sh deactivating Wordfence is
+# the primary one.
+PREFIX=$(wp db prefix --path="$PROD_PATH" | grep -E '^[A-Za-z0-9_]+$' | tail -n 1)
+if [[ -z "$PREFIX" ]]; then
+  echo "ERROR: Could not read production's table prefix. Staging was not changed." >&2
+  exit 1
+fi
+TABLE_OUTPUT=$(wp db query --skip-column-names --path="$PROD_PATH" <<< "
+  SELECT table_name FROM information_schema.tables
+  WHERE table_schema = DATABASE() AND table_name LIKE '${PREFIX}wf%'")
+WORDFENCE_TABLES=$(grep -E "^${PREFIX}wf[A-Za-z0-9_]*$" <<< "$TABLE_OUTPUT" | paste -sd, -)
+EXCLUDE_ARGS=()
+if [[ -n "$WORDFENCE_TABLES" ]]; then
+  # One comma-separated list: WP-CLI only keeps the last --exclude_tables it is given.
+  EXCLUDE_ARGS=("--exclude_tables=$WORDFENCE_TABLES")
+fi
 
 # 1. Export prod DB (excluding Wordfence tables)
 echo "Exporting production database (excluding Wordfence tables)..."
-wp db export "$DUMP_FILE" --path="$PROD_PATH" $EXCLUDE_ARGS
+wp db export "$DUMP_FILE" --path="$PROD_PATH" "${EXCLUDE_ARGS[@]}"
 
 # 2. Import into staging
 echo "Importing database to staging..."

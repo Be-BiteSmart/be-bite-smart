@@ -30,7 +30,7 @@ This used to cause the post-sync cleanup step to **fail outright** (`wp plugin d
 | You want to know whether anyone has edited staging | Run `staging-db-status.sh` from your machine (in `local-only-scripts/`, not this repo). See Step 7 |
 | You want staging's content on your machine | Run `pull-staging-db.sh`, **before** starting local work. See Step 7 |
 | You want staging to reflect your LOCAL DB changes for manual review | Run `push-local-db-to-staging.sh`, which lists staging's recent edits first. See Step 7 |
-| Wordfence gets updated and adds new DB tables | Update the `WORDFENCE_TABLES` array in `sync-staging-db.sh` — see Step 5 and the "Wordfence table exclusion drift" risk below |
+| Wordfence gets updated and adds new DB tables | Nothing. The scripts look Wordfence's tables up by name pattern, so new ones are excluded automatically (Step 5) |
 | You want to test a Wordfence update specifically | Install Wordfence on staging yourself first (it's not there by default — see above), test, then either leave it deactivated via the next sync or remove it again once done |
 | You're setting this up fresh for a *different* repo/site (not just inheriting this one) | Follow Steps 1–4 in order — they cover initial deployment, key generation, and GitHub configuration from scratch |
 | An SSH key is suspected to be compromised | Rotate it — there's no automatic rotation schedule, so this is a manual, on-demand action (see Residual Risks) |
@@ -174,19 +174,9 @@ jobs:
 
 **Do not add a database sync to this job.** It used to copy production over staging on every PR, which silently erased edits made on staging.
 
-### 5. Verify Wordfence table prefix
+### 5. Wordfence table exclusion
 
-The scripts exclude Wordfence tables with the default prefix. If your WordPress installation uses a custom table prefix (e.g., `prefix_wp_` instead of `wp_`), update the `WORDFENCE_TABLES` array in `sync-staging-db.sh` to match:
-
-```bash
-WORDFENCE_TABLES=(
-  "prefix_wp_wfBlockedIPLog"
-  "prefix_wp_wfBlocks"
-  # ... etc
-)
-```
-
-You can check your table prefix in `wp-config.php` on the server.
+Nothing to configure. The scripts read the table prefix from WordPress and exclude every table named `<prefix>wf...`.
 
 ### 6. Manually triggering a sync (e.g. before testing plugin updates)
 
@@ -335,7 +325,7 @@ Check that:
 3. Wordfence is actually installed on staging (`wp plugin is-installed wordfence --path=<staging path>`) — if it's not installed, the "skipping deactivation" log line is the correct, expected outcome
 
 ### Tables not excluded
-Verify the table prefix in `WORDFENCE_TABLES` matches your actual WordPress table prefix in `wp-config.php`.
+The scripts exclude every table named `<prefix>wf...`. Check that the copy on the server is the current template: older versions used a fixed list and passed each table separately, and WP-CLI only kept the last one. Tables copied by an older version stay on staging, unused, until someone drops them.
 
 ## Security Review
 
@@ -378,7 +368,7 @@ The forced command approach keeps the security boundary intact — a leaked key 
 Unrestricted SSH access would allow arbitrary command execution if the key leaked. A forced command restricts the key to only running the sync script while still returning the exit status to GitHub Actions for proper failure detection.
 
 **Why table exclusion as secondary, not primary?**
-Wordfence updates can add new tables that aren't in the exclusion list. The post-sync deactivation step is the reliable control; table exclusion is a secondary defense that requires manual review if Wordfence is updated.
+Exclusion relies on Wordfence keeping its `wf` table naming. The post-sync deactivation step doesn't, so it is the reliable control.
 
 **Why fail-closed environment check?**
 If `wp option get siteurl` fails, returns empty, or errors out, the script must abort rather than proceed. An inverted check or unexpected failure could accidentally deactivate Wordfence on production.
@@ -394,10 +384,9 @@ Security checks validate server/file-level hardening (`.htaccess` rules, file pr
 
 ### Residual Risks and Accepted Tradeoffs
 
-**Wordfence table exclusion drift**
-- **Risk:** Wordfence updates can add new tables not in the exclusion list
+**Wordfence table exclusion depends on table naming**
+- **Risk:** A future Wordfence version could add tables that don't start with `wf`
 - **Mitigation:** Post-sync deactivation is the primary control; table exclusion is secondary
-- **Owner/Trigger:** Revisit `WORDFENCE_TABLES` whenever Wordfence is updated or reinstalled
 
 **SSH key leakage still allows script execution**
 - **Risk:** A leaked key can still trigger its specific script on demand
@@ -439,7 +428,7 @@ A daily cron-triggered sync was implemented and then removed. Rejected because p
 **Status:** Live-validated via real GitHub Actions runs, including multiple real failure modes found and fixed
 
 - **Forced-command exit-status propagation:** confirmed — failing forced commands surface correctly as failed Actions steps with real output in the log
-- **Wordfence table exclusion on production database:** confirmed working
+- **Wordfence table exclusion on production database:** the earlier "confirmed working" was wrong for most tables (only the last one listed was excluded). Fixed 2026-12-26; the new version is **not yet run on the real server**
 - **Sync → deploy step order:** confirmed — sync runs first, branch deploy second; both complete correctly in sequence
 - **Branch-aware deploy (deploy-staging-branch.sh):** confirmed — PR branch correctly checked out on staging; branch name passes allowlist validation and git operations succeed
 - **`environment: staging` resolving all staging-scoped secrets in both `deploy-staging` and `test` jobs:** confirmed end-to-end after fixing the missing `environment: staging` on the `test` job
