@@ -178,7 +178,7 @@ add_action( 'init', 'bitesmart_register_guide_chapter_post_type' );
  * choice.
  *
  * Deliberately does NOT also auto-add "Video" for chapters that have one
- * (bitesmart_guide_chapter_video_ids() in the Custom Blocks plugin's
+ * (bitesmart_guide_chapter_video_parts() in the Custom Blocks plugin's
  * guide-chapter-display.php) — that meta is written via REST AFTER
  * save_post fires (same timing gotcha documented on
  * bitesmart_guide_chapter_autofill_guide_id() above), so a save_post-time
@@ -453,6 +453,32 @@ function bitesmart_register_guide_chapter_meta() {
     // "6 min") — matches the prototype's "dur" field. Free text rather than
     // a computed value since nothing here talks to the Vimeo API.
     register_post_meta( 'guide_chapter', '_bitesmart_chapter_video_duration', array(
+        'type'              => 'string',
+        'single'            => true,
+        'default'           => '',
+        'sanitize_callback' => 'sanitize_text_field',
+        'show_in_rest'      => true,
+        'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
+    ) );
+
+    // Optional second video, for a chapter whose video is split in two
+    // (Chapter 8). Same shapes as the two fields above, which then hold
+    // Part 1. Two fixed fields rather than an open-ended list, since no
+    // chapter needs more than two.
+    register_post_meta( 'guide_chapter', '_bitesmart_chapter_videos_part2_by_lang', array(
+        'type'              => 'object',
+        'single'            => true,
+        'default'           => array(),
+        'sanitize_callback' => 'bitesmart_sanitize_guide_chapter_videos_by_lang',
+        'show_in_rest'      => array(
+            'schema' => array(
+                'type'                 => 'object',
+                'additionalProperties' => array( 'type' => 'string' ),
+            ),
+        ),
+        'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
+    ) );
+    register_post_meta( 'guide_chapter', '_bitesmart_chapter_video_part2_duration', array(
         'type'              => 'string',
         'single'            => true,
         'default'           => '',

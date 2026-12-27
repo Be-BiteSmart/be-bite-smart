@@ -1,4 +1,5 @@
 import "./style.css";
+import { setActiveLang } from "../shared/lang-picker.js";
 import "./citation-tooltip.js"; // separate, self-contained script — see its own header comment; imported here so it loads under the same enqueue/webpack entry as everything else in this file
 
 // Front-end controller for:
@@ -57,31 +58,29 @@ function handleLangSegmentClick(e) {
   if (!segment) return;
 
   const videoWrap = segment.closest(".guide-chapter-video");
-  const frame = videoWrap?.querySelector(".guide-chapter-video-frame[data-videos]");
-  if (!frame) return; // click was on some other page's .lang-segment, e.g. Episode's
+  if (!videoWrap) return; // some other .lang-segment, e.g. Episode's or the Guide playlist's
 
-  let videos = {};
-  try {
-    videos = JSON.parse(frame.dataset.videos || "{}");
-  } catch {
-    return;
-  }
+  // One frame per part: a chapter's video can be split in two.
+  let switched = false;
+  videoWrap.querySelectorAll(".guide-chapter-video-frame[data-videos]").forEach((frame) => {
+    let videos = {};
+    try {
+      videos = JSON.parse(frame.dataset.videos || "{}");
+    } catch {
+      return;
+    }
 
-  const vimeoId = videos[segment.dataset.lang];
-  const iframe = frame.querySelector("iframe");
-  if (!vimeoId || !iframe) return;
+    // A part without this language keeps showing the one it has.
+    const vimeoId = videos[segment.dataset.lang];
+    const iframe = frame.querySelector("iframe");
+    if (!vimeoId || !iframe) return;
 
-  iframe.src = `https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`;
+    iframe.src = `https://player.vimeo.com/video/${vimeoId}?title=0&byline=0&portrait=0`;
+    switched = true;
+  });
 
   const picker = segment.closest(".episode-lang-picker");
-  if (!picker) return;
-  const segments = Array.from(picker.querySelectorAll(".lang-segment"));
-  segments.forEach((el) => {
-    el.classList.toggle("active", el === segment);
-    el.setAttribute("aria-pressed", String(el === segment));
-  });
-  picker.style.setProperty("--lang-count", String(segments.length));
-  picker.style.setProperty("--lang-index", String(Math.max(0, segments.indexOf(segment))));
+  if (switched && picker) setActiveLang(picker, segment.dataset.lang);
 }
 
 // Landing on e.g. /learning/guide/#some-guide-chapter-3 (a hash link to one

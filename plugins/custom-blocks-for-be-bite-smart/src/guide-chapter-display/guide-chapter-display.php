@@ -95,17 +95,72 @@ function bitesmart_guide_chapter_anchor_id( $chapter_post ) {
 }
 
 /**
- * Lang code => Vimeo numeric ID map for one chapter, dropping any entry
- * that doesn't resolve to a real Vimeo ID. Thin wrapper around the same
- * helper Episode uses (site-lang.php) — kept as its own function so callers
- * don't need to know the underlying meta key.
+ * A chapter's videos in playing order: usually one, two when the chapter is
+ * split into Part 1 and Part 2. A part with no usable Vimeo link is left out.
+ * Shared by the chapter row below and custom/guide-video-playlist.
  *
  * @param int $chapter_id
- * @return array<string, string>
+ * @return array<int, array{ids: array<string, string>, duration: string}> ids: lang code => Vimeo ID.
  */
-function bitesmart_guide_chapter_video_ids( $chapter_id ) {
-    $videos = get_post_meta( $chapter_id, '_bitesmart_chapter_videos_by_lang', true );
-    return bitesmart_vimeo_ids_by_lang_map( is_array( $videos ) ? $videos : array() );
+function bitesmart_guide_chapter_video_parts( $chapter_id ) {
+    $meta_keys = array(
+        '_bitesmart_chapter_videos_by_lang'       => '_bitesmart_chapter_video_duration',
+        '_bitesmart_chapter_videos_part2_by_lang' => '_bitesmart_chapter_video_part2_duration',
+    );
+
+    $parts = array();
+    foreach ( $meta_keys as $videos_key => $duration_key ) {
+        $videos = get_post_meta( $chapter_id, $videos_key, true );
+        $ids    = bitesmart_vimeo_ids_by_lang_map( is_array( $videos ) ? $videos : array() );
+        if ( $ids ) {
+            $parts[] = array(
+                'ids'      => $ids,
+                'duration' => (string) get_post_meta( $chapter_id, $duration_key, true ),
+            );
+        }
+    }
+
+    return $parts;
+}
+
+/**
+ * Every language code at least one of these parts has a video in.
+ *
+ * @param array<int, array{ids: array<string, string>}> $parts
+ * @return array<int, string>
+ */
+function bitesmart_guide_video_langs( array $parts ) {
+    $langs = array();
+    foreach ( $parts as $part ) {
+        $langs += $part['ids'];
+    }
+    return array_keys( $langs );
+}
+
+/**
+ * The Vimeo ID to show for a preferred language, or the first one there is.
+ *
+ * @param array<string, string> $ids  Lang code => Vimeo ID, not empty.
+ * @param string                $lang Preferred language code.
+ * @return string
+ */
+function bitesmart_guide_video_id_for_lang( array $ids, $lang ) {
+    return $ids[ $lang ] ?? reset( $ids );
+}
+
+/**
+ * "Part 1" / "Part 2", or '' when the chapter has a single video.
+ *
+ * @param int $index Position in bitesmart_guide_chapter_video_parts(), from 0.
+ * @param int $total How many parts the chapter has.
+ * @return string Unescaped.
+ */
+function bitesmart_guide_video_part_label( $index, $total ) {
+    if ( $total < 2 ) {
+        return '';
+    }
+    /* translators: %d: which part of a chapter's video this is */
+    return sprintf( __( 'Part %d', 'custom-blocks' ), $index + 1 );
 }
 
 /**
@@ -686,9 +741,9 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
     $number      = get_post_meta( $chapter_id, '_bitesmart_chapter_number', true );
     $summary     = get_post_meta( $chapter_id, '_bitesmart_chapter_summary', true );
     $has_text    = (bool) get_post_meta( $chapter_id, '_bitesmart_chapter_has_text', true );
-    $duration    = get_post_meta( $chapter_id, '_bitesmart_chapter_video_duration', true );
-    $video_ids   = bitesmart_guide_chapter_video_ids( $chapter_id );
-    $has_video   = ! empty( $video_ids );
+    $video_parts = bitesmart_guide_chapter_video_parts( $chapter_id );
+    $video_langs = bitesmart_guide_video_langs( $video_parts );
+    $has_video   = ! empty( $video_parts );
     // The Download PDF button is guide-level, not per-chapter (see the
     // 2026-08-16 note below and the Download section's own comment further
     // down) — reads the parent Guide's own _bitesmart_guide_pdf_by_lang
@@ -698,8 +753,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
     $site_lang   = bitesmart_site_lang_code();
     $anchor_id   = bitesmart_guide_chapter_anchor_id( $post );
 
-    $default_lang = isset( $video_ids[ $site_lang ] ) ? $site_lang : ( array_key_first( $video_ids ) ?: 'en' );
-    $default_video_id = $video_ids[ $default_lang ] ?? '';
+    $default_lang = in_array( $site_lang, $video_langs, true ) ? $site_lang : ( $video_langs[0] ?? 'en' );
 
     ob_start();
     ?>
@@ -787,25 +841,34 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                 <p class="custom-block-accent-text"><?php esc_html_e( 'This video covers this topic in a more casual format.', 'custom-blocks' ); ?></p>
                             </aside>
                         <?php endif; ?>
-                        <?php if ( count( $video_ids ) > 1 ) : ?>
+                        <?php if ( count( $video_langs ) > 1 ) : ?>
                             <?php // aria-label, not aria-labelledby: a chapter can be in both the search results and the list, which would duplicate ids. ?>
                             <div class="guide-chapter-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
                                 <span class="guide-chapter-control-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
-                                <?php echo bitesmart_render_lang_picker_html( array_keys( $video_ids ), $default_lang ); ?>
+                                <?php echo bitesmart_render_lang_picker_html( $video_langs, $default_lang ); ?>
                             </div>
                         <?php endif; ?>
-                        <?php if ( $duration ) : ?>
-                            <p class="guide-chapter-video-duration"><?php echo esc_html( $duration ); ?></p>
-                        <?php endif; ?>
-                        <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $video_ids ) ); ?>">
-                            <iframe
-                                src="https://player.vimeo.com/video/<?php echo esc_attr( $default_video_id ); ?>?title=0&amp;byline=0&amp;portrait=0"
-                                loading="lazy"
-                                allow="autoplay; fullscreen; picture-in-picture"
-                                allowfullscreen
-                                title="<?php echo esc_attr( get_the_title( $post ) ); ?>"
-                            ></iframe>
-                        </div>
+                        <?php foreach ( $video_parts as $part_index => $part ) : ?>
+                            <?php
+                            $part_label   = bitesmart_guide_video_part_label( $part_index, count( $video_parts ) );
+                            $iframe_title = get_the_title( $post ) . ( $part_label ? " ($part_label)" : '' );
+                            ?>
+                            <?php if ( $part_label ) : ?>
+                                <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
+                            <?php endif; ?>
+                            <?php if ( $part['duration'] ) : ?>
+                                <p class="guide-chapter-video-duration"><?php echo esc_html( $part['duration'] ); ?></p>
+                            <?php endif; ?>
+                            <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
+                                <iframe
+                                    src="https://player.vimeo.com/video/<?php echo esc_attr( bitesmart_guide_video_id_for_lang( $part['ids'], $default_lang ) ); ?>?title=0&amp;byline=0&amp;portrait=0"
+                                    loading="lazy"
+                                    allow="autoplay; fullscreen; picture-in-picture"
+                                    allowfullscreen
+                                    title="<?php echo esc_attr( $iframe_title ); ?>"
+                                ></iframe>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 <?php else : ?>
                     <p class="guide-chapter-format guide-chapter-missing-note" data-format="video">

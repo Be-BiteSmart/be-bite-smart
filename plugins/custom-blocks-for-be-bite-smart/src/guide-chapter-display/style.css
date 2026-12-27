@@ -281,6 +281,11 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
   margin-bottom: 16px;
 }
 
+.guide-chapter-video-part-label {
+  font-weight: 600;
+  margin: 24px 0 4px;
+}
+
 .guide-chapter-video-duration {
   font-size: 0.85em;
   color: var(--wp--preset--color--contrast-2, #6b6b6b);

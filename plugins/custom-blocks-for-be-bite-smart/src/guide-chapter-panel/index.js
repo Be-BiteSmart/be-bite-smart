@@ -63,11 +63,14 @@ function GuideChapterPanel() {
   const [meta = {}, setMeta] = useEntityProp("postType", "guide_chapter", "meta");
   const languages = getSiteLanguages();
   const videos = meta._bitesmart_chapter_videos_by_lang || {};
+  const videosPart2 = meta._bitesmart_chapter_videos_part2_by_lang || {};
   const keywords = meta._bitesmart_chapter_keywords_by_lang || {};
 
   const updateMeta = (key, value) => setMeta({ ...meta, [key]: value });
   const setVideoUrl = (code, url) =>
     updateMeta("_bitesmart_chapter_videos_by_lang", { ...videos, [code]: url });
+  const setVideoPart2Url = (code, url) =>
+    updateMeta("_bitesmart_chapter_videos_part2_by_lang", { ...videosPart2, [code]: url });
   const setKeywords = (code, text) =>
     updateMeta("_bitesmart_chapter_keywords_by_lang", { ...keywords, [code]: text });
   // Tokens in, comma-string out — storage/sanitize/REST schema on this meta
@@ -167,6 +170,36 @@ function GuideChapterPanel() {
       label: __("Video Duration", "custom-blocks"),
       value: meta._bitesmart_chapter_video_duration || "",
       onChange: (val) => updateMeta("_bitesmart_chapter_video_duration", val),
+      placeholder: __("e.g. 6 min", "custom-blocks"),
+    }),
+
+    el(
+      "p",
+      { style: { fontWeight: 600, marginBottom: 4 } },
+      __("Video Part 2 (optional)", "custom-blocks"),
+    ),
+    el(
+      "p",
+      { className: "components-base-control__help", style: { marginTop: 0 } },
+      __(
+        "Only for a chapter whose video is split in two. The video above is then labeled Part 1.",
+        "custom-blocks",
+      ),
+    ),
+    // Prefixed keys for the same reason as the "video-" ones above.
+    ...languages.map((lang) =>
+      el(TextControl, {
+        key: `video-part2-${lang.code}`,
+        label: `${__("Part 2 Vimeo URL", "custom-blocks")} (${lang.name})`,
+        value: videosPart2[lang.code] || "",
+        onChange: (val) => setVideoPart2Url(lang.code, val),
+        placeholder: "https://vimeo.com/123456789",
+      }),
+    ),
+    el(TextControl, {
+      label: __("Part 2 Duration", "custom-blocks"),
+      value: meta._bitesmart_chapter_video_part2_duration || "",
+      onChange: (val) => updateMeta("_bitesmart_chapter_video_part2_duration", val),
       placeholder: __("e.g. 6 min", "custom-blocks"),
     }),
 
