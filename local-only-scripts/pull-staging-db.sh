@@ -18,6 +18,7 @@ LOCAL_BACKUP="$BACKUP_DIR/local-backup-$TIMESTAMP.sql"
 PULL_FILE="$BACKUP_DIR/staging-pull-$TIMESTAMP.sql"
 
 show_staging_status
+show_version_differences pull
 
 echo "This will REPLACE your whole local database with a copy of staging."
 echo "Any local database changes you haven't pushed will be gone (a backup is saved first)."

@@ -69,6 +69,86 @@ remote_ssh() {
     "$REMOTE_USER@$REMOTE_HOST" "$@"
 }
 
+# Lists WordPress, parent theme and plugin versions, one tab-separated row each.
+# Keep identical in read-staging-db.sh and common.sh. It only reads: `wp plugin
+# list` isn't used because it can store the results of an update check. The
+# active list comes straight from the database because --skip-plugins hides it.
+VERSIONS_PHP='
+  global $wpdb, $wp_version;
+  require_once ABSPATH . "wp-admin/includes/plugin.php";
+  $clean = function ($text) { return trim(preg_replace("/[[:cntrl:]]+/", " ", $text)); };
+  $active = maybe_unserialize($wpdb->get_var("SELECT option_value FROM {$wpdb->options} WHERE option_name = \"active_plugins\""));
+  echo "\ncore\twordpress\t", $wp_version, "\tactive\tWordPress\n";
+  $theme = wp_get_theme(get_template());
+  echo "theme\t", get_template(), "\t", $clean($theme->get("Version")), "\tactive\t", $clean($theme->get("Name")), " theme\n";
+  foreach (get_plugins() as $file => $plugin) {
+    echo "plugin\t", $file, "\t", $clean($plugin["Version"]) ?: "unknown", "\t",
+      in_array($file, (array) $active, true) ? "active" : "inactive", "\t", $clean($plugin["Name"]), "\n";
+  }
+  echo "end\t-\t-\t-\t-\n";
+'
+
+# Warns when staging and local run different versions. A copy moves the
+# database but not WordPress or plugin files, so content saved by a newer
+# plugin can display wrongly, or lose settings, on the side with the older one.
+# Usage: show_version_differences pull|push|status   (which way the copy will go)
+# Only ever a warning: it never stops a copy, and says so if it can't check.
+show_version_differences() {
+  local direction="$1" staging local_versions differences
+  staging=$(remote_ssh "$STAGING_READ_KEY" versions < /dev/null) || staging=""
+  local_versions=$(wp eval "$VERSIONS_PHP" --skip-plugins --skip-themes --path="$LOCAL_PATH") || local_versions=""
+
+  # The "end" row proves a list is complete.
+  if [[ "$staging" != *$'\nend\t'* || "$local_versions" != *$'\nend\t'* ]]; then
+    echo "WARNING: Could not compare WordPress and plugin versions with staging." >&2
+    echo "Check them by hand in wp-admin before you continue." >&2
+    echo ""
+    return 0
+  fi
+
+  # Only plugins switched on somewhere matter. Which ones are switched on is
+  # stored in the database, so a push also changes that on staging.
+  differences=$(awk -F'\t' -v direction="$direction" '
+    { gsub(/\r/, "") }
+    $1 != "core" && $1 != "theme" && $1 != "plugin" { next }
+    { key = $2; name[key] = $5; if (!(key in seen)) { seen[key]; order[++n] = key } }
+    !second { sv[key] = $3; sa[key] = $4; next }
+    { lv[key] = $3; la[key] = $4 }
+    END {
+      for (i = 1; i <= n; i++) {
+        k = order[i]
+        if (sa[k] != "active" && la[k] != "active") continue
+        # Settled first: merely reading sv[k] or lv[k] would create the entry.
+        on_staging = (k in sv) ? sv[k] : "not installed"
+        on_local = (k in lv) ? lv[k] : "not installed"
+        note = ""
+        if (direction == "push" && sa[k] == "active" && la[k] != "active") note = "  <- a push turns this OFF for staging"
+        if (direction == "push" && sa[k] != "active" && on_staging != "not installed") note = "  <- a push turns this ON for staging"
+        if (on_staging == on_local && note == "") continue
+        printf "  %-40s %-15s %-15s%s\n", substr(name[k], 1, 40), on_staging, on_local, note
+      }
+    }' second=0 <(printf '%s\n' "$staging") second=1 <(printf '%s\n' "$local_versions") | tr -d '\000-\010\013-\037\177')
+
+  if [[ -z "$differences" ]]; then
+    echo "WordPress and plugin versions match."
+    echo ""
+    return 0
+  fi
+  echo "WARNING: Staging and local don't run the same versions:"
+  printf '  %-40s %-15s %s\n' "" "STAGING" "LOCAL"
+  printf '%s\n' "$differences"
+  if [[ "$direction" == "push" ]]; then
+    echo "Pushing can break pages on staging. It's safest to cancel, update the older side, and"
+    echo "check your pages before pushing."
+  elif [[ "$direction" == "status" ]]; then
+    echo "Update the older side before you edit templates or push."
+  else
+    echo "After the pull, update local to match, or pages can look wrong. Don't edit or push until you have."
+  fi
+  echo "If wp-admin says \"Database Update Required\", don't click it: update WordPress itself first."
+  echo ""
+}
+
 # Prints the backups that are no longer needed: for each kind, everything after
 # the newest $KEEP_BACKUPS. Empty or cut-off files don't count towards that
 # number, so failed runs can't push out good backups; they are listed too.

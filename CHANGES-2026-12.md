@@ -32,4 +32,8 @@
 
 **Old local backups are deleted automatically:** `db-backups/` had reached 450 MB. After a successful pull or push, the scripts keep the newest 5 of each kind. This counts files rather than using their age, because after a quiet few months an age limit would leave only the newest one. Renamed backups are never deleted.
 
+**Warning when staging and local run different versions:** the first real pull showed two headers at once, because staging had Better Block Editor 2.0.0 and WordPress 7.2 while local had 1.8.1 and 7.1.3. Status, pull and push now list differences in WordPress, the parent theme and active plugins; push also lists plugins it would turn on or off for staging. It warns and doesn't block, so an unreadable list can't stop a copy. Needs the new `versions` command in `read-staging-db.sh`.
+
+**Found, not fixed: no header on phones.** Better Block Editor's 2.0.0 update converted the "phones only" setting on the `mobile-header` group so that it is hidden on phones as well, in both the Header and Learning Hub Header template parts. Staging's database already has this. Production's phone header is fine as of 2026-12-26, so check it before updating that plugin there.
+
 **Live on DreamHost since 2026-12-26:** all four server scripts were uploaded (including `sync-to-staging-post.sh`, whose live copy was still the June version without the page cache purge) and the read key was added. Status, pulling media and pulling the database have been run for real. Pushing to staging, and the production to staging sync, have only been tested with stand-ins.

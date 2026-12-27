@@ -4,7 +4,7 @@ Run these on your own computer to copy databases between production, staging and
 
 | Script | What it does | What it replaces |
 |---|---|---|
-| `./staging-db-status.sh` | Lists recent edits on staging, and what is open in the editor right now | Nothing |
+| `./staging-db-status.sh` | Lists recent edits on staging, what is open in the editor right now, and any version differences | Nothing |
 | `./pull-staging-db.sh` | Copies staging to local | Your **whole local** database |
 | `./push-local-db-to-staging.sh` | Copies local to staging | The **whole staging** database |
 | `./pull-live-db.sh` | Copies production to local (database only) | Your **whole local** database |
@@ -30,6 +30,16 @@ Another admin edits posts directly on staging, and these copies **replace, they 
    - Edits listed: cancel, copy those posts into local by hand, then push. Don't pull at this point; it would replace your local work.
 
 Database copies leave out Wordfence's tables, which is [on purpose](../server-scripts/README.md#why-wordfence-is-production-only). What the edit list can't detect is covered in the [server README, Step 7](../server-scripts/README.md#7-checking-pulling-and-pushing-stagings-db-from-your-machine).
+
+## WordPress and plugin versions
+
+A copy moves the database and media, **not** WordPress itself or its plugins. If one side is older, pages can look wrong (for example two headers at once), or lose settings when someone saves them. The status, pull and push scripts compare both sides and list any differences.
+
+- **After a pull:** update WordPress and the listed plugins on local to match staging, and install any that say `not installed`.
+- **Before a push:** make the versions match first. The list also shows plugins the push would turn on or off for staging, because that setting is in the database.
+- **"Database Update Required" in wp-admin:** don't click it straight after a pull. It usually means your local WordPress is older than the database. Update WordPress to staging's version and the message goes away.
+
+It's a warning only, and the versions of our own theme and plugins aren't checked, since those come from git.
 
 ## Images and PDFs
 
@@ -91,5 +101,6 @@ Backups are saved in `app/public/db-backups/`. After each successful pull or pus
 | `points to something that doesn't exist` | Local was probably updated and renamed a folder. Correct that path in `config.sh` |
 | `Could not read the local database` | Start the site in Local. If it's running, check `DB_PORT_OVERRIDE` against its Database tab |
 | `Could not read staging's recent edits` | The line above it gives the reason, usually a missing SSH key or a server script that hasn't been uploaded |
+| `Could not compare WordPress and plugin versions` | The copy still works. Usually `read-staging-db.sh` on the server is out of date; upload the current template |
 | `the media files were not` | The database copy worked. Run only the `copy-staging-media.sh` command it shows; **don't** repeat a pull, which would replace your local work |
 | `Staging was edited after you checked it` | Nothing was changed. Run the push again to see the new edit |

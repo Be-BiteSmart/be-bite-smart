@@ -4,6 +4,7 @@
 # Read-only view of staging, for a developer's machine:
 #   status - what was edited recently, by whom, and what is open right now
 #   export - a full SQL dump on stdout
+#   versions     - WordPress, theme and plugin versions
 #   media-list   - size and path of each media file
 #   media-export - a tar of the media files whose paths arrive on stdin
 #
@@ -25,9 +26,9 @@ LOCK_FILE="/home/USER/sync-staging-db.lock"
 
 ACTION="${SSH_ORIGINAL_COMMAND:-}"
 case "$ACTION" in
-  status|export|media-list|media-export) ;;
+  status|export|versions|media-list|media-export) ;;
   *)
-    echo "ERROR: Only status, export, media-list or media-export is allowed." >&2
+    echo "ERROR: Only status, export, versions, media-list or media-export is allowed." >&2
     exit 1
     ;;
 esac
@@ -67,6 +68,29 @@ if [[ "$ACTION" == "media-list" || "$ACTION" == "media-export" ]]; then
     exit 1
   fi
   echo "$WANTED" | tr '\n' '\0' | tar -C "$UPLOADS" --hard-dereference --null -T - -cf -
+  exit 0
+fi
+
+# Lists WordPress, parent theme and plugin versions, one tab-separated row each.
+# Keep identical in read-staging-db.sh and common.sh. It only reads: `wp plugin
+# list` isn't used because it can store the results of an update check. The
+# active list comes straight from the database because --skip-plugins hides it.
+VERSIONS_PHP='
+  global $wpdb, $wp_version;
+  require_once ABSPATH . "wp-admin/includes/plugin.php";
+  $clean = function ($text) { return trim(preg_replace("/[[:cntrl:]]+/", " ", $text)); };
+  $active = maybe_unserialize($wpdb->get_var("SELECT option_value FROM {$wpdb->options} WHERE option_name = \"active_plugins\""));
+  echo "\ncore\twordpress\t", $wp_version, "\tactive\tWordPress\n";
+  $theme = wp_get_theme(get_template());
+  echo "theme\t", get_template(), "\t", $clean($theme->get("Version")), "\tactive\t", $clean($theme->get("Name")), " theme\n";
+  foreach (get_plugins() as $file => $plugin) {
+    echo "plugin\t", $file, "\t", $clean($plugin["Version"]) ?: "unknown", "\t",
+      in_array($file, (array) $active, true) ? "active" : "inactive", "\t", $clean($plugin["Name"]), "\n";
+  }
+  echo "end\t-\t-\t-\t-\n";
+'
+if [[ "$ACTION" == "versions" ]]; then
+  wp eval "$VERSIONS_PHP" --skip-plugins --skip-themes --path="$STAGING_PATH"
   exit 0
 fi
 

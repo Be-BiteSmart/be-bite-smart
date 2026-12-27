@@ -52,7 +52,7 @@ This setup has been reviewed at the design level (see the Security Review sectio
 - `deploy-staging-branch.sh` - Checks out and pulls a specific branch on staging (used for PR deployments; validates branch name against strict allowlist before any git operations)
 - `staging-deploy-wrapper.sh` - **Deprecated** - Wrapper script that combines git pull and sync. Not recommended due to privilege escalation risk. Use separate SSH keys instead (see Step 4).
 - `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging). Refuses if staging was edited after the developer checked it, and backs up staging's current DB first. Also adds media files staging is missing (`media`). Triggered manually via `local-only-scripts/push-local-db-to-staging.sh`, never by CI.
-- `read-staging-db.sh` - Read-only: lists staging's recent edits (`status`), streams a DB dump (`export`), and lists or streams media files (`media-list`, `media-export`). Used by the scripts in `local-only-scripts/`.
+- `read-staging-db.sh` - Read-only: lists staging's recent edits (`status`), streams a DB dump (`export`), lists WordPress and plugin versions (`versions`), and lists or streams media files (`media-list`, `media-export`). Used by the scripts in `local-only-scripts/`.
 
 ## Deployment Instructions
 
@@ -278,7 +278,7 @@ With the command `media` it does something separate: it unpacks a bundle of medi
 
 ### read-staging-db.sh
 
-1. **Accepts only `status`, `export`, `media-list` or `media-export`** from `$SSH_ORIGINAL_COMMAND`
+1. **Accepts only `status`, `export`, `versions`, `media-list` or `media-export`** from `$SSH_ORIGINAL_COMMAND`
 2. **Checks environment**, fail-closed, same as the import script
 3. **Takes the same lock file** in shared mode, so it never reads a half-imported database
 4. **`status`** lists the 100 latest edits and any active edit locks, from data WordPress already keeps (no plugin needed); **`export`** streams a dump without Wordfence tables

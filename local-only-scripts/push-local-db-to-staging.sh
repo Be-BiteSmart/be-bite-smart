@@ -23,6 +23,7 @@ mkdir -p "$BACKUP_DIR"
 PUSH_FILE="$BACKUP_DIR/pushed-to-staging-$TIMESTAMP.sql"
 
 show_staging_status
+show_version_differences push
 
 echo "This will REPLACE staging's whole database with a copy of your LOCAL database."
 echo "Any edits listed above will be lost unless they are already in local."
