@@ -104,6 +104,8 @@ Smoke, analytics, video, link, accessibility, and security tests. In GitHub Acti
 
 **Server-side infrastructure:** see **[server-scripts/README.md](./server-scripts/README.md)** — how to check, pull and push the staging database, how deploys work, SSH key setup, troubleshooting, and the full security review.
 
+**Copying databases between production, staging and local:** see **[local-only-scripts/README.md](./local-only-scripts/README.md)** — the scripts you run on your own computer, first-time setup, and how to avoid overwriting edits made on staging.
+
 **Install and run** (from `app/public/wp-content`):
 
 ```bash
@@ -249,7 +251,11 @@ When install fails with `ERR_PNPM_NO_MATURE_MATCHING_VERSION`:
 
 Applies to the Playwright test package, child theme, and custom blocks plugin equally.
 
-### Step 6: Push changes to GitHub and sync the server
+### Step 6: Set up the database scripts (optional)
+
+To copy the database from staging or production without a new Duplicator backup, follow the first-time setup in [local-only-scripts/README.md](./local-only-scripts/README.md). Your personal settings go in `local-only-scripts/config.sh`, which git ignores.
+
+### Step 7: Push changes to GitHub and sync the server
 
 #### Setting up SSH access
 

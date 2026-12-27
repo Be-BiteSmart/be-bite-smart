@@ -31,7 +31,7 @@ This used to cause the post-sync cleanup step to **fail outright** (`wp plugin d
 | Situation | What to do |
 |---|---|
 | You want to test a plugin update against real production data | SSH in and run `./sync-staging-db.sh` manually — see Step 6 below for the full walkthrough |
-| You want to know whether anyone has edited staging | Run `staging-db-status.sh` from your machine (in `local-only-scripts/`, not this repo). See Step 7 |
+| You want to know whether anyone has edited staging | Run `staging-db-status.sh` from your machine (in [`local-only-scripts/`](../local-only-scripts/README.md)). See Step 7 |
 | You want staging's content on your machine | Run `pull-staging-db.sh`, **before** starting local work. See Step 7 |
 | You want staging to reflect your LOCAL DB changes for manual review | Run `push-local-db-to-staging.sh`, which lists staging's recent edits first. See Step 7 |
 | Wordfence gets updated and adds new DB tables | Nothing. The scripts look Wordfence's tables up by name pattern, so new ones are excluded automatically (Step 5) |
@@ -51,7 +51,7 @@ This setup has been reviewed at the design level (see the Security Review sectio
 - `sync-to-staging-post.sh` - Post-sync cleanup that deactivates Wordfence and purges WP Super Cache on staging (each only if installed there) — runs after both `sync-staging-db.sh` and `import-local-db-to-staging.sh`, since either one can leave WP Super Cache serving stale HTML for content the DB sync just changed
 - `deploy-staging-branch.sh` - Checks out and pulls a specific branch on staging (used for PR deployments; validates branch name against strict allowlist before any git operations)
 - `staging-deploy-wrapper.sh` - **Deprecated** - Wrapper script that combines git pull and sync. Not recommended due to privilege escalation risk. Use separate SSH keys instead (see Step 4).
-- `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging). Refuses if staging was edited after the developer checked it, and backs up staging's current DB first. Triggered manually via `local-only-scripts/push-local-db-to-staging.sh` (outside this repo, not committed), never by CI.
+- `import-local-db-to-staging.sh` - Imports a developer's local DB dump into staging (local → staging). Refuses if staging was edited after the developer checked it, and backs up staging's current DB first. Triggered manually via `local-only-scripts/push-local-db-to-staging.sh`, never by CI.
 - `read-staging-db.sh` - Read-only: lists staging's recent edits (`status`) or streams a DB dump (`export`). Used by the scripts in `local-only-scripts/`.
 
 ## Deployment Instructions
@@ -212,7 +212,7 @@ Once it completes, staging will reflect current production content with Wordfenc
 
 ### 7. Checking, pulling and pushing staging's DB from your machine
 
-Another admin edits posts directly on staging. Pulling and pushing each replace a **whole database**; neither one merges. The scripts are in `local-only-scripts/` (outside this repo), and the site must be started in Local.
+Another admin edits posts directly on staging. Pulling and pushing each replace a **whole database**; neither one merges. The scripts are in `local-only-scripts/`, and the site must be started in Local. **[Its README](../local-only-scripts/README.md) covers setup on your computer, undoing a copy, and error messages.**
 
 **Routine:**
 1. `./pull-staging-db.sh` **before** starting local work, to bring down the other admin's edits and account.
@@ -238,7 +238,7 @@ If staging is edited between the list and the import, the server refuses the pus
 2. Generate two key pairs with no passphrase, and add each to `authorized_keys` with its forced command (exact lines in `authorized_keys_template`). Neither goes into GitHub Secrets.
    - `~/.ssh/local_push_key` for `local-push-deploy` (imports only)
    - `~/.ssh/staging_read_key` for `staging-read-deploy` (reads only): `ssh-keygen -t ed25519 -f ~/.ssh/staging_read_key -C "staging-read-deploy"`
-3. Check the CONFIG block in `local-only-scripts/staging-db-common.sh`.
+3. Create `local-only-scripts/config.sh` from `config.example.sh` and fill it in. It is ignored by git because this repo is public.
 4. Run `./staging-db-status.sh`, edit a post on staging, and confirm it appears.
 5. Recommended: remove the `staging-sync-deploy` line from `authorized_keys` and delete the `DREAMHOST_STAGING_SYNC_SSH_KEY` secret. No workflow on `main` needs them, and older branches still contain the sync step. Step 6 uses your admin login, so it keeps working.
 
