@@ -189,6 +189,10 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 - `src/guide-single/guide-single.php`: the bottom Previous/Next links are now named "Chapter navigation, bottom of page", so screen readers can tell them from the top set.
 - `tests/helpers/paths.js`: Chapter 2's page was added to the accessibility scan. It fails on staging and production until these fixes are deployed.
 
-**Found, waiting on Janet:** on phones the orange chapter title has too little contrast on white (3.6:1, needs 4.5:1). The scan runs at desktop width, where larger text only needs 3:1, so it won't flag this.
+**Follow-up, heading color across the site:** on phones, main titles shrink to a size that needs 4.5:1 contrast, and the brand orange `#d16b0c` is only 3.6:1 on white. This affected most pages, not just chapters. All `h1` and `h2` headings now use a darker orange, `#b35a09` (4.8:1 on white, 4.55:1 on the Stage pages' cream), the same shade as the active Video/Text buttons.
+
+- `themes/twentytwentyfive-child/style.css`: new `--heading-orange` variable, used by the `h1, h2` rule. The home hero's highlighted word and the Evidence page's article title hover color use it too.
+- New test: `tests/a11y/heading-contrast-mobile.spec.js` checks headings at phone width, because the main scan runs at desktop width, where large text needs only 3:1. It fails on staging and production until this is deployed. Home isn't in it, because the scanner didn't flag that title even with the old color.
+- Decision: the brand orange itself (Accent 1) is unchanged, because borders and backgrounds use it. Enlarging phone titles was rejected (barely passes, and long titles wrap more), as were dark blue headings (biggest change in look).
 
 **On deploy:** clear the WP Super Cache page cache, and translate "Chapter navigation, bottom of page" in TranslatePress.

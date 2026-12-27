@@ -13,6 +13,10 @@ Template: twentytwentyfive
 
   /* Fallback - use WordPress color if available, otherwise use hardcoded orange color */
   --accent-1: var(--wp--preset--color--contrast);
+
+  /* Accent 1 (#d16b0c) is only 3.6:1 on white, too low for headings at phone
+     sizes. This darker shade is 4.8:1. */
+  --heading-orange: #b35a09;
 }
 
 main h1 {
@@ -22,7 +26,7 @@ main h1 {
 
 h1,
 h2 {
-  color: var(--wp--preset--color--accent-1);
+  color: var(--heading-orange);
 }
 
 h3 {
