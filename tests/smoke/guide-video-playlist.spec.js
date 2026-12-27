@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
 import { GUIDE_PATH } from "../helpers/paths.js";
+import { restartDialog } from "../helpers/restart-dialog.js";
 
 /**
  * The Guide page's video playlist (custom/guide-video-playlist).
@@ -128,6 +129,8 @@ test.describe("Guide video playlist", () => {
 
     await playlist.locator('.lang-segment[data-lang="es"]').click();
     await expect(label).toHaveText("Play (ES)");
+    await expect(restartDialog(page).panel).toBeHidden();
+    await expect(playlist.locator(".lang-change-status")).toHaveText("Switched to Spanish.");
     expect(page.vimeoRequests).toEqual([]);
 
     await card(playlist).click();
@@ -139,24 +142,69 @@ test.describe("Guide video playlist", () => {
     const first = await videosOf(items(playlist).nth(0));
     const second = await videosOf(items(playlist).nth(1));
     const spanish = playlist.locator('.lang-segment[data-lang="es"]');
+    const dialog = restartDialog(page);
     await playFirst(page, playlist);
 
-    // Paused, so switching must not start playback.
+    // Paused still counts as started, same as the documentary: ask, then play.
     await fire(page, "pause");
     await spanish.click();
+    await dialog.confirm.click();
     await expect(spanish).toHaveAttribute("aria-pressed", "true");
+    await expect(playlist.locator(".lang-change-status")).toHaveText("Switched to Spanish.");
     await expectCurrent(playlist, 0);
-    await expect.poll(() => calls(page)).toEqual([`load ${first.es}`]);
+    await expect.poll(() => calls(page)).toEqual([`load ${first.es}`, "play"]);
 
     await items(playlist).nth(1).click();
-    await expect.poll(() => calls(page)).toEqual([`load ${first.es}`, `load ${second.es}`, "play"]);
+    await expect.poll(async () => (await calls(page)).slice(2)).toEqual([`load ${second.es}`, "play"]);
 
-    // Playing, so switching carries on playing.
     await playlist.locator('.lang-segment[data-lang="en"]').click();
+    await dialog.confirm.click();
     await expectCurrent(playlist, 1);
     await expect
-      .poll(async () => (await calls(page)).slice(3))
+      .poll(async () => (await calls(page)).slice(4))
       .toEqual([`load ${second.en}`, "play"]);
+  });
+
+  test("cancelling a language change, or repeating the current one, changes nothing", async ({
+    page,
+  }) => {
+    const playlist = await openGuide(page);
+    const english = playlist.locator('.lang-segment[data-lang="en"]');
+    const spanish = playlist.locator('.lang-segment[data-lang="es"]');
+    const dialog = restartDialog(page);
+    await playFirst(page, playlist);
+
+    await english.click();
+    await expect(playlist.locator(".lang-change-status")).toHaveText("English is already selected.");
+    await expect(dialog.panel).toBeHidden();
+
+    await spanish.click();
+    await expect(dialog.panel).toHaveAccessibleDescription("The video will restart in Spanish.");
+    await page.keyboard.press("Escape");
+    await expect(dialog.panel).toBeHidden();
+    await expect(spanish).toBeFocused();
+    await expect(english).toHaveAttribute("aria-pressed", "true");
+    expect(await calls(page)).toEqual([]);
+  });
+
+  // The playlist and the chapters each make their own dialog. With shared ids,
+  // the second one would be read out with the first one's text.
+  test("the playlist's and a chapter's dialogs are each announced correctly", async ({ page }) => {
+    const playlist = await openGuide(page);
+    const dialog = restartDialog(page);
+    await playFirst(page, playlist);
+    await playlist.locator('.lang-segment[data-lang="es"]').click();
+    await dialog.confirm.click();
+
+    const row = page
+      .locator(".guide-single .guide-chapter-row")
+      .filter({ has: page.locator(".guide-chapter-lang-row") })
+      .first();
+    await row.locator("summary").first().click();
+    await row.locator('.lang-segment[data-lang="es"]').click(); // not started: no dialog
+    await row.locator(".guide-video-card").first().click();
+    await row.locator('.lang-segment[data-lang="en"]').click();
+    await expect(dialog.panel).toHaveAccessibleDescription("The video will restart in English.");
   });
 
   test("video lengths follow the chosen language", async ({ page }) => {

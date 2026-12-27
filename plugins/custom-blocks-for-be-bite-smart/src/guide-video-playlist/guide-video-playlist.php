@@ -66,6 +66,11 @@ function render_guide_video_playlist_block() {
     $lang      = in_array( $site_lang, $langs, true ) ? $site_lang : $langs[0];
     $first     = $videos[0];
 
+    if ( count( $langs ) > 1 ) {
+        bitesmart_needs_lang_restart_templates();
+        bitesmart_needs_lang_change_status_template();
+    }
+
     $wrapper_attributes = get_block_wrapper_attributes( array(
         'class'     => 'guide-video-playlist',
         'data-lang' => $lang,
@@ -78,6 +83,7 @@ function render_guide_video_playlist_block() {
             <div class="guide-video-playlist-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
                 <span class="guide-video-playlist-lang-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
                 <?php echo bitesmart_render_lang_picker_html( $langs, $lang ); // phpcs:ignore ?>
+                <p class="lang-change-status lang-change-status--inline" role="status" aria-live="polite"></p>
             </div>
         <?php endif; ?>
 

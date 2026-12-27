@@ -845,6 +845,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                             <div class="guide-chapter-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
                                 <span class="guide-chapter-control-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
                                 <?php echo bitesmart_render_lang_picker_html( $video_langs, $default_lang ); ?>
+                                <p class="lang-change-status lang-change-status--inline" role="status" aria-live="polite"></p>
                             </div>
                         <?php endif; ?>
                         <?php foreach ( $video_parts as $part_index => $part ) : ?>
@@ -1130,6 +1131,11 @@ function bitesmart_enqueue_guide_chapter_display_assets() {
         return;
     }
 
+    // Wording for the language picker's restart dialog and status line. Requested
+    // here, not per chapter: search results can add chapters after the page loads.
+    bitesmart_needs_lang_restart_templates();
+    bitesmart_needs_lang_change_status_template();
+
     // __FILE__ resolves to src/guide-chapter-display/guide-chapter-display.php
     // — same dirname(dirname(__FILE__)) + plugins_url()/plugin_dir_path()
     // idiom as src/qr-experience/render.php and
@@ -1161,5 +1167,13 @@ function bitesmart_enqueue_guide_chapter_display_assets() {
             filemtime( $style_path )
         );
     }
+
+    // The language restart dialog's styles (webpack keeps them out of style-*.css).
+    wp_enqueue_style(
+        'guide-format-toggle-dialog',
+        plugins_url( 'build/guide-chapter-display/format-toggle.css', $plugin_root ),
+        array(),
+        $asset['version']
+    );
 }
 add_action( 'wp_enqueue_scripts', 'bitesmart_enqueue_guide_chapter_display_assets' );

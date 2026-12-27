@@ -6,10 +6,10 @@
 import {
   applyLanguagePlaceholder,
   detectSiteLangFromDocument,
-  langName,
   normalizeLangCode,
   resolveVideosForBlock,
 } from "./shared/languages";
+import { showLangStatus } from "./shared/lang-status";
 import { confirmLanguageRestart } from "./video-lang-restart-modal";
 
 /* ── Vimeo connection warm-up ──
@@ -71,40 +71,6 @@ function setPlayButtonLabel(block, code) {
   el.textContent = template
     ? applyLanguagePlaceholder(template, label)
     : `Play (${label})`;
-}
-
-/* ── Transient language status ──
-   Confirms either a language change or a click on the already-selected
-   language. One timeout per block lets rapid clicks restart the fade
-   instead of stacking timers. */
-const langChangeStatusTimeouts = new WeakMap();
-const LANG_CHANGE_STATUS_VISIBLE_MS = 2500;
-
-function showLangStatus(block, code, alreadySelected = false) {
-  const el = block.querySelector(".lang-change-status");
-  if (!el) return;
-
-  const name = langName(code);
-  const template =
-    document.querySelector(
-      alreadySelected
-        ? ".lang-already-selected-status-template"
-        : ".lang-change-status-template",
-    )?.textContent ?? null;
-  el.textContent = template
-    ? applyLanguagePlaceholder(template, name)
-    : alreadySelected
-      ? `${name} is already selected.`
-      : `Switched to ${name}.`;
-  el.classList.add("is-visible");
-
-  clearTimeout(langChangeStatusTimeouts.get(block));
-  langChangeStatusTimeouts.set(
-    block,
-    setTimeout(() => {
-      el.classList.remove("is-visible");
-    }, LANG_CHANGE_STATUS_VISIBLE_MS),
-  );
 }
 
 function buildVimeoPlayerSrc(vimeoId, lang, { forceCaptions = false } = {}) {

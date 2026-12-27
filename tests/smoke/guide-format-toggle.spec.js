@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
 import { GUIDE_PATH } from "../helpers/paths.js";
+import { restartDialog } from "../helpers/restart-dialog.js";
 
 /**
  * Each Guide chapter's own Video/Text buttons are the only format control.
@@ -138,9 +139,72 @@ test.describe("Guide chapter video title card", () => {
     await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${videos.es}\\?.*autoplay=1`));
     await expect(iframe).toHaveAttribute("title", new RegExp(`^Capítulo ${number}`));
     await expect(iframe).toBeFocused();
+  });
 
-    await row.locator('.lang-segment[data-lang="en"]').click();
+  test("once started, changing language asks before restarting", async ({ page }) => {
+    const { row, frame, videos } = await openChapter(page, ".guide-single");
+    const iframe = frame.locator("iframe");
+    const english = row.locator('.lang-segment[data-lang="en"]');
+    const spanish = row.locator('.lang-segment[data-lang="es"]');
+    const status = row.locator(".lang-change-status");
+    const dialog = restartDialog(page);
+    await frame.locator(".guide-video-card").click();
     await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${videos.en}\\?`));
+
+    // The selected language again: says so, and leaves the video alone.
+    const loads = () => vimeoRequests.length;
+    await expect.poll(loads).toBe(1);
+    await english.click();
+    await expect(status).toHaveText("English is already selected.");
+    await expect(dialog.panel).toBeHidden();
+    expect(loads()).toBe(1);
+
+    await spanish.click();
+    await expect(dialog.panel).toHaveAccessibleDescription("The video will restart in Spanish.");
+    await dialog.cancel.click();
+    await expect(dialog.panel).toBeHidden();
+    await expect(spanish).toBeFocused();
+    await expect(english).toHaveAttribute("aria-pressed", "true");
+    await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${videos.en}\\?`));
+
+    await spanish.click();
+    await dialog.confirm.click();
+    await expect(spanish).toHaveAttribute("aria-pressed", "true");
+    await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${videos.es}\\?.*autoplay=1`));
+    await expect(status).toHaveText("Switched to Spanish.");
+    await expect(status).toHaveClass(/is-visible/);
+  });
+
+  test("in a two-part chapter, only started parts restart", async ({ page }) => {
+    const row = page
+      .locator(".guide-single .guide-chapter-row")
+      .filter({ has: page.locator(".guide-chapter-video-part-label") })
+      .first();
+    await row.locator("summary").first().click();
+    const frames = row.locator(".guide-chapter-video-frame");
+    const [one, two] = await frames.evaluateAll((els) =>
+      els.map((el) => JSON.parse(el.dataset.videos)),
+    );
+    const dialog = restartDialog(page);
+
+    await frames.nth(0).locator(".guide-video-card").click();
+    await row.locator('.lang-segment[data-lang="es"]').click();
+    await dialog.confirm.click();
+    await expect(frames.nth(0).locator("iframe")).toHaveAttribute(
+      "src",
+      new RegExp(`/video/${one.es}\\?.*autoplay=1`),
+    );
+    await expect(frames.nth(1).locator(".play-button-label:visible")).toHaveText("Play (ES)");
+
+    // Both started: neither plays by itself, or they'd talk over each other.
+    await frames.nth(1).locator(".guide-video-card").click();
+    await row.locator('.lang-segment[data-lang="en"]').click();
+    await dialog.confirm.click();
+    for (const [index, { en }] of [one, two].entries()) {
+      const iframe = frames.nth(index).locator("iframe");
+      await expect(iframe).toHaveAttribute("src", new RegExp(`/video/${en}\\?`));
+      await expect(iframe).not.toHaveAttribute("src", /autoplay=1/);
+    }
   });
 
   test("works on chapters shown in search results", async ({ page }) => {

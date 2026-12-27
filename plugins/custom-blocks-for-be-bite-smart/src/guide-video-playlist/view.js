@@ -1,7 +1,9 @@
 import { ensureVimeoSdk } from "../shared/vimeo-sdk.js";
 import { setActiveLang } from "../shared/lang-picker.js";
+import { showLangStatus } from "../shared/lang-status.js";
 import { showVideoLength } from "../shared/video-lengths.js";
 import { playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
+import { confirmLanguageRestart } from "../video-lang-restart-modal.js";
 
 // Front end for custom/guide-video-playlist (markup: guide-video-playlist.php).
 //
@@ -32,13 +34,13 @@ function initPlaylist(block) {
 
   // A video without the chosen language uses the first one it has, matching
   // bitesmart_guide_video_shown_lang() in PHP.
-  function shownLang(item) {
+  function shownLang(item, wanted = lang) {
     const videos = JSON.parse(item.dataset.videos);
-    return videos[lang] ? lang : Object.keys(videos)[0];
+    return videos[wanted] ? wanted : Object.keys(videos)[0];
   }
 
-  function videoId(item) {
-    return JSON.parse(item.dataset.videos)[shownLang(item)];
+  function videoId(item, wanted = lang) {
+    return JSON.parse(item.dataset.videos)[shownLang(item, wanted)];
   }
 
   let loadedId = null;
@@ -116,14 +118,28 @@ function initPlaylist(block) {
 
   card.addEventListener("click", () => select(0, true));
 
-  picker?.addEventListener("click", (event) => {
+  // Same behavior as episodes and video quotes (video-toggle.js): once a video
+  // has been started, changing language restarts it, so ask first.
+  picker?.addEventListener("click", async (event) => {
     const segment = event.target.closest(".lang-segment");
-    if (!segment || segment.dataset.lang === lang) return;
-    lang = segment.dataset.lang;
+    if (!segment) return;
+
+    const newLang = segment.dataset.lang;
+    if (newLang === lang) {
+      showLangStatus(block, lang, true);
+      return;
+    }
+
+    // False if this video has no version in that language: it just carries on.
+    const restarts = iframe !== null && videoId(items[current], newLang) !== loadedId;
+    if (restarts && !(await confirmLanguageRestart(newLang, segment))) return;
+
+    lang = newLang;
     setActiveLang(picker, lang);
     items.forEach((item) => showVideoLength(item, shownLang(item)));
     setCardLang(card, shownLang(items[0]));
-    load(videoId(items[current]), isPlaying);
+    load(videoId(items[current]), restarts || isPlaying);
+    showLangStatus(block, lang);
   });
 
   async function connectPlayer() {

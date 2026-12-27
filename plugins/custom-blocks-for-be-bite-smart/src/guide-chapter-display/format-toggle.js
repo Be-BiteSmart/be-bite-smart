@@ -1,6 +1,9 @@
 import "./style.css";
 import { setActiveLang } from "../shared/lang-picker.js";
+import { showLangStatus } from "../shared/lang-status.js";
+import { parseJsonDataset } from "../shared/languages.js";
 import { cardLang, playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
+import { confirmLanguageRestart } from "../video-lang-restart-modal.js";
 import "./citation-tooltip.js"; // separate, self-contained script — see its own header comment; imported here so it loads under the same enqueue/webpack entry as everything else in this file
 
 // Front-end controller for:
@@ -63,35 +66,40 @@ function handleCardClick(e) {
   playInsteadOfCard(card, videos[cardLang(card)]);
 }
 
-function handleLangSegmentClick(e) {
+// Same behavior as episodes and video quotes (video-toggle.js): once a video
+// has been started, changing language restarts it, so ask first.
+async function handleLangSegmentClick(e) {
   const segment = e.target.closest(".lang-segment");
   if (!segment) return;
 
   const videoWrap = segment.closest(".guide-chapter-video");
   if (!videoWrap) return; // some other .lang-segment, e.g. Episode's or the Guide playlist's
 
-  // One frame per part: a chapter's video can be split in two.
-  let switched = false;
-  videoWrap.querySelectorAll(".guide-chapter-video-frame[data-videos]").forEach((frame) => {
-    let videos = {};
-    try {
-      videos = JSON.parse(frame.dataset.videos || "{}");
-    } catch {
-      return;
-    }
+  const { lang } = segment.dataset;
+  if (segment.getAttribute("aria-pressed") === "true") {
+    showLangStatus(videoWrap, lang, true);
+    return;
+  }
 
-    // A part without this language keeps showing the one it has.
-    const vimeoId = videos[segment.dataset.lang];
-    if (!vimeoId) return;
+  // One frame per part: a chapter's video can be split in two. A part without
+  // this language keeps showing the one it has.
+  const frames = [...videoWrap.querySelectorAll(".guide-chapter-video-frame[data-videos]")]
+    .map((el) => ({ el, vimeoId: parseJsonDataset(el.dataset.videos)[lang] }))
+    .filter(({ vimeoId }) => vimeoId);
+  if (!frames.length) return;
 
-    const iframe = frame.querySelector("iframe");
-    if (iframe) iframe.src = vimeoSrc(vimeoId, false);
-    else setCardLang(frame, segment.dataset.lang);
-    switched = true;
+  const started = frames.filter(({ el }) => el.querySelector("iframe"));
+  if (started.length && !(await confirmLanguageRestart(lang, segment))) return;
+
+  frames.forEach(({ el, vimeoId }) => {
+    const iframe = el.querySelector("iframe");
+    // With both parts started, neither plays by itself: they'd talk over each other.
+    if (iframe) iframe.src = vimeoSrc(vimeoId, started.length === 1);
+    else setCardLang(el, lang);
   });
 
-  const picker = segment.closest(".episode-lang-picker");
-  if (switched && picker) setActiveLang(picker, segment.dataset.lang);
+  setActiveLang(segment.closest(".episode-lang-picker"), lang);
+  showLangStatus(videoWrap, lang);
 }
 
 // On the Guide's own page, opening a chapter makes the browser close the open

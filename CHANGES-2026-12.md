@@ -198,3 +198,22 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 - Decision: the brand orange itself (Accent 1) is unchanged, because borders and backgrounds use it. Enlarging phone titles was rejected (barely passes, and long titles wrap more), as were dark blue headings (biggest change in look).
 
 **On deploy:** clear the WP Super Cache page cache, and translate "Chapter navigation, bottom of page" in TranslatePress.
+
+## 2026-12-27 — Ask before a guide video restarts in another language
+
+**What it does and why:** changing the language of a guide video that was already playing restarted it without warning. The playlist's and each chapter's EN/ES picker now behave like the documentary's: once a video has been started, "Change language? The video will restart in Spanish." asks first. Cancel leaves everything as it was. Before the first play there's nothing to lose, so it switches right away. The documentary's "Switched to Spanish." and "Spanish is already selected." messages show next to the picker.
+
+- `format-toggle.js` (chapters, including search results and chapter pages) and `guide-video-playlist/view.js` use the existing dialog, `video-lang-restart-modal.js`.
+- `src/shared/lang-status.js`: the message code, moved out of `video-toggle.js` so all pickers share it.
+- The dialog's ids are now numbered, because the Guide page can have two dialogs (one per script) and screen readers would read the wrong one's text.
+- Fixed along the way: clicking a chapter's already selected language reloaded its video.
+- Tests: new cases in `guide-format-toggle.spec.js` and `guide-video-playlist.spec.js`. Two older tests expected an instant switch and were updated.
+
+**Decisions:**
+- A paused video also asks, and plays after switching, like the documentary. The playlist used to stay paused.
+- No question if the current video has no version in the chosen language, because nothing restarts.
+- In a two-part chapter with both parts started, both switch but neither plays by itself, so they don't talk over each other.
+- The message is a darker gray here than on the documentary, where it's too light for small text on white. The documentary's wasn't changed.
+- `video-toggle.js` itself isn't loaded on guide pages: it only handles videos present when the page loads, and search results add chapters later.
+
+**On deploy:** clear the WP Super Cache page cache. On `/es/`, translate the dialog and message wording in TranslatePress if it's still in English, as it is on the local site.

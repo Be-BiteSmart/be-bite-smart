@@ -85,6 +85,25 @@
   opacity: 0.75;
 }
 
+/* On the Guide page, the status sits at the end of the label + picker row. On
+   phones it doesn't fit there, so it gets its own line, always reserved so the
+   video doesn't jump. */
+.lang-change-status--inline {
+  min-height: 1lh;
+  text-align: start;
+}
+
+/* The faded gray above is too light for small text on white. */
+.lang-change-status--inline.is-visible {
+  opacity: 1;
+}
+
+@media (max-width: 599px) {
+  .lang-change-status--inline {
+    flex-basis: 100%;
+  }
+}
+
 /* Legacy EN/ES toggle (saved HTML until re-saved) */
 .language-toggle-container {
   display: flex;
