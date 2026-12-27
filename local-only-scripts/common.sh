@@ -59,10 +59,13 @@ wp() {
 
 # IdentitiesOnly matters: without it ssh may offer the unrestricted admin key
 # first, and the server would then skip the restricted script entirely.
+# A password login would skip it too, so only keys are allowed: a missing key
+# must fail, not appear to work.
 remote_ssh() {
   local key="$1"
   shift
-  ssh -i "$key" -o IdentitiesOnly=yes "$REMOTE_USER@$REMOTE_HOST" "$@"
+  ssh -i "$key" -o IdentitiesOnly=yes -o PreferredAuthentications=publickey \
+    "$REMOTE_USER@$REMOTE_HOST" "$@"
 }
 
 # The time of the last pull or push is kept inside the local database, not in

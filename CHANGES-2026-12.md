@@ -21,6 +21,8 @@
 
 **Local scripts moved into the repo:** `local-only-scripts/` used to sit outside git, so it had no history and another developer couldn't get it. Personal values (server login, key locations, Local's file paths) now live in `config.sh`, which is gitignored because the repo is public; `config.example.sh` is the committed template. The site folder is worked out from the scripts' own location. `pull-live-db.sh` now shares the same settings and `wp` wrapper, with the same steps as before. Setup and daily use are in `local-only-scripts/README.md`.
 
+**Scripts never fall back to a password login:** without a working key, SSH offered a password prompt, and logging in that way skips the restricted server script. A push could then have reported success without copying anything. A missing key now stops with `Permission denied`.
+
 **Missing images are copied too:** pulling and pushing staging now also add media files the other side lacks, through the new `local-only-scripts/copy-staging-media.sh`, which can be run alone to retry. File lists are compared first, so matching files aren't sent again.
 - Only adds; never overwrites or deletes. Files with the same name but a different size are listed for a person to decide. Alt text needed nothing, because it's in the database.
 - Uses `tar` over the existing SSH keys, because `rsync` isn't available on the Windows machine.
