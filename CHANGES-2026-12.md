@@ -179,6 +179,8 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 - Text rather than images of the title cards: almost nothing to download, sharp at any size, and readable by screen readers.
 - Existing translations are looked up directly instead of with `trp_translate()`, because machine translation is on and that function would ask for missing titles while a visitor waits.
 
+**Measured result:** the download before play went from 1,029 KB to 482 KB on the Guide page (53% less) and from 764 KB to 371 KB on a chapter's own page (51% less). Vimeo requests before play went from 15 and 13 to 0. One Playwright run per page on the local site; load time wasn't measured. The README's new "Performance" section has the same table, so it's easy to find.
+
 **Checked against real Vimeo:** one click starts the video with sound in desktop Chromium, from both the playlist and a chapter. Not checked on phones: iPhones may need a second tap, because they can block sound that starts by itself.
 
 **On deploy:** translate the 17 chapter titles and "Play ({language})" in TranslatePress on each site, then clear the WP Super Cache page cache. Clear it again after any later change to a title's translation.

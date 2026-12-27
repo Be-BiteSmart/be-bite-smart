@@ -182,6 +182,17 @@ See **[server-scripts/README.md](./server-scripts/README.md)** for the full infr
 
 `.github/workflows`
 
+## Performance: Vimeo loads only on play
+
+Guide videos show a text title card, and Vimeo's player loads only when a visitor presses play. This keeps pages light for visitors on slow connections or limited mobile data.
+
+| Page         | Before   | After  | Reduction |
+| ------------ | -------- | ------ | --------- |
+| Guide page   | 1,029 KB | 482 KB | 53%       |
+| Chapter page | 764 KB   | 371 KB | 51%       |
+
+Initial download before pressing play, measured with Playwright on a local copy of the site on December 26, 2026 (one run per page). Vimeo requests before play went from 15 and 13 to 0.
+
 ## Quick Start: Setting Up Locally
 
 ### Step 1: Log into WordPress
