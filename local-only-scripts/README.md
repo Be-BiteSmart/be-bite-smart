@@ -65,7 +65,7 @@ The site must already be [set up in Local](../README.md#quick-start-setting-up-l
 
    **It worked** if you see a list of recent edits on staging. The first time, it says `No earlier pull or push recorded` and shows the latest 10.
 
-   **If it asks for a password or says `Permission denied`**, press Ctrl+C. The server doesn't recognise your key yet, so go back to step 3. For other messages, see [When something goes wrong](#when-something-goes-wrong).
+   **If it asks for a password or says `Permission denied`**, press Ctrl+C. The server doesn't recognise your key yet, so go back to the SSH keys step above. For other messages, see [When something goes wrong](#when-something-goes-wrong).
 
 **`config.sh` must never be committed.** Git ignores it, and this repo is public. If you add a setting, put a placeholder in `config.example.sh` and the real value only in `config.sh`.
 
