@@ -51,7 +51,21 @@ The site must already be [set up in Local](../README.md#quick-start-setting-up-l
    ```
 2. Fill in every `CHANGE_ME` in `config.sh`. Comments in the file say where to find each value.
 3. Get the SSH keys the scripts use. Each needs its own line in the server's `authorized_keys`; see the server README, [Step 4](../server-scripts/README.md#4-set-up-ssh-keys) and [Step 7](../server-scripts/README.md#7-checking-pulling-and-pushing-stagings-db-from-your-machine). A new developer should make their own keys, not share someone else's.
-4. Run `./staging-db-status.sh`. It changes nothing, so it's a safe first test.
+4. Test the setup with `staging-db-status.sh`. It only reads, so it can't change anything.
+   1. Start the site in Local.
+   2. Open a **Git Bash** terminal. In VS Code: **Terminal > New Terminal**, then choose **Git Bash** from the dropdown next to the **+**. PowerShell and Command Prompt won't work.
+   3. Go to this folder. In Git Bash, `C:\Users\you` is written `/c/Users/you`:
+      ```bash
+      cd /c/path/to/your-site/app/public/wp-content/local-only-scripts
+      ```
+   4. Run the script. The `./` means "in this folder", so it only works after the `cd`:
+      ```bash
+      ./staging-db-status.sh
+      ```
+
+   **It worked** if you see a list of recent edits on staging. The first time, it says `No earlier pull or push recorded` and shows the latest 10.
+
+   **If it asks for a password or says `Permission denied`**, press Ctrl+C. The server doesn't recognise your key yet, so go back to step 3. For other messages, see [When something goes wrong](#when-something-goes-wrong).
 
 **`config.sh` must never be committed.** Git ignores it, and this repo is public. If you add a setting, put a placeholder in `config.example.sh` and the real value only in `config.sh`.
 
