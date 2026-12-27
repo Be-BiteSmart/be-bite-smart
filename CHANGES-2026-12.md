@@ -15,4 +15,6 @@
 - Guides and guide chapters keep no revisions here, so the editor's name falls back to the edit lock, then to "unknown".
 - The last-sync time is stored in the local database (`bbs_last_staging_sync` option), not in a file as planned. A file would go stale after restoring a backup or running `pull-live-db.sh`, and would then hide edits.
 
+**Wordfence exclusion fixed in `push-local-db-to-staging.sh`:** its table list used the prefix `wp_` instead of `bbs_wp_`, so every push copied local's 24 leftover Wordfence tables to staging. It now looks the tables up by the real prefix. Wordfence stays deliberately off on staging because it interferes with the tests; this keeps its old block lists and settings out too.
+
 **Not live yet:** both server scripts need uploading to DreamHost and the read key needs creating (README Step 7). Tested with stubbed SSH and WP-CLI against a copy of the database, not on the real server.
