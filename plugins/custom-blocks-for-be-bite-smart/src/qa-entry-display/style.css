@@ -96,6 +96,7 @@ body:not(.block-editor-page)
 }
 
 /* Same size as the answer: this is what the site sets on paragraphs. */
+.wp-block-custom-qa-entry .qa-entry-answer-list,
 .wp-block-custom-qa-entry .qa-entry-links-heading,
 .wp-block-custom-qa-entry .qa-entry-links {
   font-size: var(--wp--preset--font-size--medium);
@@ -110,6 +111,10 @@ body:not(.block-editor-page)
 
 .wp-block-custom-qa-entry .qa-entry-links {
   margin: 0 0 16px;
+}
+
+.wp-block-custom-qa-entry .qa-entry-answer-list,
+.wp-block-custom-qa-entry .qa-entry-links {
   padding-left: 1.25em;
 }
 

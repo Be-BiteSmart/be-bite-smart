@@ -139,6 +139,73 @@ function bitesmart_render_qa_entry_link_list( $heading, $links ) {
     return '<h4 class="qa-entry-links-heading">' . esc_html( $heading ) . '</h4><ul class="qa-entry-links">' . $items . '</ul>';
 }
 
+/**
+ * Splits an answer into paragraphs and bulleted lists. A blank line starts a
+ * new paragraph. Lines starting with "- " are list items ("•", "*" and "–"
+ * work too, since pasted text often has them). Blank lines between items
+ * don't break up the list.
+ *
+ * @param string $answer
+ * @return array<int, array{type: string, lines: string[]}> type is
+ *     'paragraph' or 'list'.
+ */
+function bitesmart_qa_entry_answer_blocks( $answer ) {
+    $blocks      = array();
+    $after_blank = false;
+
+    foreach ( preg_split( '/\R/', trim( $answer ) ) as $line ) {
+        $line = trim( $line );
+        if ( '' === $line ) {
+            $after_blank = true;
+            continue;
+        }
+
+        $is_item = (bool) preg_match( '/^[-–•*]\s+(.+)$/u', $line, $match );
+        $type    = $is_item ? 'list' : 'paragraph';
+        $last    = count( $blocks ) - 1;
+
+        if ( $last < 0 || $blocks[ $last ]['type'] !== $type || ( $after_blank && ! $is_item ) ) {
+            $blocks[] = array( 'type' => $type, 'lines' => array() );
+            ++$last;
+        }
+
+        $blocks[ $last ]['lines'][] = $is_item ? $match[1] : $line;
+        $after_blank                = false;
+    }
+
+    return $blocks;
+}
+
+/**
+ * The answer, starting with the name of who answered it. With no answer,
+ * nothing is shown, not even the name.
+ *
+ * @param string $answer
+ * @param string $answered_by '' shows no name.
+ * @return string
+ */
+function bitesmart_render_qa_entry_answer( $answer, $answered_by ) {
+    $html = '';
+    $name = '' === $answered_by ? '' : '<strong class="qa-entry-answered-by">' . esc_html( $answered_by ) . ':</strong> ';
+
+    foreach ( bitesmart_qa_entry_answer_blocks( $answer ) as $block ) {
+        if ( 'list' === $block['type'] ) {
+            // An answer that starts with a list gets the name on its own line.
+            $html .= $name ? '<p class="qa-entry-answer custom-block-accent-text">' . trim( $name ) . "</p>\n" : '';
+            $html .= '<ul class="qa-entry-answer qa-entry-answer-list custom-block-accent-text">' . "\n";
+            foreach ( $block['lines'] as $item ) {
+                $html .= '<li>' . esc_html( $item ) . "</li>\n";
+            }
+            $html .= "</ul>\n";
+        } else {
+            $html .= '<p class="qa-entry-answer custom-block-accent-text">' . $name . nl2br( esc_html( implode( "\n", $block['lines'] ) ) ) . "</p>\n";
+        }
+        $name = '';
+    }
+
+    return $html;
+}
+
 function render_qa_entry_block( $attributes ) {
     $entry_id = isset( $attributes['entryId'] ) ? (int) $attributes['entryId'] : 0;
     $post     = $entry_id ? get_post( $entry_id ) : null;
@@ -151,7 +218,6 @@ function render_qa_entry_block( $attributes ) {
 
     $answer      = trim( (string) get_post_meta( $entry_id, '_bitesmart_qa_answer_text', true ) );
     $answered_by = trim( (string) get_post_meta( $entry_id, '_bitesmart_qa_answered_by', true ) );
-    $paragraphs  = '' === $answer ? array() : preg_split( '/\R\s*\R/', $answer );
     $resources   = bitesmart_qa_entry_resources( $entry_id );
     $chapters    = bitesmart_qa_entry_chapters( $entry_id );
 
@@ -167,17 +233,10 @@ function render_qa_entry_block( $attributes ) {
             </summary>
 
             <div class="qa-entry-body">
-                <?php foreach ( $paragraphs as $index => $paragraph ) : ?>
-                    <p class="qa-entry-answer custom-block-accent-text">
-                        <?php if ( 0 === $index && '' !== $answered_by ) : ?>
-                            <strong class="qa-entry-answered-by"><?php echo esc_html( $answered_by ); ?>:</strong>
-                        <?php endif; ?>
-                        <?php echo nl2br( esc_html( $paragraph ) ); ?>
-                    </p>
-                <?php endforeach; ?>
-
                 <?php
-                // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the link helpers above
+                // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the helpers above
+                echo bitesmart_render_qa_entry_answer( $answer, $answered_by );
+
                 if ( 1 === count( $resources ) ) :
                     ?>
                     <p class="qa-entry-resource custom-block-accent-text">

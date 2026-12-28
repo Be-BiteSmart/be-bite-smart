@@ -300,4 +300,10 @@ Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that 
 - `qa-entry.spec.js` has a new test for this. The type filter test no longer expects episodes in the list, because that behavior changed on purpose.
 - Fix before bringing episodes back: "Speaking Doggy Respect the Bubble" (2433) has the sleeping-dog episode's Q&A description.
 
+**Bulleted lists in answers (same day):** question 9 has a list of safety rules, and the answer box only takes plain text. Lines that start with a dash and a space now show as a real list, which screen readers announce as one. The editor's help text says so.
+- Pasted bullets ("•", "*", "–") work too. A dash inside a sentence, or with no space after it ("-5"), is left alone.
+- Blank lines between bullets don't split the list, and an intro line can sit directly above it.
+- Rejected: a rich text answer box. It would allow formatting that doesn't match the other answers, for the sake of one feature.
+- `qa-entry.spec.js` checks that lists appear and no typed dash is left showing.
+
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.

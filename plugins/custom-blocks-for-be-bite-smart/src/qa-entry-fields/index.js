@@ -409,7 +409,7 @@ function QaEntryFieldsEdit() {
       rows: 8,
       help: helpText(
         __(
-          "The complete answer. Leave a blank line between paragraphs. Don’t type the name here, it’s added for you.",
+          "The complete answer. Leave a blank line between paragraphs. For a bulleted list, start each line with a dash and a space. Don’t type the name here, it’s added for you.",
           "custom-blocks",
         ),
       ),

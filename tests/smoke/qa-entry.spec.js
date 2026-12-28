@@ -32,6 +32,17 @@ test("Q&A links open in a new tab and say so", async ({ page }) => {
   }
 });
 
+test("answer lines starting with a dash show as a list", async ({ page }) => {
+  const { questions } = await openCards(page);
+  await expect(questions.locator("ul.qa-entry-answer-list > li")).not.toHaveCount(0);
+
+  // No typed dash or bullet is left over, in a list or a paragraph.
+  const lines = await questions
+    .locator("p.qa-entry-answer, .qa-entry-answer-list > li")
+    .evaluateAll((els) => els.flatMap((el) => el.textContent.split("\n")));
+  expect(lines.filter((line) => /^\s*[-–•*]\s/.test(line))).toEqual([]);
+});
+
 test("only Q&A entries are listed and searched", async ({ page }) => {
   const { questions, episodes } = await openCards(page);
   await expect(questions).not.toHaveCount(0);
