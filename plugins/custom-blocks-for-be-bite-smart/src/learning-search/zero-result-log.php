@@ -7,7 +7,7 @@
  * render_callback there) and different reasons to change (request
  * validation/abuse-hardening here vs card-rendering/caching there).
  *
- * This is the ONLY REST route in either plugin — custom/learning-search's
+ * This is the only REST route visitors use — custom/learning-search's
  * own search is otherwise entirely client-side (see view.js's header
  * comment), so this route exists purely to let the front end tell the
  * server "this search came up empty," nothing else.

@@ -51,3 +51,22 @@ test("the type filter never hides Q&A entries, which have no type", async ({ pag
   await expect(episodes).toHaveCount(0);
   await expect(questions).not.toHaveCount(0);
 });
+
+test("Q&A links to a section of a page point to a section that exists", async ({ page }) => {
+  const { questions } = await openCards(page);
+  const urls = await questions
+    .locator('.qa-entry-body a[href*="#"]')
+    .evaluateAll((els) => [...new Set(els.map((a) => a.pathname + a.hash))]);
+  test.skip(urls.length === 0, "no Q&A entry links to a section right now");
+
+  for (const url of urls) {
+    const [path, id] = url.split("#");
+    await gotoExpectOk(page, path);
+    await expect(page.locator(`[id="${decodeURIComponent(id)}"]`), url).not.toHaveCount(0);
+  }
+});
+
+test("the list of a page's sections is for logged-in editors only", async ({ request }) => {
+  const response = await request.get("/wp-json/bitesmart/v1/page-sections/1");
+  expect(response.status()).toBe(401);
+});

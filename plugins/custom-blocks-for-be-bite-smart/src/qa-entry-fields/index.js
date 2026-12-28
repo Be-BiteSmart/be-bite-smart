@@ -1,9 +1,10 @@
 import { registerBlockType } from "@wordpress/blocks";
-import { createElement as el, useEffect, useRef } from "@wordpress/element";
+import { createElement as el, useEffect, useRef, useState } from "@wordpress/element";
 import { useBlockProps } from "@wordpress/block-editor";
 import { useEntityProp } from "@wordpress/core-data";
 import { useSelect, useDispatch } from "@wordpress/data";
 import { decodeEntities } from "@wordpress/html-entities";
+import apiFetch from "@wordpress/api-fetch";
 import {
   TextControl,
   TextareaControl,
@@ -119,14 +120,97 @@ function ListRow({ name, onRemove, children }) {
   );
 }
 
+/** The sections of a page (page-sections.php). undefined while loading, null if they couldn't be loaded. */
+function usePageSections(pageId) {
+  const [loaded, setLoaded] = useState({});
+
+  useEffect(() => {
+    // Ignore a slow answer for a page the editor has already switched away from.
+    let current = true;
+    apiFetch({ path: `/bitesmart/v1/page-sections/${pageId}` })
+      .then((sections) => current && setLoaded({ pageId, sections }))
+      .catch((error) => {
+        // eslint-disable-next-line no-console
+        console.error("Could not load the page's sections", error);
+        if (current) setLoaded({ pageId, sections: null });
+      });
+    return () => {
+      current = false;
+    };
+  }, [pageId]);
+
+  return loaded.pageId === pageId ? loaded.sections : undefined;
+}
+
+function SectionPicker({ pageId, anchor, onChange }) {
+  const sections = usePageSections(pageId);
+  const label = __("Section (optional)", "custom-blocks");
+
+  // The list couldn't be loaded: let the editor type the ID instead of being stuck.
+  if (sections === null) {
+    return el(TextControl, {
+      label,
+      value: anchor,
+      onChange,
+      help: helpText(
+        __(
+          "The list of sections couldn’t be loaded, so type the section’s HTML anchor, or leave this blank for the top of the page.",
+          "custom-blocks",
+        ),
+      ),
+    });
+  }
+
+  const isListed = !anchor || (sections || []).some(({ id }) => id === anchor);
+  const options = [
+    { value: "", label: __("Top of page", "custom-blocks") },
+    // Keeps a saved section showing while the list loads, or if it's gone.
+    ...(isListed ? [] : [{ value: anchor, label: anchor }]),
+    ...(sections || []).map((section) => ({
+      value: section.id,
+      label: section.label ? `${section.label} (${section.id})` : section.id,
+    })),
+  ];
+
+  let help = __("Loading this page’s sections…", "custom-blocks");
+  if (sections) {
+    help = sections.length
+      ? __("Where on the page the link opens. Type to narrow the list.", "custom-blocks")
+      : __("This page has no sections to link to, so the link opens the top.", "custom-blocks");
+  }
+
+  return el(
+    "div",
+    {},
+    el(ComboboxControl, {
+      label,
+      value: anchor,
+      options,
+      allowReset: false, // "Top of page" does this
+      onChange: (value) => onChange(value || ""),
+      help: helpText(help),
+    }),
+    sections &&
+      !isListed &&
+      el(
+        Notice,
+        { status: "warning", isDismissible: false },
+        sprintf(
+          /* translators: %s: section ID */
+          __(
+            "“%s” isn’t in this page’s list of sections, so the link may just open the top of the page. Pick another section, or check it with “Test this link”.",
+            "custom-blocks",
+          ),
+          anchor,
+        ),
+      ),
+  );
+}
+
 function EducationalResourceRow({ index, row, pages, onChange, onRemove }) {
   const isUrl = row.type === "url";
   const page = isUrl ? null : pages.find(({ id }) => id === row.page_id);
-  // A wrong section ID gives no error, it just opens the top of the page, so
-  // editors need an easy way to try it.
-  const testUrl = isUrl
-    ? row.url
-    : page && page.link + (row.anchor ? `#${row.anchor.replace(/^.*#/, "").trim()}` : "");
+  const testUrl = isUrl ? row.url : page && page.link + (row.anchor ? `#${row.anchor}` : "");
 
   return el(
     ListRow,
@@ -158,20 +242,19 @@ function EducationalResourceRow({ index, row, pages, onChange, onRemove }) {
             value: option.id,
             label: `${option.name} (${pagePath(option)})`,
           })),
-          onChange: (value) => onChange({ page_id: value ? Number(value) : 0 }),
+          onChange: (value) => {
+            const pageId = value ? Number(value) : 0;
+            if (pageId !== row.page_id) {
+              onChange({ page_id: pageId, anchor: "" }); // the section belonged to the old page
+            }
+          },
         }),
     !isUrl &&
-      el(TextControl, {
-        label: __("Section ID (optional)", "custom-blocks"),
-        value: row.anchor || "",
+      !!row.page_id &&
+      el(SectionPicker, {
+        pageId: row.page_id,
+        anchor: row.anchor || "",
         onChange: (anchor) => onChange({ anchor }),
-        placeholder: "download-coloring-books",
-        help: helpText(
-          __(
-            "Opens the page at one section. Use the HTML anchor of a block on that page (block settings, Advanced), with matching capital letters.",
-            "custom-blocks",
-          ),
-        ),
       }),
     el(TextControl, {
       label: __("Link text", "custom-blocks"),

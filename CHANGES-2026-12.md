@@ -268,4 +268,29 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 
 **Existing test that fails locally because of content:** After a Bite has no entries left. The page stays published (Janet's decision).
 
+**Section dropdown (same day, Janet's idea):** after picking a page, editors choose the section from a list instead of typing its ID. New `src/qa-entry-fields/page-sections.php` provides the list to logged-in editors (`GET bitesmart/v1/page-sections/<page id>`).
+
+Decisions:
+- It reads the finished page, not the saved content, because blocks create some IDs themselves. `download-coloring-books` is one, so a simpler scan of the page's text would have missed the very link this was built for.
+- Nothing is stored or cached, so new, renamed and removed sections are always current. It takes about a second per page on the local site.
+- Rejected: keeping the typed box (wrong IDs give no error), and a hand-kept list of sections (it would go out of date).
+
+Edge cases considered:
+- **Saved section later removed or renamed:** it stays selected and a warning shows. The saved link is never changed without the editor.
+- **Page changed after picking a section:** the section resets to "Top of page", because it belonged to the old page.
+- **Switching pages quickly:** a slow answer for the previous page is ignored.
+- **List can't be loaded:** falls back to a box for typing the ID, so editors aren't stuck.
+- **Page with no sections:** says so, and links to the top.
+- **Same ID used twice on a page** (Legal, Partnerships): listed once, because browsers only jump to the first.
+- **Section with no heading** (the 68 sources on References): shows its ID, after the named ones.
+- **Wrapper around a list of cards:** not named after the first card inside it.
+- **Computer-generated IDs** (`ecd-77adf837`): listed last.
+- **Useless targets:** form fields, hints, hidden content and collapsed panels are left out.
+- **Capital letters and accents in IDs:** kept as they are, because IDs are case-sensitive.
+- **Draft pages:** their sections show only to people allowed to read that draft. Logged-out visitors get nothing.
+
+Not covered: IDs in the site header or footer, or added by JavaScript, aren't listed. A saved link to one shows the warning even if it works, which is why the warning says "may" and points to "Test this link".
+
+Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that exists, and the lookup must refuse logged-out visitors. The dropdown itself was checked by hand in a browser, because the automated tests don't log in.
+
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.

@@ -540,6 +540,9 @@ add_action( 'init', 'resource_fields_register_block' );
 // plugin's includes/qa-entry-cpt.php)
 // -----------------------------
 
+// Lists a page's sections for that form's Section dropdown.
+require_once __DIR__ . '/src/qa-entry-fields/page-sections.php';
+
 function qa_entry_fields_register_block() {
     register_block_type( __DIR__ . '/build/qa-entry-fields' );
 }
