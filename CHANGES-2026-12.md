@@ -293,4 +293,11 @@ Not covered: IDs in the site header or footer, or added by JavaScript, aren't li
 
 Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that exists, and the lookup must refuse logged-out visitors. The dropdown itself was checked by hand in a browser, because the automated tests don't log in.
 
+**Only Q&As in the search for now (same day, Janet's request):** the "Find Resources" search and the list below it also showed the two Paws to Prevent episodes, which looked like stray questions. Both now include only Q&A entries, on every Stage page and All Resources.
+- One list controls it: `BITESMART_STAGE_CARD_POST_TYPES` in `learning-search.php`. Add `episode` or `resource` there to bring them back.
+- Rejected: removing the episodes' Stages or deleting their code. This is temporary, and the constant undoes it in one line.
+- The Guide page's search and the episodes on the Kids page are unaffected.
+- `qa-entry.spec.js` has a new test for this. The type filter test no longer expects episodes in the list, because that behavior changed on purpose.
+- Fix before bringing episodes back: "Speaking Doggy Respect the Bubble" (2433) has the sleeping-dog episode's Q&A description.
+
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.

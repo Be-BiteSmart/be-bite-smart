@@ -3,7 +3,8 @@ import { gotoExpectOk } from "../helpers/page.js";
 
 /**
  * Q&A cards on the page that lists every stage. Episode cards share the same
- * markup, but only they have a "Watch" button (.qa-entry-guide-link).
+ * markup, but only they have a "Watch" button (.qa-entry-guide-link). They are
+ * left out of these lists for now (BITESMART_STAGE_CARD_POST_TYPES).
  */
 const ALL_RESOURCES_PATH = "/learning/stages/all-resources/";
 
@@ -31,10 +32,21 @@ test("Q&A links open in a new tab and say so", async ({ page }) => {
   }
 });
 
-test("the type filter never hides Q&A entries, which have no type", async ({ page }) => {
+test("only Q&A entries are listed and searched", async ({ page }) => {
   const { questions, episodes } = await openCards(page);
   await expect(questions).not.toHaveCount(0);
-  await expect(episodes).not.toHaveCount(0);
+  await expect(episodes).toHaveCount(0);
+
+  const types = await page
+    .locator(".learning-search-data")
+    .evaluateAll((els) => els.flatMap((el) => JSON.parse(el.textContent).map((card) => card.type)));
+  expect([...new Set(types)]).toEqual(["qa_entry"]);
+});
+
+test("the type filter never hides Q&A entries, which have no type", async ({ page }) => {
+  const { questions } = await openCards(page);
+  const before = await questions.count();
+  expect(before).toBeGreaterThan(0);
 
   // The filter only shows when a page has two or more types, so add its Video
   // checkbox here if the current content doesn't bring it up.
@@ -48,8 +60,8 @@ test("the type filter never hides Q&A entries, which have no type", async ({ pag
   // Clicks the label, because the checkbox itself is covered by it.
   await page.locator('label:has(.learning-search-type-checkbox[data-type="video"])').click();
 
-  await expect(episodes).toHaveCount(0);
-  await expect(questions).not.toHaveCount(0);
+  await expect(page.locator('.learning-search-type-checkbox[data-type="video"]')).not.toBeChecked();
+  await expect(questions).toHaveCount(before);
 });
 
 test("Q&A links to a section of a page point to a section that exists", async ({ page }) => {

@@ -303,9 +303,19 @@ function bitesmart_stage_cards_template_version() {
 }
 
 /**
+ * What the Stage and All Resources pages search and list. Only Q&A Entries for
+ * now (2026-12-28, per Janet). To bring back the others, add 'episode' and/or
+ * 'resource': everything they need is still in place. The Guide page isn't
+ * affected; it always lists guide chapters.
+ */
+const BITESMART_STAGE_CARD_POST_TYPES = array( 'qa_entry' );
+
+/**
  * Build (or fetch from cache) the full, ordered list of rendered cards for
- * one Stage, in the current request's language. Every Q&A Entry + Resource
- * + Episode published and tagged with $stage_slug, alphabetical by title.
+ * one Stage, in the current request's language. Every published post of the
+ * types in BITESMART_STAGE_CARD_POST_TYPES (above) tagged with $stage_slug,
+ * alphabetical by title. Notes below about Episode and Resource apply when
+ * they're included.
  * Book is deliberately EXCLUDED (removed 2026-08-28, Janet's call) — the
  * `book` CPT itself still exists (now organized on its own Books page via
  * custom/books-list, grouped by Audience — see [[be-bitesmart-book-cpt-status]]
@@ -426,7 +436,7 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
         // (removed 2026-09-04, same as the real-Stage branch below) — see
         // this function's own docblock.
         $query = new WP_Query( array(
-            'post_type'      => array( 'qa_entry', 'resource', 'episode' ),
+            'post_type'      => BITESMART_STAGE_CARD_POST_TYPES,
             'post_status'    => 'publish',
             'posts_per_page' => -1,
             'orderby'        => 'title',
@@ -435,7 +445,7 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
         ) );
     } else {
         $query = new WP_Query( array(
-            'post_type'      => array( 'qa_entry', 'resource', 'episode' ), // guide_chapter deliberately NOT included — removed 2026-09-04, see this function's own docblock.
+            'post_type'      => BITESMART_STAGE_CARD_POST_TYPES,
             'post_status'    => 'publish',
             'posts_per_page' => -1,
             'orderby'        => 'title',
