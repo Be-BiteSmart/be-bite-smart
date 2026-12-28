@@ -251,14 +251,15 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 - Preschool is preselected in the editor, not on save like Episode, because saving is blocked until a Stage is picked.
 - The Chapter Link was removed because no entry ever used it, and it would have been a second chapter dropdown.
 - Resource posts can't be picked as a destination, because there are none. The field's `type` leaves room to add them.
+- Page and chapter names in the dropdowns are decoded, so "News & Media" doesn't show as `News &amp; Media`.
 - The page and chapter dropdowns ask only for the fields they show. Loading every page's full content delayed the Preschool default by about 5 seconds.
 
 **Effect on pages:** "Filter by type" no longer shows on Preschool and All Resources, because Video is the only type left there. It comes back by itself if a second type is added.
 
 **Local database:** entry 2448 (coloring books) was rewritten in the new format through the editor. Previous version: `app/qa-entry-2448-backup-2026-12-28.json`. The other 61 entries had already been removed on purpose.
 
-**Toddler page removed:** Janet unpublished it, since only preschool is covered for now, so it's out of `QA_SEARCH_PAGES` in `tests/helpers/paths.js`. The Learning and Stages pages still link to it.
+**Toddler page removed:** Janet unpublished it, since only preschool is covered for now, so it's out of `QA_SEARCH_PAGES` in `tests/helpers/paths.js`. In the local database, its button was removed from the Learning and Stages pages, and the Toddler section on Stages is hidden the same way Pregnancy and Baby are, so it can be shown again later. Previous versions: `app/toddler-links-backup-2026-12-28.json`.
 
-**Existing test that fails locally because of content:** After a Bite has no entries left.
+**Existing test that fails locally because of content:** After a Bite has no entries left. The page stays published (Janet's decision).
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.

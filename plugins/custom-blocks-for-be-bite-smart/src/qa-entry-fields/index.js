@@ -3,6 +3,7 @@ import { createElement as el, useEffect, useRef } from "@wordpress/element";
 import { useBlockProps } from "@wordpress/block-editor";
 import { useEntityProp } from "@wordpress/core-data";
 import { useSelect, useDispatch } from "@wordpress/data";
+import { decodeEntities } from "@wordpress/html-entities";
 import {
   TextControl,
   TextareaControl,
@@ -36,7 +37,7 @@ const DEFAULT_STAGE_SLUG = "preschool";
 // show_ui/show_in_rest, so Gutenberg gives them a native sidebar panel
 // automatically (same as Episode's Stage panel).
 
-/** Every post of one type, for a dropdown. Title is the raw text, because the rendered one has HTML entities in it. */
+/** Every post of one type, for a dropdown. Titles are decoded, because WordPress stores "&" as "&amp;". */
 function usePosts(postType) {
   const posts = useSelect(
     (select) =>
@@ -54,7 +55,7 @@ function usePosts(postType) {
   return (posts || []).map((post) => ({
     ...post,
     name:
-      (post.title?.raw || __("(untitled)", "custom-blocks")) +
+      (decodeEntities(post.title?.raw) || __("(untitled)", "custom-blocks")) +
       (post.status !== "publish" ? ` (${post.status})` : ""),
   }));
 }
