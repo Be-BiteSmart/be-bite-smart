@@ -257,6 +257,8 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 
 **Local database:** entry 2448 (coloring books) was rewritten in the new format through the editor. Previous version: `app/qa-entry-2448-backup-2026-12-28.json`. The other 61 entries had already been removed on purpose.
 
-**Existing tests that fail locally because of content:** After a Bite has no entries left, and the Toddler page is now a draft.
+**Toddler page removed:** Janet unpublished it, since only preschool is covered for now, so it's out of `QA_SEARCH_PAGES` in `tests/helpers/paths.js`. The Learning and Stages pages still link to it.
+
+**Existing test that fails locally because of content:** After a Bite has no entries left.
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.
