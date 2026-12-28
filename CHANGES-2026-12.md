@@ -260,6 +260,12 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 
 **Toddler page removed:** Janet unpublished it, since only preschool is covered for now, so it's out of `QA_SEARCH_PAGES` in `tests/helpers/paths.js`. In the local database, its button was removed from the Learning and Stages pages, and the Toddler section on Stages is hidden the same way Pregnancy and Baby are, so it can be shown again later. Previous versions: `app/toddler-links-backup-2026-12-28.json`.
 
+**"More stages are coming" wording:** with only Preschool left on the pages, parents of younger children weren't told why or where to go. In the local database, Learning and Stages now say "We're starting with preschoolers (ages 3-5). More stages are coming later." Stages also has a "More Stages Are on the Way" section that points to the Parents' Guide. Previous versions: `app/stages-note-backup-2026-12-28.json`.
+
+- Rejected: a separate "Toddler (Coming Soon)" section, which gives space to something parents can't use and suggests it's close. No dates are given, for the same reason.
+- When a stage is ready: publish its page, show its hidden section on Stages, add its button back on both pages and the menu, add it to `QA_SEARCH_PAGES`, and update this wording in both places.
+- On deploy: translate the new text in TranslatePress.
+
 **Existing test that fails locally because of content:** After a Bite has no entries left. The page stays published (Janet's decision).
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.
