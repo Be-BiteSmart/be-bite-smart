@@ -1,0 +1,53 @@
+import { test, expect } from "@playwright/test";
+import { gotoExpectOk } from "../helpers/page.js";
+
+/**
+ * Q&A cards on the page that lists every stage. Episode cards share the same
+ * markup, but only they have a "Watch" button (.qa-entry-guide-link).
+ */
+const ALL_RESOURCES_PATH = "/learning/stages/all-resources/";
+
+async function openCards(page) {
+  // Skips the page cache, which can hold HTML from before a deploy.
+  await gotoExpectOk(page, `${ALL_RESOURCES_PATH}?bscachebust=${Date.now()}`);
+  const cards = page.locator(".learning-search-browse-list article.wp-block-custom-qa-entry");
+  const button = page.locator(".qa-entry-guide-link");
+  return { questions: cards.filter({ hasNot: button }), episodes: cards.filter({ has: button }) };
+}
+
+test("Q&A links open in a new tab and say so", async ({ page }) => {
+  const { questions } = await openCards(page);
+  await expect(questions).not.toHaveCount(0);
+
+  const links = await questions.locator(".qa-entry-body a").evaluateAll((els) =>
+    els.map((a) => ({ target: a.target, rel: a.rel, text: a.textContent })),
+  );
+
+  expect(links.length).toBeGreaterThan(0);
+  for (const link of links) {
+    expect(link.target).toBe("_blank");
+    expect(link.rel).toContain("noopener");
+    expect(link.text).toContain("(opens in new tab)");
+  }
+});
+
+test("the type filter never hides Q&A entries, which have no type", async ({ page }) => {
+  const { questions, episodes } = await openCards(page);
+  await expect(questions).not.toHaveCount(0);
+  await expect(episodes).not.toHaveCount(0);
+
+  // The filter only shows when a page has two or more types, so add its Video
+  // checkbox here if the current content doesn't bring it up.
+  await page.evaluate(() => {
+    if (document.querySelector('.learning-search-type-checkbox[data-type="video"]')) return;
+    document.querySelector(".learning-search-box").insertAdjacentHTML(
+      "beforebegin",
+      '<label><input type="checkbox" class="learning-search-type-checkbox" data-type="video" checked> Video</label>',
+    );
+  });
+  // Clicks the label, because the checkbox itself is covered by it.
+  await page.locator('label:has(.learning-search-type-checkbox[data-type="video"])').click();
+
+  await expect(episodes).toHaveCount(0);
+  await expect(questions).not.toHaveCount(0);
+});

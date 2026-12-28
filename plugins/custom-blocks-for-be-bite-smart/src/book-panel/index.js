@@ -167,7 +167,7 @@ function BookPanel() {
     // some are written for an adult reader — Stage alone doesn't capture
     // that (a book can suit every Stage the way general dog-body-language
     // knowledge is useful at any age). Same RadioControl toggle pattern as
-    // Q&A Entry's own Answer Type field (see qa-entry-fields/index.js).
+    // the one Q&A Entry's Answer Type field had (removed 2026-12-28).
     // Controls which group of the Books List page a book appears under
     // (books-list.php) — as of 2026-08-31, no longer rendered as a card
     // badge itself (see Target Audience below, which replaced it there).

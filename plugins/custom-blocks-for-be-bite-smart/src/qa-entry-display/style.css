@@ -67,11 +67,16 @@ body:not(.block-editor-page)
   margin-top: 12px;
 }
 
-.wp-block-custom-qa-entry .qa-entry-answer {
+/* The "body" prefix is needed to beat .custom-block-accent-text's margin: 0
+   (see the note on .qa-entry-card-container above). */
+body:not(.block-editor-page) .wp-block-custom-qa-entry .qa-entry-answer,
+body:not(.block-editor-page) .wp-block-custom-qa-entry .qa-entry-resource {
   margin: 0 0 16px;
 }
 
-/* Block + fit-content + auto margins centers just the button itself,
+/* Used by Episode's search card (render_episode_search_card()), which shares
+   this card's markup, not by Q&A Entries themselves.
+   Block + fit-content + auto margins centers just the button itself,
    without affecting the answer paragraph's own (left-aligned) text.
    Needs both the "body:not(.block-editor-page)" prefix AND
    ".block-toggle-btn" chained directly onto the selector (not just an
@@ -90,26 +95,24 @@ body:not(.block-editor-page)
   margin-right: auto;
 }
 
-/* Related Links (added 2026-09-11) — a "Recommended Reading" heading +
-   Primary buttons, then an optional "Also Helpful" heading + its own
-   Supporting button row. Wraps to multiple lines rather than overflowing
-   when several buttons don't fit one row (e.g. a question with two Primary
-   destinations, or several Supporting chapters). Each group's own top
-   spacing comes from its heading's margin (below) — both groups always
-   render heading-then-buttons, so the button row itself needs no extra
-   top margin of its own. */
-.wp-block-custom-qa-entry .qa-entry-related-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 8px;
+/* Same size as the answer: this is what the site sets on paragraphs. */
+.wp-block-custom-qa-entry .qa-entry-links-heading,
+.wp-block-custom-qa-entry .qa-entry-links {
+  font-size: var(--wp--preset--font-size--medium);
+  line-height: 1.7;
 }
 
-.wp-block-custom-qa-entry .qa-entry-related-links-heading {
-  margin: 16px 0 4px;
-  text-align: center;
-  font-size: 0.9em;
-  font-weight: 600;
-  color: #154862; /* matches .custom-block-accent-heading's text color */
+.wp-block-custom-qa-entry .qa-entry-links-heading {
+  margin: 0;
+  font-weight: 700;
+  color: #06161e; /* matches .custom-block-accent-text */
+}
+
+.wp-block-custom-qa-entry .qa-entry-links {
+  margin: 0 0 16px;
+  padding-left: 1.25em;
+}
+
+.wp-block-custom-qa-entry .qa-entry-body > :last-child {
+  margin-bottom: 0;
 }

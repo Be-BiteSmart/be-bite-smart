@@ -12,37 +12,17 @@
  * "Requires Plugins" header), so WordPress won't let it activate without
  * this plugin also active.
  *
- * Field spec is the original one from [[be-bitesmart-qa-resource-data-model]]
- * in memory: a question, a Short/Long Answer toggle, answer text (complete
- * for Short, a teaser for Long), a Link Destination that resolves to either
- * a real Resource post (see resource-cpt.php) or a plain URL, Stage/Topic
- * tags, and per-language search synonyms. "Headless" CPT for the same
- * reason as Episode and Resource: no theme in this install to render a
- * standalone permalink page, so it's only ever displayed embedded via
- * custom/qa-entry.
+ * Format (simplified 2026-12-28, per Janet): the question (native Title), one
+ * complete answer shown after the name of whoever answered it, then optional
+ * Educational Resources (links to a page section or another website) and
+ * optional Recommended Reading/Watching (links to Guide Chapters), plus
+ * Stage/Topic tags and per-language search synonyms. Entries saved before
+ * that date may still hold meta for the removed fields (answer type, link
+ * destination, chapter link, related links); nothing reads it any more.
  *
- * Added since that original spec, per [[be-bitesmart-qa-chapter-link-plan]]
- * in memory: an optional link to a Guide Chapter this entry covers one
- * aspect of (_bitesmart_qa_link_chapter_id, entirely separate from Link
- * Destination above), plus which of that chapter's Synonyms this entry
- * opts out of inheriting (_bitesmart_qa_chapter_synonym_excludes_by_lang).
- *
- * Added 2026-09-11, per Janet: Related Links (_bitesmart_qa_related_links) —
- * a repeatable list of source buttons shown on the front end, each pointing
- * to a Guide Chapter, a Resource post, or a plain URL, and each marked
- * Primary or Supporting (primary buttons render first, supporting ones under
- * a "Supporting links" heading — see render_qa_entry_block() in
- * qa-entry-display.php, Custom Blocks plugin). Entirely separate from BOTH
- * fields above: Link Destination is the single "Read the full guide" link
- * for a Long Answer's teaser; the Chapter Link above only feeds search-
- * synonym inheritance and has never rendered anything visible. Related
- * Links is the first field on this CPT that's a genuine multi-value
- * repeater — same hand-rolled array-meta pattern as Book's Buy Links (see
- * book-cpt.php's _bitesmart_book_buy_links), since there's no repeater
- * field type here (no ACF/Meta Box — see [[be-bitesmart-plugin-architecture]]).
- * Deliberately shown regardless of Answer Type/whether the full answer text
- * is written yet — Janet's own framing was "we haven't written the full
- * answer yet" but still wants the source buttons visible now.
+ * "Headless" CPT for the same reason as Episode and Resource: no theme in this
+ * install to render a standalone permalink page, so it's only ever displayed
+ * embedded via custom/qa-entry.
  */
 
 function bitesmart_register_qa_entry_post_type() {
@@ -65,9 +45,8 @@ function bitesmart_register_qa_entry_post_type() {
         // gotchas apply here verbatim.
         //
         // The Question itself is the native Title field (same idea as
-        // Episode's title = episode title) — everything else (answer,
-        // link destination, synonyms) is custom meta in the locked
-        // custom/qa-entry-fields block below.
+        // Episode's title = episode title) — everything else is custom meta
+        // in the locked custom/qa-entry-fields block below.
         'supports'            => array( 'title', 'editor', 'custom-fields' ),
         'template'            => array(
             array( 'custom/qa-entry-fields' ),
@@ -96,37 +75,9 @@ function bitesmart_register_qa_entry_post_type() {
     register_taxonomy_for_object_type( 'stage', 'qa_entry' );
     register_taxonomy_for_object_type( 'topic', 'qa_entry' );
 
-    // Attaches Q&A Entry to the shared Media Type taxonomy
-    // (includes/media-type-taxonomy.php) — drives the Learning Hub's
-    // "Filter by type" checkboxes (see bitesmart_default_qa_entry_media_type_term()
-    // below for the default this CPT applies).
-    register_taxonomy_for_object_type( 'media_type', 'qa_entry' );
-
     bitesmart_register_qa_entry_meta();
 }
 add_action( 'init', 'bitesmart_register_qa_entry_post_type' );
-
-/**
- * A Q&A Entry defaults to a short inline answer (_bitesmart_qa_answer_type
- * itself defaults to 'short' — see bitesmart_register_qa_entry_meta() below),
- * so new Q&A Entry posts default to the "Short Answer" Media Type term too —
- * same reasoning and same known WP core autosave edge case as
- * bitesmart_default_episode_stage_term() in episode-cpt.php (see its comment
- * for why this is a save_post hook rather than the 'default_term' taxonomy
- * arg). Only fires when the post genuinely has zero Media Type terms at save
- * time, so it never overrides an editor's real choice — e.g. an entry with a
- * Long Answer that links out to an Article, or one that embeds a video.
- */
-function bitesmart_default_qa_entry_media_type_term( $post_id, $post, $update ) {
-    if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) ) {
-        return;
-    }
-
-    if ( ! has_term( '', 'media_type', $post_id ) ) {
-        wp_set_object_terms( $post_id, 'short-answer', 'media_type' );
-    }
-}
-add_action( 'save_post_qa_entry', 'bitesmart_default_qa_entry_media_type_term', 10, 3 );
 
 /**
  * The native Title field sits above the locked custom/qa-entry-fields block
@@ -179,128 +130,84 @@ function bitesmart_sanitize_qa_entry_synonyms_by_lang( $value ) {
 }
 
 /**
- * Sanitize the per-language chapter-synonym excludes map — the tokens a Q&A
- * Entry has opted OUT of inheriting from its linked Guide Chapter's Synonyms
- * (_bitesmart_qa_link_chapter_id / _bitesmart_chapter_keywords_by_lang, see
- * guide-chapter-cpt.php). See [[be-bitesmart-qa-chapter-link-plan]] in
- * memory for the full design: this entry never stores a copy of the
- * chapter's synonym list, only which of the chapter's current tokens it's
- * turned off — everything else in the chapter's list still applies
- * automatically, by default. Matching against the chapter's list happens by
- * trimmed, case-insensitive text (bitesmart_qa_entry_chapter_keywords() in
- * learning-search.php, custom-blocks plugin) rather than a stable id,
- * deliberately — see that function's own comment for why a text-based match
- * is safe here (the chapter's own Synonyms field became add/remove-only,
- * not rename-in-place, specifically so this couldn't drift).
+ * Sanitize an HTML anchor id typed by an editor. Accepts "#my-section" or a
+ * whole pasted address and keeps only what follows the "#". Capitalization is
+ * kept (no sanitize_title()/sanitize_key()), because ids are case-sensitive.
  *
  * @param mixed $value Raw value.
- * @return array<string, array<int, string>>
+ * @return string
  */
-function bitesmart_sanitize_qa_chapter_synonym_excludes_by_lang( $value ) {
-    $clean = array();
-
-    if ( is_array( $value ) ) {
-        foreach ( $value as $code => $tokens ) {
-            $code = sanitize_key( $code );
-            if ( ! $code || ! is_array( $tokens ) ) {
-                continue;
-            }
-
-            $tokens = array_map(
-                function ( $token ) {
-                    return sanitize_text_field( trim( (string) $token ) );
-                },
-                $tokens
-            );
-            $tokens = array_values( array_unique( array_filter( $tokens ) ) );
-
-            if ( $tokens ) {
-                $clean[ $code ] = $tokens;
-            }
-        }
-    }
-
-    return $clean;
+function bitesmart_sanitize_qa_anchor( $value ) {
+    $value = sanitize_text_field( (string) $value );
+    $value = preg_replace( '/^.*#/', '', $value );
+    return preg_replace( '/\s+/', '', $value );
 }
 
 /**
- * Sanitize the Related Links repeater (_bitesmart_qa_related_links, added
- * 2026-09-11 — see the file-level comment above). Each entry is
- * {role, type, chapter_id, resource_id, url, label}; role and type are
- * fixed enums (unrecognized values fall back to 'supporting'/'chapter'
- * rather than being stored as-is, same posture as
- * bitesmart_sanitize_qa_entry_link_type() below); an entry is dropped
- * entirely if it has no actual destination for its own type (no chapter_id
- * for 'chapter', no resource_id for 'resource', no url for 'url') — same
- * "drop incomplete rows" posture as bitesmart_sanitize_book_buy_links()
- * (book-cpt.php). Which destination fields exist on a stored entry beyond
- * its own type is undefined and unused — render_qa_entry_block()
- * (qa-entry-display.php) only ever reads the one matching its `type`. Order
- * is preserved (the order entered in the editor).
+ * Sanitize the Educational Resources list. A row with nothing to link to is
+ * dropped, same as bitesmart_sanitize_book_buy_links() (book-cpt.php). Whether
+ * the page is still published is checked when the entry is displayed, not here.
  *
  * @param mixed $value Raw value.
- * @return array<int, array{role: string, type: string, chapter_id: int, resource_id: int, url: string, label: string}>
+ * @return array<int, array{type: string, page_id: int, anchor: string, url: string, label: string}>
  */
-function bitesmart_sanitize_qa_related_links( $value ) {
+function bitesmart_sanitize_qa_educational_resources( $value ) {
     if ( ! is_array( $value ) ) {
         return array();
     }
 
-    $links = array();
-    foreach ( $value as $entry ) {
-        if ( ! is_array( $entry ) ) {
+    $resources = array();
+    foreach ( $value as $row ) {
+        if ( ! is_array( $row ) ) {
             continue;
         }
 
-        $role       = 'primary' === ( $entry['role'] ?? '' ) ? 'primary' : 'supporting';
-        $type       = in_array( $entry['type'] ?? '', array( 'chapter', 'resource', 'url' ), true ) ? $entry['type'] : 'chapter';
-        $chapter_id = isset( $entry['chapter_id'] ) ? absint( $entry['chapter_id'] ) : 0;
-        $resource_id = isset( $entry['resource_id'] ) ? absint( $entry['resource_id'] ) : 0;
-        $url        = isset( $entry['url'] ) ? esc_url_raw( $entry['url'] ) : '';
+        $type    = 'url' === ( $row['type'] ?? '' ) ? 'url' : 'page';
+        $page_id = absint( $row['page_id'] ?? 0 );
+        $url     = esc_url_raw( $row['url'] ?? '' );
 
-        $has_destination =
-            ( 'chapter' === $type && $chapter_id ) ||
-            ( 'resource' === $type && $resource_id ) ||
-            ( 'url' === $type && '' !== $url );
-        if ( ! $has_destination ) {
-            continue; // nothing to link to — drop the row.
+        if ( 'url' === $type ? '' === $url : ! $page_id ) {
+            continue;
         }
 
-        $links[] = array(
-            'role'        => $role,
-            'type'        => $type,
-            'chapter_id'  => $chapter_id,
-            'resource_id' => $resource_id,
-            'url'         => $url,
-            'label'       => isset( $entry['label'] ) ? sanitize_text_field( $entry['label'] ) : '',
+        $resources[] = array(
+            'type'    => $type,
+            'page_id' => $page_id,
+            'anchor'  => bitesmart_sanitize_qa_anchor( $row['anchor'] ?? '' ),
+            'url'     => $url,
+            'label'   => sanitize_text_field( $row['label'] ?? '' ),
         );
     }
 
-    return array_values( $links );
+    return $resources;
 }
 
 /**
- * Answer Type is a fixed two-value toggle (Short Answer / Long Answer) —
- * anything else input falls back to 'short' rather than being stored as-is.
+ * Sanitize the Recommended Reading/Watching list. A row with no chapter picked
+ * is dropped.
  *
  * @param mixed $value Raw value.
- * @return string 'short' or 'long'.
+ * @return array<int, array{chapter_id: int, label: string}>
  */
-function bitesmart_sanitize_qa_entry_answer_type( $value ) {
-    return 'long' === $value ? 'long' : 'short';
-}
+function bitesmart_sanitize_qa_recommended_chapters( $value ) {
+    if ( ! is_array( $value ) ) {
+        return array();
+    }
 
-/**
- * Link Destination's type flag — either a real Resource post
- * (_bitesmart_qa_link_resource_id) or a plain URL
- * (_bitesmart_qa_link_url), never both meaningfully at once. Anything else
- * input falls back to 'url'.
- *
- * @param mixed $value Raw value.
- * @return string 'resource' or 'url'.
- */
-function bitesmart_sanitize_qa_entry_link_type( $value ) {
-    return 'resource' === $value ? 'resource' : 'url';
+    $chapters = array();
+    foreach ( $value as $row ) {
+        $chapter_id = is_array( $row ) ? absint( $row['chapter_id'] ?? 0 ) : 0;
+        if ( ! $chapter_id ) {
+            continue;
+        }
+
+        $chapters[] = array(
+            'chapter_id' => $chapter_id,
+            'label'      => sanitize_text_field( $row['label'] ?? '' ),
+        );
+    }
+
+    return $chapters;
 }
 
 /**
@@ -309,24 +216,18 @@ function bitesmart_sanitize_qa_entry_link_type( $value ) {
  * lives in post meta.
  */
 function bitesmart_register_qa_entry_meta() {
-    register_post_meta( 'qa_entry', '_bitesmart_qa_answer_type', array(
+    // Shown in bold before the answer ("Dr. Dodman: Yes..."). Free text, so
+    // other contributors can be credited. Saved blank means no name is shown.
+    register_post_meta( 'qa_entry', '_bitesmart_qa_answered_by', array(
         'type'              => 'string',
         'single'            => true,
-        'default'           => 'short',
-        'sanitize_callback' => 'bitesmart_sanitize_qa_entry_answer_type',
-        'show_in_rest'      => array(
-            'schema' => array(
-                'type' => 'string',
-                'enum' => array( 'short', 'long' ),
-            ),
-        ),
+        'default'           => 'Dr. Dodman',
+        'sanitize_callback' => 'sanitize_text_field',
+        'show_in_rest'      => true,
         'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
     ) );
 
-    // For Short Answer, this is the complete inline answer. For Long
-    // Answer, it's a teaser shown alongside the Link Destination's
-    // "Read the full guide" link — same field, meaning depends on
-    // _bitesmart_qa_answer_type (enforced in the editing UI, not here).
+    // The complete answer. Plain text; a blank line starts a new paragraph.
     register_post_meta( 'qa_entry', '_bitesmart_qa_answer_text', array(
         'type'              => 'string',
         'single'            => true,
@@ -336,115 +237,27 @@ function bitesmart_register_qa_entry_meta() {
         'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
     ) );
 
-    register_post_meta( 'qa_entry', '_bitesmart_qa_link_type', array(
-        'type'              => 'string',
-        'single'            => true,
-        'default'           => 'url',
-        'sanitize_callback' => 'bitesmart_sanitize_qa_entry_link_type',
-        'show_in_rest'      => array(
-            'schema' => array(
-                'type' => 'string',
-                'enum' => array( 'resource', 'url' ),
-            ),
-        ),
-        'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
-    ) );
-
-    // Used when _bitesmart_qa_link_type is 'resource' — a real Resource
-    // post ID (see resource-cpt.php). At search-index-build time (a later,
-    // not-yet-built step per the original spec), that Resource's Keywords
-    // get merged into this entry's search-matching data.
-    register_post_meta( 'qa_entry', '_bitesmart_qa_link_resource_id', array(
-        'type'          => 'integer',
-        'single'        => true,
-        'default'       => 0,
-        'show_in_rest'  => true,
-        'auth_callback' => 'bitesmart_qa_entry_meta_auth_callback',
-    ) );
-
-    // Used when _bitesmart_qa_link_type is 'url' — a plain stage-page
-    // anchor URL (or any other destination not backed by a Resource post).
-    register_post_meta( 'qa_entry', '_bitesmart_qa_link_url', array(
-        'type'              => 'string',
-        'single'            => true,
-        'default'           => '',
-        'sanitize_callback' => 'esc_url_raw',
-        'show_in_rest'      => true,
-        'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
-    ) );
-
-    // Optional link to a Guide Chapter this entry covers one aspect of (see
-    // guide-chapter-cpt.php) — same relationship-via-meta pattern as
-    // _bitesmart_qa_link_resource_id above, entirely independent of Link
-    // Destination/_bitesmart_qa_link_type (a Q&A Entry can be linked to a
-    // chapter AND separately link out to a Resource or URL). When set, this
-    // entry inherits the chapter's Synonyms for search matching instead of
-    // its own _bitesmart_qa_synonyms_by_lang — see
-    // bitesmart_qa_entry_chapter_keywords() in learning-search.php
-    // (custom-blocks plugin) and [[be-bitesmart-qa-chapter-link-plan]] in
-    // memory for the full design.
-    register_post_meta( 'qa_entry', '_bitesmart_qa_link_chapter_id', array(
-        'type'          => 'integer',
-        'single'        => true,
-        'default'       => 0,
-        'show_in_rest'  => true,
-        'auth_callback' => 'bitesmart_qa_entry_meta_auth_callback',
-    ) );
-
-    // Which of the linked chapter's current Synonyms (see
-    // _bitesmart_qa_link_chapter_id above) this entry has opted OUT of —
-    // everything else in the chapter's list still applies by default.
-    // Meaningless when _bitesmart_qa_link_chapter_id is 0; the editing UI
-    // (qa-entry-fields/index.js) resets this to {} whenever the chapter link
-    // changes or is cleared, since an exclude list only makes sense relative
-    // to the specific chapter it was recorded against.
-    register_post_meta( 'qa_entry', '_bitesmart_qa_chapter_synonym_excludes_by_lang', array(
-        'type'              => 'object',
-        'single'            => true,
-        'default'           => array(),
-        'sanitize_callback' => 'bitesmart_sanitize_qa_chapter_synonym_excludes_by_lang',
-        'show_in_rest'      => array(
-            'schema' => array(
-                'type'                 => 'object',
-                'additionalProperties' => array(
-                    'type'  => 'array',
-                    'items' => array( 'type' => 'string' ),
-                ),
-            ),
-        ),
-        'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
-    ) );
-
-    // Related Links (see the file-level comment above for the full design):
-    // a repeatable list of source buttons, each Primary or Supporting, each
-    // pointing to a Guide Chapter, a Resource post, or a plain URL. Entirely
-    // separate from _bitesmart_qa_link_chapter_id above (that one only
-    // drives search-synonym inheritance) and from Link Destination
-    // (_bitesmart_qa_link_type et al. — that one is the single "Read the
-    // full guide" link for a Long Answer's teaser).
-    register_post_meta( 'qa_entry', '_bitesmart_qa_related_links', array(
+    // Links to a page on this site (optionally one section of it) or to
+    // another website.
+    register_post_meta( 'qa_entry', '_bitesmart_qa_educational_resources', array(
         'type'              => 'array',
         'single'            => true,
         'default'           => array(),
-        'sanitize_callback' => 'bitesmart_sanitize_qa_related_links',
+        'sanitize_callback' => 'bitesmart_sanitize_qa_educational_resources',
         'show_in_rest'      => array(
             'schema' => array(
                 'type'  => 'array',
                 'items' => array(
                     'type'       => 'object',
                     'properties' => array(
-                        'role'        => array(
+                        'type'    => array(
                             'type' => 'string',
-                            'enum' => array( 'primary', 'supporting' ),
+                            'enum' => array( 'page', 'url' ),
                         ),
-                        'type'        => array(
-                            'type' => 'string',
-                            'enum' => array( 'chapter', 'resource', 'url' ),
-                        ),
-                        'chapter_id'  => array( 'type' => 'integer' ),
-                        'resource_id' => array( 'type' => 'integer' ),
-                        'url'         => array( 'type' => 'string' ),
-                        'label'       => array( 'type' => 'string' ),
+                        'page_id' => array( 'type' => 'integer' ),
+                        'anchor'  => array( 'type' => 'string' ),
+                        'url'     => array( 'type' => 'string' ),
+                        'label'   => array( 'type' => 'string' ),
                     ),
                 ),
             ),
@@ -452,14 +265,24 @@ function bitesmart_register_qa_entry_meta() {
         'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
     ) );
 
-    // Whether Primary Related Links show the "Recommended Reading" heading.
-    // Defaults to true so existing entries keep their current display.
-    register_post_meta( 'qa_entry', '_bitesmart_qa_show_recommended_reading_heading', array(
-        'type'              => 'boolean',
+    // Guide Chapters shown under "Recommended Reading/Watching".
+    register_post_meta( 'qa_entry', '_bitesmart_qa_recommended_chapters', array(
+        'type'              => 'array',
         'single'            => true,
-        'default'           => true,
-        'sanitize_callback' => 'rest_sanitize_boolean',
-        'show_in_rest'      => true,
+        'default'           => array(),
+        'sanitize_callback' => 'bitesmart_sanitize_qa_recommended_chapters',
+        'show_in_rest'      => array(
+            'schema' => array(
+                'type'  => 'array',
+                'items' => array(
+                    'type'       => 'object',
+                    'properties' => array(
+                        'chapter_id' => array( 'type' => 'integer' ),
+                        'label'      => array( 'type' => 'string' ),
+                    ),
+                ),
+            ),
+        ),
         'auth_callback'     => 'bitesmart_qa_entry_meta_auth_callback',
     ) );
 

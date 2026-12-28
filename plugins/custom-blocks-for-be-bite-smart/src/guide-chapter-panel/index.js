@@ -28,16 +28,9 @@ import { getSiteLanguages } from "../shared/languages";
 //
 // Search Synonyms is a FormTokenField (add/remove chips) as of 2026-09-04,
 // NOT a plain text field like every other *-fields block's Synonyms/Keywords
-// section — this chapter's Synonyms can now be inherited by a linked Q&A
-// Entry (_bitesmart_qa_link_chapter_id, qa-entry-cpt.php), which stores
-// which tokens it's opted OUT of by their TEXT, not a stable id (see
-// bitesmart_qa_entry_chapter_keywords() in learning-search.php, custom-blocks
-// plugin, and [[be-bitesmart-qa-chapter-link-plan]] in memory for the full
-// reasoning). A plain text field lets an editor rename a token in place
-// (e.g. fixing a typo) without changing what LOOKS like the same entry,
-// which would silently break any linked Q&A's exclude for that text. Chips
-// make "rename" impossible — only remove-and-add, which correctly reads as
-// a different token to any linked entry. Storage is untouched either way:
+// section. It was changed so that Q&A Entries could inherit these terms; that
+// link was removed 2026-12-28 (no entry used it), and the chips stayed.
+// Storage is the same either way:
 // value/onChange here just split/join the same comma-separated string
 // _bitesmart_chapter_keywords_by_lang has always stored (see
 // keywordTokens()/setKeywordTokens() below) — no meta shape, sanitize
@@ -206,7 +199,7 @@ function GuideChapterPanel() {
       "p",
       { className: "components-base-control__help", style: { marginTop: 0 } },
       __(
-        "Internal search-matching phrases, not shown to visitors — not automatically translated, so fill in each language directly. A Q&A Entry can link to this chapter and inherit these terms (see [[be-bitesmart-qa-chapter-link-plan]] in memory) — to fix a typo, remove the old token and add the corrected one, rather than editing it in place, so any Q&A Entry that had it toggled off doesn't silently get it back under new text.",
+        "Internal search-matching phrases, not shown to visitors — not automatically translated, so fill in each language directly.",
         "custom-blocks",
       ),
     ),

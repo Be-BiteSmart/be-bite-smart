@@ -170,8 +170,7 @@ function bitesmart_book_meta_auth_callback( $allowed, $meta_key, $post_id ) {
 /**
  * Audience was originally a fixed two-value toggle (For Readers of Any Age /
  * For Adult Readers) — anything else input falls back to 'all_ages' rather
- * than being stored as-is. Same shape/reasoning as
- * bitesmart_sanitize_qa_entry_answer_type() in qa-entry-cpt.php.
+ * than being stored as-is.
  *
  * Expanded 2026-08-29, per Janet, to four values — her Books page groups
  * recommendations into more buckets than a binary toggle could express:

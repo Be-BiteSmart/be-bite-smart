@@ -8,8 +8,8 @@
  * learning-search.php) as of 2026-08-28, replacing the OLD filter that
  * checked a card's post type (Q&A/Resource/Episode/etc.) directly. A post's
  * Media Type is independent of its post type and not 1:1 with it — a single
- * post can carry more than one term (e.g. a Q&A Entry that embeds a video AND
- * has a text answer), which is exactly why this is a real taxonomy rather
+ * post can carry more than one term (e.g. a Guide Chapter with both a video
+ * and text), which is exactly why this is a real taxonomy rather
  * than reusing post_type as the filter key.
  *
  * Same "one place the term list is defined" pattern as
@@ -125,11 +125,11 @@ function bitesmart_backfill_media_type_terms() {
     // detached from that CPT entirely (its only purpose there was driving
     // the Learning Hub's "Filter by type" checkboxes, and Coloring Book was
     // removed from that listing the same day — see
-    // [[be-bitesmart-coloring-book-status]] in memory).
+    // [[be-bitesmart-coloring-book-status]] in memory). 'qa_entry' was
+    // detached and removed 2026-12-28.
     $defaulters = array(
         'episode'       => 'bitesmart_default_episode_media_type_term',
         'resource'      => 'bitesmart_default_resource_media_type_term',
-        'qa_entry'      => 'bitesmart_default_qa_entry_media_type_term',
         'guide_chapter' => 'bitesmart_default_guide_chapter_media_type_term',
     );
 

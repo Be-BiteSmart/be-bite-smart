@@ -16,9 +16,8 @@
  * [[be-bitesmart-qa-resource-data-model]] in memory), it's a title/excerpt/
  * URL card: a curated pointer to somewhere else (an external page, or a
  * stage-page anchor), meant to be embedded as a link-out card via
- * custom/resource, and/or referenced from a Q&A Entry's Link Destination
- * (see qa-entry-cpt.php) so that entry's "Read the full guide" link can
- * point at a real Resource post instead of a hand-typed URL. Same
+ * custom/resource. Q&A Entries could link to one until 2026-12-28; their
+ * Educational Resources now point to pages or URLs instead. Same
  * "headless" reasoning as Episode: no theme in this install to render a
  * standalone permalink page, so public/publicly_queryable are false and
  * it's only ever displayed embedded.

@@ -234,31 +234,12 @@ add_action( 'set_object_terms', 'bitesmart_stage_cards_maybe_bump_terms', 10, 4 
  * render_coloring_book_search_card()) — see [[be-bitesmart-coloring-book-status]]
  * in memory.
  *
- * As of 2026-09-04, a Q&A Entry linked to a Guide Chapter
- * (_bitesmart_qa_link_chapter_id) no longer reads its own
- * _bitesmart_qa_synonyms_by_lang here at all — see
- * bitesmart_qa_entry_chapter_keywords() below, called first for every
- * 'qa_entry', which inherits the linked chapter's Synonyms instead (minus
- * whatever this entry has excluded). This function only reaches the
- * qa_entry branch below when that returns null (never linked, or the link
- * is dangling).
- *
  * @param int    $post_id Post ID.
  * @param string $type    'qa_entry', 'resource', 'episode', or 'guide_chapter'.
  * @param string $lang    Short language code.
  * @return string
  */
 function bitesmart_stage_card_keywords( $post_id, $type, $lang ) {
-    if ( 'qa_entry' === $type ) {
-        $inherited = bitesmart_qa_entry_chapter_keywords( $post_id, $lang );
-        if ( null !== $inherited ) {
-            return $inherited;
-        }
-        // No live chapter link (never linked, or the link is dangling — see
-        // that function's own comment) — fall through to this entry's own
-        // Synonyms field below, exactly as before this feature existed.
-    }
-
     $meta_keys = array(
         'qa_entry'      => '_bitesmart_qa_synonyms_by_lang',
         'resource'      => '_bitesmart_resource_keywords_by_lang',
@@ -276,76 +257,6 @@ function bitesmart_stage_card_keywords( $post_id, $type, $lang ) {
     }
 
     return isset( $by_lang[ $lang ] ) ? (string) $by_lang[ $lang ] : '';
-}
-
-/**
- * A Q&A Entry linked to a Guide Chapter (_bitesmart_qa_link_chapter_id, see
- * qa-entry-cpt.php) inherits that chapter's Synonyms instead of keeping its
- * own — the chapter is a synonym SUPERSET of any of its Q&A aspects, so a
- * linked entry's own _bitesmart_qa_synonyms_by_lang goes dormant rather than
- * duplicating text that belongs on the chapter (see
- * [[be-bitesmart-qa-chapter-link-plan]] in memory for the full "why", worked
- * out with Janet). Inheritance is default-ON, opt-OUT per synonym: this
- * function returns the chapter's comma-separated Synonyms string for $lang
- * with any tokens in the entry's own
- * _bitesmart_qa_chapter_synonym_excludes_by_lang removed.
- *
- * Matches excludes against the chapter's tokens by trimmed, case-insensitive
- * TEXT, not a stable id — safe only because the chapter's own Synonyms field
- * (guide-chapter-panel/index.js) is add/remove-only (a FormTokenField, no
- * in-place rename): a token's text can only change by being removed and a
- * different one added, which correctly drops any exclude recorded against
- * the old text rather than silently drifting from an in-place rename/typo
- * fix. See that file's own comment for the reasoning.
- *
- * Returns null — not '' — when there's nothing to inherit, so
- * bitesmart_stage_card_keywords() knows to fall back to the entry's own
- * Synonyms field: covers both "never linked" and "linked to a chapter that's
- * since been trashed/deleted/unpublished" (a dangling
- * _bitesmart_qa_link_chapter_id) identically — an orphaned link degrades to
- * "no link" rather than erroring or producing an empty keyword set, and
- * self-heals if the chapter is later restored (the id-based link and the
- * text-based excludes are both still valid the moment it's live again).
- *
- * @param int    $post_id Q&A Entry post ID.
- * @param string $lang    Short language code.
- * @return string|null
- */
-function bitesmart_qa_entry_chapter_keywords( $post_id, $lang ) {
-    $chapter_id = (int) get_post_meta( $post_id, '_bitesmart_qa_link_chapter_id', true );
-    if ( ! $chapter_id ) {
-        return null;
-    }
-
-    $chapter = get_post( $chapter_id );
-    if ( ! $chapter || 'guide_chapter' !== $chapter->post_type || 'publish' !== $chapter->post_status ) {
-        return null; // dangling link (trashed/deleted/unpublished chapter) — treat as unlinked.
-    }
-
-    $chapter_by_lang = get_post_meta( $chapter_id, '_bitesmart_chapter_keywords_by_lang', true );
-    $text            = ( is_array( $chapter_by_lang ) && isset( $chapter_by_lang[ $lang ] ) ) ? (string) $chapter_by_lang[ $lang ] : '';
-    if ( '' === $text ) {
-        return '';
-    }
-
-    $excludes_by_lang = get_post_meta( $post_id, '_bitesmart_qa_chapter_synonym_excludes_by_lang', true );
-    $excludes         = ( is_array( $excludes_by_lang ) && isset( $excludes_by_lang[ $lang ] ) && is_array( $excludes_by_lang[ $lang ] ) )
-        ? array_map( 'mb_strtolower', array_map( 'trim', $excludes_by_lang[ $lang ] ) )
-        : array();
-
-    if ( ! $excludes ) {
-        return $text;
-    }
-
-    $tokens = array_filter( array_map( 'trim', explode( ',', $text ) ) );
-    $tokens = array_filter(
-        $tokens,
-        function ( $token ) use ( $excludes ) {
-            return ! in_array( mb_strtolower( $token ), $excludes, true );
-        }
-    );
-
-    return implode( ', ', $tokens );
 }
 
 /**
@@ -574,7 +485,14 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
         // which matched on $post->post_type directly. 'type' (post type) is
         // kept on the card too, since bitesmart_stage_card_keywords() above
         // still needs it and it costs nothing extra to carry.
-        $media_types = wp_get_post_terms( $post->ID, 'media_type', array( 'fields' => 'slugs' ) );
+        //
+        // Skipped for post types that don't use Media Type (Q&A Entry, since
+        // 2026-12-28): terms saved before it was detached are still in the
+        // database and would otherwise still count. A card with no Media Type
+        // is never hidden by the filter (view.js/browse.js).
+        $media_types = is_object_in_taxonomy( $post->post_type, 'media_type' )
+            ? wp_get_post_terms( $post->ID, 'media_type', array( 'fields' => 'slugs' ) )
+            : array();
         if ( is_wp_error( $media_types ) ) {
             $media_types = array();
         }
@@ -648,8 +566,8 @@ function bitesmart_render_learning_search_data( array $cards, $instance_id ) {
  * below. Replaces the OLD per-post-type label map (Q&A/Resources/Episodes/
  * etc.) as of 2026-08-28 — the filter now runs on the `media_type` taxonomy
  * (includes/media-type-taxonomy.php, CPT plugin) instead of post type, so a
- * card can match more than one checkbox (e.g. a Q&A Entry that's both
- * "Short Answer" and, once it embeds one, "Video"). One place to add a label
+ * card can match more than one checkbox. Q&A Entries carry no Media Type and
+ * always show. One place to add a label
  * if a new Media Type term is ever added to
  * bitesmart_seed_media_type_terms().
  *

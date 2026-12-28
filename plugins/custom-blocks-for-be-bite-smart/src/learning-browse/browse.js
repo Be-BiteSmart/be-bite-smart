@@ -83,7 +83,11 @@ function initLearningBrowseBlock(block) {
     // way the old post-type filter's single `card.type` was).
     const enabledTypes = getEnabledTypes();
     const filtered = enabledTypes
-      ? cards.filter((card) => card.mediaTypes.some((type) => enabledTypes.has(type)))
+      ? cards.filter(
+          (card) =>
+            card.mediaTypes.length === 0 || // e.g. Q&A Entries, which have no Media Type
+            card.mediaTypes.some((type) => enabledTypes.has(type)),
+        )
       : cards;
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / BROWSE_PER_PAGE));

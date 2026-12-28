@@ -149,7 +149,10 @@ function initLearningSearchBlock(block) {
     // way the old post-type filter's single `match.item.type` was).
     const enabledTypes = getEnabledTypes();
     let matches = rawMatches.filter(
-      (match) => !enabledTypes || match.item.mediaTypes.some((type) => enabledTypes.has(type)),
+      ({ item }) =>
+        !enabledTypes ||
+        item.mediaTypes.length === 0 || // e.g. Q&A Entries, which have no Media Type
+        item.mediaTypes.some((type) => enabledTypes.has(type)),
     );
 
     // On the pooled Guide page, every result IS a chapter — show matches in

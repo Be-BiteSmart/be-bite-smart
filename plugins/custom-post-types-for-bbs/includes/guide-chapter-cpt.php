@@ -363,7 +363,7 @@ function bitesmart_sanitize_guide_chapter_keywords_by_lang( $value ) {
 function bitesmart_register_guide_chapter_meta() {
     // Which Guide this chapter belongs to — a real guide post ID, same
     // relationship-via-meta pattern as Q&A Entry's
-    // _bitesmart_qa_link_resource_id (see qa-entry-cpt.php). Chapters are
+    // _bitesmart_qa_recommended_chapters (see qa-entry-cpt.php). Chapters are
     // NOT stored as children of the Guide via post_parent: WordPress's
     // native hierarchical/parent-picker UI only offers parents of the SAME
     // post type, which doesn't fit a guide_chapter -> guide relationship.
@@ -484,8 +484,7 @@ function bitesmart_register_guide_chapter_meta() {
     // "text" badge/missing-state can't just check "is post_content empty?"
     // because an editor may leave a chapter's canvas with only a heading
     // typed in, or the reverse (real content, but not meant to count as the
-    // "text version" yet). Explicit and editor-controlled, same spirit as
-    // Q&A Entry's Answer Type toggle.
+    // "text version" yet). Explicit and editor-controlled.
     register_post_meta( 'guide_chapter', '_bitesmart_chapter_has_text', array(
         'type'          => 'boolean',
         'single'        => true,

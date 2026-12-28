@@ -235,3 +235,28 @@ wp eval 'foreach ( get_posts( array( "post_type" => "guide_chapter", "numberpost
 **Found, not fixed:** on phones, `/learning/` scrolls sideways (455px wide on a 360px screen), because the photo and text rows don't stack.
 
 **On deploy:** clear the WP Super Cache page cache, and translate "Video language:" in TranslatePress (still untranslated on the local site).
+
+## 2026-12-28 — Simplify Q&A entries
+
+**What it does and why:** Q&A entries carried more options than the current preschool content needs. An entry is now a question, one full answer that starts with a name ("Dr. Dodman:" unless changed), and optional Educational Resource and Recommended Reading/Watching links. Every link opens in a new tab.
+
+- `qa-entry-cpt.php`: new fields for the name, resources and chapters. Removed answer type, teaser, link destination, the search-only Chapter Link, Related Links and the heading checkbox. Old saved values stay in the database, unused.
+- `src/qa-entry-fields`: simpler form. A resource is a page on the site plus an optional section ID, or a URL for another website, with a "Test this link" link because a wrong section ID gives no error. New entries start on the Preschool stage.
+- `src/qa-entry-display`: keeps paragraph breaks, numbers the chapter links, and tells screen readers that links open in a new tab.
+- `learning-search.php`, `view.js`, `browse.js`: Q&A entries no longer have a Media Type, and "Filter by type" never hides a card without one. Without this, every Q&A would have disappeared whenever the filter showed.
+- New `tests/smoke/qa-entry.spec.js`.
+
+**Decisions:**
+- Old Media Type terms weren't deleted from the database. The card list ignores them instead, so nothing has to run on deploy.
+- Preschool is preselected in the editor, not on save like Episode, because saving is blocked until a Stage is picked.
+- The Chapter Link was removed because no entry ever used it, and it would have been a second chapter dropdown.
+- Resource posts can't be picked as a destination, because there are none. The field's `type` leaves room to add them.
+- The page and chapter dropdowns ask only for the fields they show. Loading every page's full content delayed the Preschool default by about 5 seconds.
+
+**Effect on pages:** "Filter by type" no longer shows on Preschool and All Resources, because Video is the only type left there. It comes back by itself if a second type is added.
+
+**Local database:** entry 2448 (coloring books) was rewritten in the new format through the editor. Previous version: `app/qa-entry-2448-backup-2026-12-28.json`. The other 61 entries had already been removed on purpose.
+
+**Existing tests that fail locally because of content:** After a Bite has no entries left, and the Toddler page is now a draft.
+
+**On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.
