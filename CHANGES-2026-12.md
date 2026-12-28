@@ -306,4 +306,6 @@ Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that 
 - Rejected: a rich text answer box. It would allow formatting that doesn't match the other answers, for the sake of one feature.
 - `qa-entry.spec.js` checks that lists appear and no typed dash is left showing.
 
+**Tests cover every page of the list (same day):** there are now 20 questions, and the list shows 10 per page. The link and bulleted list checks in `qa-entry.spec.js` only looked at page 1, so they now go through all the pages.
+
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.

@@ -16,12 +16,35 @@ async function openCards(page) {
   return { questions: cards.filter({ hasNot: button }), episodes: cards.filter({ has: button }) };
 }
 
+/**
+ * Runs read() on every page of the list, which shows 10 at a time, and returns
+ * all the results together.
+ */
+async function readEveryPage(page, read) {
+  const status = page.locator(".learning-search-pagination .learning-search-page-status");
+  // The script swaps the "Next" link for a button once it has loaded.
+  const next = page.locator("button.learning-search-next");
+  const results = await read();
+
+  if ((await status.count()) === 0) return results;
+  const pages = Number((await status.innerText()).match(/\d+/g).at(-1));
+  for (let number = 2; number <= pages; number++) {
+    const before = await status.innerText();
+    await next.click();
+    await expect(status).not.toHaveText(before);
+    results.push(...(await read()));
+  }
+  return results;
+}
+
 test("Q&A links open in a new tab and say so", async ({ page }) => {
   const { questions } = await openCards(page);
   await expect(questions).not.toHaveCount(0);
 
-  const links = await questions.locator(".qa-entry-body a").evaluateAll((els) =>
-    els.map((a) => ({ target: a.target, rel: a.rel, text: a.textContent })),
+  const links = await readEveryPage(page, () =>
+    questions.locator(".qa-entry-body a").evaluateAll((els) =>
+      els.map((a) => ({ target: a.target, rel: a.rel, text: a.textContent })),
+    ),
   );
 
   expect(links.length).toBeGreaterThan(0);
@@ -34,13 +57,17 @@ test("Q&A links open in a new tab and say so", async ({ page }) => {
 
 test("answer lines starting with a dash show as a list", async ({ page }) => {
   const { questions } = await openCards(page);
-  await expect(questions.locator("ul.qa-entry-answer-list > li")).not.toHaveCount(0);
+  const lines = await readEveryPage(page, () =>
+    questions
+      .locator("p.qa-entry-answer, .qa-entry-answer-list > li")
+      .evaluateAll((els) =>
+        els.flatMap((el) => el.textContent.split("\n").map((text) => ({ text, inList: el.matches("li") }))),
+      ),
+  );
+  expect(lines.some((line) => line.inList)).toBe(true);
 
   // No typed dash or bullet is left over, in a list or a paragraph.
-  const lines = await questions
-    .locator("p.qa-entry-answer, .qa-entry-answer-list > li")
-    .evaluateAll((els) => els.flatMap((el) => el.textContent.split("\n")));
-  expect(lines.filter((line) => /^\s*[-–•*]\s/.test(line))).toEqual([]);
+  expect(lines.filter((line) => /^\s*[-–•*]\s/.test(line.text))).toEqual([]);
 });
 
 test("only Q&A entries are listed and searched", async ({ page }) => {
@@ -77,9 +104,12 @@ test("the type filter never hides Q&A entries, which have no type", async ({ pag
 
 test("Q&A links to a section of a page point to a section that exists", async ({ page }) => {
   const { questions } = await openCards(page);
-  const urls = await questions
-    .locator('.qa-entry-body a[href*="#"]')
-    .evaluateAll((els) => [...new Set(els.map((a) => a.pathname + a.hash))]);
+  const found = await readEveryPage(page, () =>
+    questions
+      .locator('.qa-entry-body a[href*="#"]')
+      .evaluateAll((els) => els.map((a) => a.pathname + a.hash)),
+  );
+  const urls = [...new Set(found)];
   test.skip(urls.length === 0, "no Q&A entry links to a section right now");
 
   for (const url of urls) {
