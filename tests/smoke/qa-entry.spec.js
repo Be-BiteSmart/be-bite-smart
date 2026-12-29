@@ -55,7 +55,7 @@ test("Q&A links open in a new tab and say so", async ({ page }) => {
   }
 });
 
-test("answer lines starting with a dash show as a list", async ({ page }) => {
+test("answer lines starting with a dash or number show as a list", async ({ page }) => {
   const { questions } = await openCards(page);
   const lines = await readEveryPage(page, () =>
     questions
@@ -66,8 +66,8 @@ test("answer lines starting with a dash show as a list", async ({ page }) => {
   );
   expect(lines.some((line) => line.inList)).toBe(true);
 
-  // No typed dash or bullet is left over, in a list or a paragraph.
-  expect(lines.filter((line) => /^\s*[-–•*]\s/.test(line.text))).toEqual([]);
+  // No typed dash, bullet or number is left over, in a list or a paragraph.
+  expect(lines.filter((line) => /^\s*([-–•*]|\d{1,2}[.)])\s/.test(line.text))).toEqual([]);
 });
 
 test("only Q&A entries are listed and searched", async ({ page }) => {

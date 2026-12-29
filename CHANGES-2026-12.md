@@ -308,4 +308,8 @@ Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that 
 
 **Tests cover every page of the list (same day):** there are now 20 questions, and the list shows 10 per page. The link and bulleted list checks in `qa-entry.spec.js` only looked at page 1, so they now go through all the pages.
 
+**Numbered lists too (same day):** question 67 lists ten numbered scenarios. Lines starting with "1. " or "1) " now show as a real numbered list, the same way dashes make bullets.
+- Numbers always show as typed: a list can start at any number, and one out of sequence starts a new list.
+- Only one or two digits count, so a line starting with a year ("2024. ") stays as text. So does "3.5".
+
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.

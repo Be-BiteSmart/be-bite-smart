@@ -118,6 +118,11 @@ body:not(.block-editor-page)
   padding-left: 1.25em;
 }
 
+/* Room for two-digit numbers. */
+.wp-block-custom-qa-entry ol.qa-entry-answer-list {
+  padding-left: 2em;
+}
+
 .wp-block-custom-qa-entry .qa-entry-body > :last-child {
   margin-bottom: 0;
 }

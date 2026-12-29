@@ -140,14 +140,17 @@ function bitesmart_render_qa_entry_link_list( $heading, $links ) {
 }
 
 /**
- * Splits an answer into paragraphs and bulleted lists. A blank line starts a
- * new paragraph. Lines starting with "- " are list items ("•", "*" and "–"
- * work too, since pasted text often has them). Blank lines between items
- * don't break up the list.
+ * Splits an answer into paragraphs, bulleted lists and numbered lists. A
+ * blank line starts a new paragraph. Lines starting with "- " are bullets
+ * ("•", "*" and "–" work too, since pasted text often has them), and lines
+ * starting with "1. " or "1) " are numbered. Blank lines between items don't
+ * break up a list. A number out of sequence starts a new list, so visitors
+ * always see the number that was typed.
  *
  * @param string $answer
- * @return array<int, array{type: string, lines: string[]}> type is
- *     'paragraph' or 'list'.
+ * @return array<int, array{type: string, lines: string[], start: int}> type
+ *     is 'paragraph', 'list' or 'numbered'. start is the first number of a
+ *     numbered list, otherwise 0.
  */
 function bitesmart_qa_entry_answer_blocks( $answer ) {
     $blocks      = array();
@@ -160,16 +163,32 @@ function bitesmart_qa_entry_answer_blocks( $answer ) {
             continue;
         }
 
-        $is_item = (bool) preg_match( '/^[-–•*]\s+(.+)$/u', $line, $match );
-        $type    = $is_item ? 'list' : 'paragraph';
-        $last    = count( $blocks ) - 1;
+        $type   = 'paragraph';
+        $text   = $line;
+        $number = 0;
+        if ( preg_match( '/^[-–•*]\s+(.+)$/u', $line, $match ) ) {
+            $type = 'list';
+            $text = $match[1];
+        } elseif ( preg_match( '/^(\d{1,2})[.)]\s+(.+)$/u', $line, $match ) ) {
+            $type   = 'numbered';
+            $number = (int) $match[1];
+            $text   = $match[2];
+        }
 
-        if ( $last < 0 || $blocks[ $last ]['type'] !== $type || ( $after_blank && ! $is_item ) ) {
-            $blocks[] = array( 'type' => $type, 'lines' => array() );
+        $last      = count( $blocks ) - 1;
+        $continues = $last >= 0 && $blocks[ $last ]['type'] === $type;
+        if ( $continues && 'paragraph' === $type ) {
+            $continues = ! $after_blank;
+        } elseif ( $continues && 'numbered' === $type ) {
+            $continues = $blocks[ $last ]['start'] + count( $blocks[ $last ]['lines'] ) === $number;
+        }
+
+        if ( ! $continues ) {
+            $blocks[] = array( 'type' => $type, 'lines' => array(), 'start' => $number );
             ++$last;
         }
 
-        $blocks[ $last ]['lines'][] = $is_item ? $match[1] : $line;
+        $blocks[ $last ]['lines'][] = $text;
         $after_blank                = false;
     }
 
@@ -189,14 +208,16 @@ function bitesmart_render_qa_entry_answer( $answer, $answered_by ) {
     $name = '' === $answered_by ? '' : '<strong class="qa-entry-answered-by">' . esc_html( $answered_by ) . ':</strong> ';
 
     foreach ( bitesmart_qa_entry_answer_blocks( $answer ) as $block ) {
-        if ( 'list' === $block['type'] ) {
+        if ( 'paragraph' !== $block['type'] ) {
+            $tag   = 'numbered' === $block['type'] ? 'ol' : 'ul';
+            $start = 'ol' === $tag && 1 !== $block['start'] ? ' start="' . (int) $block['start'] . '"' : '';
             // An answer that starts with a list gets the name on its own line.
             $html .= $name ? '<p class="qa-entry-answer custom-block-accent-text">' . trim( $name ) . "</p>\n" : '';
-            $html .= '<ul class="qa-entry-answer qa-entry-answer-list custom-block-accent-text">' . "\n";
+            $html .= '<' . $tag . $start . ' class="qa-entry-answer qa-entry-answer-list custom-block-accent-text">' . "\n";
             foreach ( $block['lines'] as $item ) {
                 $html .= '<li>' . esc_html( $item ) . "</li>\n";
             }
-            $html .= "</ul>\n";
+            $html .= "</{$tag}>\n";
         } else {
             $html .= '<p class="qa-entry-answer custom-block-accent-text">' . $name . nl2br( esc_html( implode( "\n", $block['lines'] ) ) ) . "</p>\n";
         }
