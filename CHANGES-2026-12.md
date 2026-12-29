@@ -453,6 +453,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 - Follow-up, the files: the `bbs-audio` Worker is live and all 36 MP3s are in R2. They were made from the MP4s at 128 kbps, and matched in volume because chapters differed by almost 10 decibels. Files are named by chapter title, so parents can tell what they downloaded. Every link was tested for streaming, skipping ahead and downloading.
 - Local database: all 36 links are on the chapters, and "Audio series coming soon!" is gone from the Guide page. Previous version: `app/guide-page-backup-2026-12-29.html`.
+- Local database, Guide page: a paragraph under "Watch or Listen to the Video Series" explains the switch. It is page content, so staging and production need it too, once the audio links are there. Previous version: `app/guide-page-backup-2026-12-29-before-intro.html`.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
