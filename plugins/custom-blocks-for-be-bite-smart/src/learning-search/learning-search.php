@@ -140,6 +140,42 @@ add_action( 'wp_enqueue_scripts', 'bitesmart_learning_search_enqueue_card_styles
 function bitesmart_stage_cards_bump_generation() {
     $gen = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
     update_option( 'bitesmart_stage_cards_gen', $gen + 1, false );
+
+    // WP Super Cache's saved copies of the pages hold the old list too. Cleared
+    // at the end of the request, because the editor saves a question's answer
+    // and topics after save_post; hooking the same function twice runs it once.
+    add_action( 'shutdown', 'bitesmart_clear_card_list_pages' );
+}
+
+/**
+ * Clear WP Super Cache's saved copies of the pages that list questions or guide
+ * chapters, in every language. It only clears a question's own page by itself.
+ * The pages are found by their block, so new ones are included automatically.
+ */
+function bitesmart_clear_card_list_pages() {
+    if ( ! function_exists( 'wpsc_delete_url_cache' ) ) {
+        return; // WP Super Cache is off
+    }
+
+    $pages = array();
+    foreach ( array( 'learning-search', 'learning-browse' ) as $block ) {
+        $pages = array_merge( $pages, get_posts( array(
+            'post_type'      => 'page',
+            'posts_per_page' => -1,
+            'fields'         => 'ids',
+            's'              => 'wp:custom/' . $block,
+            'search_columns' => array( 'post_content' ),
+        ) ) );
+    }
+
+    $locales = function_exists( 'trp_get_languages' ) ? array_keys( trp_get_languages( 'nodefault' ) ) : array();
+    foreach ( array_unique( $pages ) as $page_id ) {
+        $url = get_permalink( $page_id );
+        wpsc_delete_url_cache( $url );
+        foreach ( $locales as $locale ) {
+            wpsc_delete_url_cache( bitesmart_trp_url( $url, $locale ) );
+        }
+    }
 }
 
 /**
@@ -206,6 +242,9 @@ function bitesmart_stage_cards_maybe_bump_terms( $object_id, $terms, $tt_ids, $t
     }
 }
 add_action( 'set_object_terms', 'bitesmart_stage_cards_maybe_bump_terms', 10, 4 );
+
+// A renamed topic: visitors see the name in the "Filter by topic" list.
+add_action( 'edited_topic', 'bitesmart_stage_cards_bump_generation', 10, 0 );
 
 /**
  * Per-language search-matching Synonyms/Keywords for one post, plain
