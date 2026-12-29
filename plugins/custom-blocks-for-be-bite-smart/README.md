@@ -55,8 +55,9 @@ CPT (if any) it reads from.
   (defined in the CPT plugin's `search-log-cpt.php`, which owns the actual
   `search_log` storage).
 - **Review Q&As dashboard screen** — `src/qa-review/`, where signed-in Editors
-  and Admins mark Q&A entries as reviewed and leave notes. Plain PHP and CSS, no
-  build step. The records are stored by the CPT plugin's `qa-review-cpt.php`.
+  and Admins mark Q&A entries as reviewed, leave notes and write the Spanish
+  (saved in TranslatePress by `src/qa-entry-display/qa-entry-translations.php`).
+  Plain PHP and CSS, no build step. The records are stored by the CPT plugin's `qa-review-cpt.php`.
 - **Shared front-end JS/infrastructure** — `toggle-system.js`,
   `src/includes/video-language-settings.php` (a general
   Settings → Video Languages admin page, not tied to any one CPT).

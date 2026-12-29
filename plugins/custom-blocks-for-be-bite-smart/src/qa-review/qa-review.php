@@ -7,12 +7,15 @@
  * for a login, search engines can't reach it and it's never cached. A button
  * at the top left of the toolbar opens it from anywhere.
  *
- * It only marks and takes notes. Questions are edited in Q&A Entries.
+ * People mark, take notes and write the Spanish here. The English is edited in
+ * Q&A Entries.
  *
  * Storage is in the Custom Post Types for BBS plugin
  * (includes/qa-review-cpt.php). No JavaScript: the list and the question page
  * are ordinary links and forms.
  */
+
+require_once __DIR__ . '/spanish.php';
 
 const BITESMART_QA_REVIEW_PAGE = 'bitesmart-qa-review';
 
@@ -292,7 +295,14 @@ function bitesmart_qa_review_save() {
     // Don't mark an answer as reviewed if it isn't the one they read.
     $read_version = sanitize_key( $_POST['review_answer_version'] ?? '' );
     if ( in_array( BITESMART_QA_REVIEWED, $marks, true ) && bitesmart_qa_review_answer_version( $entry->ID ) !== $read_version ) {
-        bitesmart_qa_review_problem( __( 'Not saved yet. Someone changed this answer while you were reading it. Please read the new answer below, then mark it again. Your note is still in the box.', 'custom-blocks' ) );
+        bitesmart_qa_review_problem( __( 'Not saved yet. Someone changed this answer while you were reading it. Please read the new answer below, then mark it again. Your note and any Spanish you typed are still here.', 'custom-blocks' ) );
+        return;
+    }
+
+    $locale  = bitesmart_trp_locale( 'es' );
+    $spanish = $locale ? bitesmart_qa_review_posted_spanish( $entry->ID, $locale ) : array( 'changes' => array(), 'problem' => '' );
+    if ( $spanish['problem'] ) {
+        bitesmart_qa_review_problem( $spanish['problem'] );
         return;
     }
 
@@ -300,9 +310,12 @@ function bitesmart_qa_review_save() {
     // Worked out before saving, because saving can move this question.
     $next = isset( $_POST['save_next'] ) ? bitesmart_qa_review_next( $entry->ID, bitesmart_qa_review_items( $filters ), $filters ) : $entry->ID;
 
-    $saved = $marks || '' !== $note;
+    $saved = $marks || '' !== $note || $spanish['changes'];
     if ( $saved ) {
-        $result = bitesmart_add_qa_review( $entry->ID, $marks, $note );
+        $result = $spanish['changes'] ? bitesmart_save_qa_piece_translations( bitesmart_qa_entry_pieces( $entry->ID ), $spanish['changes'], $locale ) : true;
+        if ( ! is_wp_error( $result ) ) {
+            $result = bitesmart_add_qa_review( $entry->ID, $marks, $note, (bool) $spanish['changes'] );
+        }
         if ( is_wp_error( $result ) ) {
             bitesmart_qa_review_problem( sprintf(
                 /* translators: %s: error message */

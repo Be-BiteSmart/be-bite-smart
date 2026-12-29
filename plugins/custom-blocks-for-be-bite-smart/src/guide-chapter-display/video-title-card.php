@@ -26,16 +26,7 @@ function bitesmart_guide_chapter_translated_title( $chapter, $lang ) {
     if ( ! isset( $by_lang[ $lang ] ) ) {
         $by_lang[ $lang ] = array();
 
-        // TranslatePress wants its full code ("es_MX"), not ours ("es").
-        $locale = '';
-        if ( class_exists( 'TRP_Translate_Press' ) && function_exists( 'trp_get_languages' ) ) {
-            foreach ( array_keys( trp_get_languages() ) as $full_code ) {
-                if ( bitesmart_short_lang_code( $full_code ) === $lang ) {
-                    $locale = $full_code;
-                    break;
-                }
-            }
-        }
+        $locale = bitesmart_trp_locale( $lang );
 
         if ( $locale ) {
             $chapters = get_posts( array( 'post_type' => 'guide_chapter', 'numberposts' => -1 ) );

@@ -65,11 +65,11 @@
  * bitesmart_learning_search_media_type_labels() below).
  *
  * Known v1 limitation (confirmed acceptable with Janet): the plain-text
- * search-matching corpus for each card is built from the CURRENT request's
- * rendered HTML (so it's translated when TranslatePress is active) plus
- * that entry's per-language Synonyms/Keywords meta. If a language's
- * Synonyms/Keywords haven't been filled in yet, matching for that language
- * falls back to whatever's in the rendered title/answer text.
+ * search-matching corpus for each card is built from its rendered English
+ * HTML, a Q&A Entry's translated text (qa-entry-translations.php), and that
+ * entry's per-language Synonyms/Keywords meta. The other card types only have
+ * the English and their Synonyms/Keywords: TranslatePress never translates this
+ * data, because it's inside a <script> tag. (This used to say it did.)
  */
 
 /**
@@ -275,6 +275,7 @@ function bitesmart_stage_card_keywords( $post_id, $type, $lang ) {
 function bitesmart_stage_cards_template_version() {
     $files = array(
         __DIR__ . '/../qa-entry-display/qa-entry-display.php',
+        __DIR__ . '/../qa-entry-display/qa-entry-translations.php', // the translated text in each card's searchText
         __DIR__ . '/../resource-display/resource-display.php',
         __DIR__ . '/../episode-display/episode-display.php', // holds render_episode_search_card() too, not just render_episode_block()
         __DIR__ . '/../guide-chapter-display/guide-chapter-display.php', // holds render_guide_chapter_pooled_card() too, not just bitesmart_render_guide_chapter_row() (render_guide_chapter_search_card(), the old real-Stage teaser, was deleted outright 2026-09-04 along with the listing it belonged to)
@@ -461,6 +462,14 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
         ) );
     }
 
+    // TranslatePress translates the cards after this, on their way to the
+    // visitor, so 'html' is in English here and searching needs the
+    // translations added.
+    $translated = bitesmart_qa_entries_translated_text(
+        wp_list_pluck( wp_list_filter( $query->posts, array( 'post_type' => 'qa_entry' ) ), 'ID' ),
+        $lang
+    );
+
     $cards = array();
 
     foreach ( $query->posts as $post ) {
@@ -485,7 +494,7 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
         }
 
         $keywords    = bitesmart_stage_card_keywords( $post->ID, $post->post_type, $lang );
-        $search_text = trim( wp_strip_all_tags( $html ) . ' ' . $keywords );
+        $search_text = trim( wp_strip_all_tags( $html ) . ' ' . ( $translated[ $post->ID ] ?? '' ) . ' ' . $keywords );
 
         // Media Type slugs (Video/Short Answer/Article/Image — see
         // includes/media-type-taxonomy.php in the CPT plugin), 2026-08-28.

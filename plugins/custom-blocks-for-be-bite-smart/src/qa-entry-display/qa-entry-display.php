@@ -129,14 +129,15 @@ function bitesmart_render_qa_entry_link( $link ) {
  *
  * @param string $heading
  * @param array  $links
+ * @param string $tag     Heading level: 'h4' under a card's question, 'h3' on the review screen.
  * @return string
  */
-function bitesmart_render_qa_entry_link_list( $heading, $links ) {
+function bitesmart_render_qa_entry_link_list( $heading, $links, $tag = 'h4' ) {
     $items = '';
     foreach ( $links as $link ) {
         $items .= '<li>' . bitesmart_render_qa_entry_link( $link ) . '</li>';
     }
-    return '<h4 class="qa-entry-links-heading">' . esc_html( $heading ) . '</h4><ul class="qa-entry-links">' . $items . '</ul>';
+    return '<' . $tag . ' class="qa-entry-links-heading">' . esc_html( $heading ) . '</' . $tag . '><ul class="qa-entry-links">' . $items . '</ul>';
 }
 
 /**

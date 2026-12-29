@@ -1,26 +1,19 @@
 <?php
 /**
  * One question on the "Review Q&As" screen (qa-review.php): the answer as
- * visitors see it, the three checks, a note box and the history.
+ * visitors see it, boxes for the Spanish (spanish.php), the three checks, a note
+ * box and the history.
  */
 
 /**
  * The Spanish version of the page that lists every question.
  *
- * @return string '' without TranslatePress, Spanish or that page.
+ * @param string $locale
+ * @return string '' if there is no such page.
  */
-function bitesmart_qa_review_spanish_url() {
+function bitesmart_qa_review_spanish_url( $locale ) {
     $page = get_page_by_path( 'learning/stages/all-resources' );
-    if ( ! $page || ! class_exists( 'TRP_Translate_Press' ) || ! function_exists( 'trp_get_languages' ) ) {
-        return '';
-    }
-    // TranslatePress wants its full code ("es_MX"), not ours ("es").
-    foreach ( array_keys( trp_get_languages() ) as $full_code ) {
-        if ( 'es' === bitesmart_short_lang_code( $full_code ) ) {
-            return (string) TRP_Translate_Press::get_trp_instance()->get_component( 'url_converter' )->get_url_for_language( $full_code, get_permalink( $page ), '' );
-        }
-    }
-    return '';
+    return $page ? bitesmart_trp_url( get_permalink( $page ), $locale ) : '';
 }
 
 /**
@@ -104,6 +97,9 @@ function bitesmart_render_qa_review_history( $reviews ) {
                         <?php echo bitesmart_qa_review_status_badge( $status ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in the function ?>
                     </p>
                 <?php endforeach; ?>
+                <?php if ( get_post_meta( $review->ID, '_bitesmart_qa_review_spanish_edited', true ) ) : ?>
+                    <p><?php esc_html_e( 'Edited the Spanish translation', 'custom-blocks' ); ?></p>
+                <?php endif; ?>
                 <?php if ( '' !== $review->post_content ) : ?>
                     <p class="qa-review-note"><?php echo nl2br( esc_html( $review->post_content ) ); ?></p>
                 <?php endif; ?>
@@ -121,7 +117,8 @@ function bitesmart_render_qa_review_question( $entry ) {
     $answered_by = trim( (string) get_post_meta( $entry->ID, '_bitesmart_qa_answered_by', true ) );
     $resources   = bitesmart_qa_entry_resources( $entry->ID );
     $chapters    = bitesmart_qa_entry_chapters( $entry->ID );
-    $spanish_url = 'publish' === $entry->post_status ? bitesmart_qa_review_spanish_url() : '';
+    $locale      = bitesmart_trp_locale( 'es' ); // '' without TranslatePress
+    $spanish_url = $locale && 'publish' === $entry->post_status ? bitesmart_qa_review_spanish_url( $locale ) : '';
     // Only there when the save was stopped (bitesmart_qa_review_save()).
     $unsaved_note = bitesmart_qa_review_problem() ? sanitize_textarea_field( wp_unslash( $_POST['review_note'] ?? '' ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in bitesmart_qa_review_save()
     ?>
@@ -142,10 +139,10 @@ function bitesmart_render_qa_review_question( $entry ) {
         // phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in qa-entry-display.php
         echo bitesmart_render_qa_entry_answer( $answer, $answered_by );
         if ( $resources ) {
-            echo bitesmart_render_qa_entry_link_list( __( 'Educational Resources', 'custom-blocks' ), $resources );
+            echo bitesmart_render_qa_entry_link_list( __( 'Educational Resources', 'custom-blocks' ), $resources, 'h3' );
         }
         if ( $chapters ) {
-            echo bitesmart_render_qa_entry_link_list( __( 'Recommended Reading/Watching', 'custom-blocks' ), $chapters );
+            echo bitesmart_render_qa_entry_link_list( __( 'Recommended Reading/Watching', 'custom-blocks' ), $chapters, 'h3' );
         }
         // phpcs:enable
         ?>
@@ -163,6 +160,12 @@ function bitesmart_render_qa_review_question( $entry ) {
     <form method="post" action="<?php echo esc_url( bitesmart_qa_review_url( $filters + array( 'entry' => $entry->ID ) ) ); ?>">
         <?php wp_nonce_field( 'bitesmart_qa_review_' . $entry->ID ); ?>
         <input type="hidden" name="review_answer_version" value="<?php echo esc_attr( bitesmart_qa_review_answer_version( $entry->ID ) ); ?>">
+
+        <?php
+        if ( $locale ) {
+            bitesmart_render_qa_review_spanish( $entry, $locale, 'spanish' === ( $filters['check'] ?? '' ) );
+        }
+        ?>
 
         <h2><?php esc_html_e( 'Your review', 'custom-blocks' ); ?></h2>
         <p><?php esc_html_e( 'Only change the ones you checked. Found a problem? Leave it on "Needs review", or switch it back, and say why in a note.', 'custom-blocks' ); ?></p>

@@ -163,6 +163,7 @@ add_action( 'init', 'resource_register_block' );
 // See src/qa-entry-display/qa-entry-display.php, and the Q&A Entry post
 // type in the Custom Post Types for BBS plugin's includes/qa-entry-cpt.php.
 require_once __DIR__ . '/src/qa-entry-display/qa-entry-display.php';
+require_once __DIR__ . '/src/qa-entry-display/qa-entry-translations.php';
 
 function qa_entry_register_block() {
     register_block_type( __DIR__ . '/build/qa-entry-display', [

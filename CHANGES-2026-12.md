@@ -334,3 +334,20 @@ Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that 
 **Tested** in a browser with temporary local accounts, since removed: every filter and status, sorting, two people at once, an answer edited mid-review, access refused to subscribers and visitors, keyboard use, automated accessibility checks, and 320px and 390px wide screens. The automated tests only cover signed-out visitors, because they don't log in.
 
 **On deploy:** update both plugins together. Once reviewing starts on staging, pull staging before working on Q&As locally, because a push replaces the reviews made there.
+
+**Spanish boxes on the question page (same day):** Editors can now write a question's Spanish on the same page, without being given TranslatePress's editor, which would open the whole site to them. Each part of the question and answer has a box beside its English.
+- It saves into TranslatePress's own storage, so its editor shows the same text. Rejected: a separate Spanish field, because the two could disagree.
+- TranslatePress translates in parts, matched by their exact English, so rewording a paragraph leaves only that paragraph without Spanish. An empty box shows English.
+- The site uses "Manual Translation Only", so TranslatePress doesn't know a question exists until someone opens it in its editor. Saving here adds it.
+- Text with apostrophes, quotes or "&" is saved in two forms, because the server and the browser look it up differently.
+- Saving Spanish doesn't mark it as reviewed. It adds "Edited the Spanish translation" to the history, which is also what makes the staging check notice it: TranslatePress's tables aren't checked.
+- If two people edit the same box, or the English changes while someone is translating, the save stops and nothing typed is lost.
+- Only text belonging to one question is included. Shared labels ("Recommended Reading/Watching") and chapter titles are translated once, in TranslatePress.
+- Saving clears only the cached pages that list Q&As.
+- New: `src/qa-entry-display/qa-entry-translations.php` (reading and saving) and `src/qa-review/spanish.php` (the boxes).
+
+**Spanish search (same day):** the Learning Hub search only looked at English text and synonyms, although a comment in `learning-search.php` said otherwise. It now includes each question's Spanish.
+
+**Fixed (same day):** the links heading on the review page skipped a level (h2 to h4).
+
+**Tested** with temporary local accounts, questions and translations, since removed: Spanish shows on the first page, after "Next", in search and past the page cache; TranslatePress's editor shows the same text; Editors still can't open that editor.

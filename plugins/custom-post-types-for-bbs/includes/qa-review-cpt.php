@@ -49,9 +49,12 @@ add_action( 'init', 'bitesmart_register_qa_review_post_type' );
  * @param int                   $entry_id Q&A Entry post ID.
  * @param array<string, string> $marks    Check key => new status. Only the checks being changed.
  * @param string                $note     Optional.
+ * @param bool                  $spanish_edited Whether they also changed the Spanish. The translation
+ *                                              itself is in TranslatePress's tables, which the staging
+ *                                              scripts don't check, so this record is what they notice.
  * @return int|WP_Error Record ID.
  */
-function bitesmart_add_qa_review( $entry_id, $marks, $note = '' ) {
+function bitesmart_add_qa_review( $entry_id, $marks, $note = '', $spanish_edited = false ) {
     // wp_slash() because WordPress strips one level of backslashes on save.
     return wp_insert_post( wp_slash( array(
         'post_type'    => 'qa_review',
@@ -64,7 +67,7 @@ function bitesmart_add_qa_review( $entry_id, $marks, $note = '' ) {
             '_bitesmart_qa_review_marks'  => $marks,
             // The answer as it was, to tell later whether it has changed.
             '_bitesmart_qa_review_answer' => bitesmart_qa_review_current_answer( $entry_id ),
-        ),
+        ) + ( $spanish_edited ? array( '_bitesmart_qa_review_spanish_edited' => 1 ) : array() ),
     ) ), true );
 }
 

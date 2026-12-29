@@ -179,6 +179,37 @@ function bitesmart_play_button_label( $active_code, $has_picker ) {
 }
 
 /**
+ * TranslatePress's full code for a language it translates into ("es_MX" for
+ * "es").
+ *
+ * @param string $lang Short language code.
+ * @return string '' for the site's main language, one it doesn't translate, or
+ *     when TranslatePress isn't active.
+ */
+function bitesmart_trp_locale( $lang ) {
+    if ( class_exists( 'TRP_Translate_Press' ) && function_exists( 'trp_get_languages' ) ) {
+        foreach ( array_keys( trp_get_languages( 'nodefault' ) ) as $full_code ) {
+            if ( bitesmart_short_lang_code( $full_code ) === $lang ) {
+                return $full_code;
+            }
+        }
+    }
+    return '';
+}
+
+/**
+ * The address of a page in another language.
+ *
+ * @param string $url
+ * @param string $locale From bitesmart_trp_locale().
+ * @return string
+ */
+function bitesmart_trp_url( $url, $locale ) {
+    // The third argument leaves out a marker TranslatePress adds to links.
+    return (string) TRP_Translate_Press::get_trp_instance()->get_component( 'url_converter' )->get_url_for_language( $locale, $url, '' );
+}
+
+/**
  * Current site UI language code (TranslatePress when available).
  */
 function bitesmart_site_lang_code() {
