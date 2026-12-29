@@ -62,12 +62,15 @@ function bitesmart_seed_topic_terms() {
         'Walks',
         'Visitors, caregivers and events',
         'Getting or introducing a dog',
-        'After a bite',
+        'Why dog bites matter',
         'Parents’ concerns and rehoming',
     );
     foreach ( $names as $name ) {
         if ( ! term_exists( $name, 'topic' ) ) {
-            wp_insert_term( $name, 'topic' );
+            // The After a Bite page finds its questions by this slug
+            // (BITESMART_AFTER_BITE_SLUG in the Custom Blocks plugin).
+            $args = 'Why dog bites matter' === $name ? array( 'slug' => 'after-a-bite' ) : array();
+            wp_insert_term( $name, 'topic', $args );
         }
     }
 

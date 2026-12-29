@@ -358,10 +358,11 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 
 - Nothing checked shows everything. Checking several shows questions in any of them. It narrows the list and the search results together.
 - The rule both scripts use is in `src/shared/topic-filter.js`; the button and list come from `bitesmart_render_learning_search_topic_filter()`.
-- It appears only where questions have two or more topics (Preschool, All Resources), never on the Guide page. After a Bite has one topic, so no filter.
+- It appears only where questions have two or more topics (Preschool, All Resources), never on the Guide page.
 - Topic changed from typed-in tags to a fixed checkbox list, because typos would now be public. Only administrators can add, rename or delete topics. The 11 starting topics are created once per site. Topics are listed alphabetically.
 - Janet split the proposed "Mealtimes, crying and walks": mealtimes joined Common high-risk situations; Crying and noise, and Walks, are their own topics.
 - Rejected: a page per topic (more upkeep, can't combine topics), and everything checked at the start like the type filter (many clicks to see one topic).
+- **After a Bite uses the topic (same day).** Janet felt a bite isn't a stage, and that parents whose child hasn't been bitten would skip a topic called "After a bite". The topic is now "Why dog bites matter". The page stays, for families who need help fast, and lists every question with that topic, so editors tick one thing. It has no filter button, since its questions all share the topic. The topic's slug stays `after-a-bite`; renaming the topic is safe, changing its slug empties the page. The After A Bite stage remains only as a choice in the search block's settings and was removed from the 10 questions.
 - Topic names stay in English on the Spanish pages for now (Janet's call).
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. The topics on each question are in the database, so they arrive with the database push.

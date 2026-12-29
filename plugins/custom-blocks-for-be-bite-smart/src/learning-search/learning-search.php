@@ -312,6 +312,14 @@ function bitesmart_stage_cards_template_version() {
 const BITESMART_STAGE_CARD_POST_TYPES = array( 'qa_entry' );
 
 /**
+ * The After a Bite page. It's picked in the block's Stage dropdown like the
+ * others, but lists the questions with the Topic of the same slug, whose
+ * visible name is "Why dog bites matter" (2026-12-28, per Janet: it isn't a
+ * stage of childhood). The After A Bite Stage term exists only for that dropdown.
+ */
+const BITESMART_AFTER_BITE_SLUG = 'after-a-bite';
+
+/**
  * Build (or fetch from cache) the full, ordered list of rendered cards for
  * one Stage, in the current request's language. Every published post of the
  * types in BITESMART_STAGE_CARD_POST_TYPES (above) tagged with $stage_slug,
@@ -454,7 +462,7 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
             'no_found_rows'  => true,
             'tax_query'      => array(
                 array(
-                    'taxonomy' => 'stage',
+                    'taxonomy' => BITESMART_AFTER_BITE_SLUG === $stage_slug ? 'topic' : 'stage',
                     'field'    => 'slug',
                     'terms'    => $stage_slug,
                 ),
@@ -890,8 +898,9 @@ function render_learning_search_block( $attributes ) {
                 </button>
             </div>
             <?php
-            // Not on the Guide page, whose chapter list isn't filtered by topic.
-            if ( 'guide' !== $stage_slug ) {
+            // Not on the Guide page, whose chapter list isn't filtered by topic,
+            // or After a Bite, where every question has the same one.
+            if ( ! in_array( $stage_slug, array( 'guide', BITESMART_AFTER_BITE_SLUG ), true ) ) {
                 bitesmart_render_learning_search_topic_filter( $cards, $instance_id );
             }
             ?>

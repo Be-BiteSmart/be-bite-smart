@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
+import { AFTER_BITE_PATH } from "../helpers/paths.js";
 
 /**
  * Q&A cards on the page that lists every stage. Episode cards share the same
@@ -122,6 +123,26 @@ test("Q&A links to a section of a page point to a section that exists", async ({
 test("the list of a page's sections is for logged-in editors only", async ({ request }) => {
   const response = await request.get("/wp-json/bitesmart/v1/page-sections/1");
   expect(response.status()).toBe(401);
+});
+
+test("After a Bite lists every question that has its topic", async ({ page }) => {
+  const readCards = () =>
+    page
+      .locator(".learning-search-block .learning-search-data")
+      .evaluate((el) => JSON.parse(el.textContent).map(({ id, topics }) => ({ id, topics })));
+
+  await gotoExpectOk(page, `${AFTER_BITE_PATH}?bscachebust=${Date.now()}`);
+  const listed = await readCards();
+  expect(listed.length).toBeGreaterThan(0);
+  await expect(page.locator(".learning-search-topic-filter")).toHaveCount(0);
+
+  await openCards(page);
+  const all = await readCards();
+  const ids = (cards) => cards.map((card) => card.id).sort();
+  // Found from the cards, because an administrator can rename the topic.
+  const shared = listed[0].topics.filter((topic) => listed.every((card) => card.topics.includes(topic)));
+  const matches = shared.map((topic) => ids(all.filter((card) => card.topics.includes(topic))));
+  expect(matches).toContainEqual(ids(listed));
 });
 
 test.describe("filter by topic", () => {
