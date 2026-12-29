@@ -441,7 +441,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 **What it does and why:** the Guide's videos also exist as MP3s, and the Guide page said "Audio series coming soon!". The video playlist now has a Watch / Listen switch. Both share the chapter list, language and current chapter, and listening moves on to the next chapter by itself. The switch appears once any chapter has an MP3 link, so this can go live before the files do.
 
 - Guide chapters have MP3 link fields for each language and part (`_bitesmart_chapter_audio_by_lang`, `_bitesmart_chapter_audio_part2_by_lang`), in the Chapter Details panel. `bitesmart_guide_chapter_video_parts()` returns them.
-- `src/guide-video-playlist/audio.js` (new): the browser's own audio player. Nothing is downloaded before play. If a file fails, it says so, and choosing the chapter again retries.
+- `src/shared/guide-audio.js` (new): the browser's own audio player. Nothing is downloaded before play. If a file fails, it says so and offers "Try again".
 - Switching stops the other player and never starts playing by itself. A chapter without audio is left out while listening.
 - The language dialog says "The audio will restart" while listening.
 - Tests: five in `tests/smoke/guide-video-playlist.spec.js`, using silence instead of the real files. They skip on a site where no chapter has audio yet.
@@ -454,8 +454,13 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - Follow-up, the files: the `bbs-audio` Worker is live and all 36 MP3s are in R2. They were made from the MP4s at 128 kbps, and matched in volume because chapters differed by almost 10 decibels. Files are named by chapter title, so parents can tell what they downloaded. Every link was tested for streaming, skipping ahead and downloading.
 - Local database: all 36 links are on the chapters, and "Audio series coming soon!" is gone from the Guide page. Previous version: `app/guide-page-backup-2026-12-29.html`.
 - Local database, Guide page: a paragraph under "Watch or Listen to the Video Series" explains the switch. It is page content, so staging and production need it too, once the audio links are there. Previous version: `app/guide-page-backup-2026-12-29-before-intro.html`.
-- Local database, Guide page: "Or directly read/watch below by chapter" is now "Or read/watch below by chapter". Staging and production need it too.
+- Local database, Guide page: "Or directly read/watch below by chapter" is now "Or read, watch or listen below by chapter". Staging and production need it too.
+- Follow-up, listening inside each chapter: an open chapter has the same Watch / Listen switch above its video, on the Guide page, in its search results and on the chapter's own page. A two-part chapter gets two audio players. The "Video" button reads "Video & Audio" there. Starting any Guide audio pauses the rest, and closing a chapter pauses its audio.
+  - The switch and player are shared with the playlist: `src/guide-chapter-display/audio-player.php`, `src/shared/guide-audio.js` and `.css`.
+  - A third "Audio" button beside Video and Text was rejected: visitors would have two controls to learn, and a video and an audio player could be open together, each needing its own language picker.
+  - Stopping a chapter's video reloads it, so going back to Watch starts it from the beginning. The chapters don't load Vimeo's player script, which could pause it instead.
+  - Tests: six in `tests/smoke/guide-format-toggle.spec.js`.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
-**On deploy:** enter the links on each chapter, remove "Audio series coming soon!" from the Guide page, and translate the new text in TranslatePress ("Watch", "Listen", "Language:", the audio error and "The audio will restart in {language}.").
+**On deploy:** enter the links on each chapter, remove "Audio series coming soon!" from the Guide page, and translate the new text in TranslatePress ("Watch", "Listen", "Language:", "Video & Audio", "This audio didn’t load.", "Try again" and "The audio will restart in {language}."). Chapter lists are stored, so after deploying the code, save any chapter once (entering the links does this) to show the new controls.

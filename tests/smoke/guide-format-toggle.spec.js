@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
 import { GUIDE_PATH } from "../helpers/paths.js";
 import { restartDialog } from "../helpers/restart-dialog.js";
+import { silence } from "../helpers/silence.js";
 
 /**
  * Each Guide chapter's own Video/Text buttons are the only format control.
@@ -269,5 +270,134 @@ test.describe("Opening a Guide chapter while another is open", () => {
     await expect
       .poll(async () => Math.abs(await second.evaluate((el) => el.getBoundingClientRect().top)))
       .toBeLessThan(5);
+  });
+});
+
+/** "Listen" inside a chapter. The MP3s are replaced with silence, and Vimeo with nothing. */
+test.describe("Listening in a Guide chapter", () => {
+  let audioRequests;
+
+  test.beforeEach(async ({ page }) => {
+    audioRequests = [];
+    await page.route(/vimeo/, (route) => route.fulfill({ contentType: "text/html", body: "" }));
+    await page.route(/\.mp3/, (route) => {
+      audioRequests.push(route.request().url());
+      return route.fulfill({ contentType: "audio/wav", body: silence() });
+    });
+    await gotoExpectOk(page, `${GUIDE_PATH}?bscachebust=${Date.now()}`);
+  });
+
+  const listen = (row) => row.getByRole("button", { name: "Listen", exact: true });
+  const watch = (row) => row.getByRole("button", { name: "Watch", exact: true });
+  const language = (row, code) => row.locator(`.lang-segment[data-lang="${code}"]`);
+  const play = (audio) => audio.evaluate((el) => el.play());
+  const expectPaused = (audio, paused) =>
+    expect.poll(() => audio.evaluate((el) => el.paused)).toBe(paused);
+  const filesOf = async (panel) => JSON.parse(await panel.getAttribute("data-audio"));
+
+  async function openChapter(page, scope = ".guide-single", { parts = false } = {}) {
+    const rows = page
+      .locator(`${scope} .guide-chapter-row`)
+      .filter({ has: page.locator(".guide-audio") });
+    const row = parts
+      ? rows.filter({ has: page.locator(".guide-chapter-video-part-label") }).first()
+      : rows.first();
+    test.skip(!(await row.count()), "No chapter on this site has an audio link yet");
+    await row.locator("summary").first().click();
+    return row;
+  }
+
+  test("replaces the video with audio, and loads nothing until it's played", async ({ page }) => {
+    const row = await openChapter(page);
+    const panel = row.locator(".guide-audio");
+    const audio = panel.locator("audio");
+    await expect(watch(row)).toHaveAttribute("aria-pressed", "true");
+    await expect(audio).toBeHidden();
+
+    await listen(row).click();
+    await expect(listen(row)).toHaveAttribute("aria-pressed", "true");
+    await expect(row.locator(".guide-video-card")).toBeHidden();
+    await expect(audio).toBeVisible();
+    await expect(audio).toHaveAttribute("src", (await filesOf(panel)).en);
+    await expect(audio).toHaveAttribute("aria-label", /\S/);
+    await expect(panel.getByRole("button", { name: "Try again" })).toBeHidden();
+    expect(audioRequests).toEqual([]);
+
+    await play(audio);
+    await watch(row).click();
+    await expect(row.locator(".guide-video-card")).toBeVisible();
+    await expect(audio).toBeHidden();
+    await expectPaused(audio, true);
+  });
+
+  test("switching to Listen stops the video", async ({ page }) => {
+    const row = await openChapter(page);
+    await row.locator(".guide-video-card").click();
+    const iframe = row.locator(".guide-chapter-video-frame iframe");
+    await expect(iframe).toHaveAttribute("src", /autoplay=1/);
+    await listen(row).click();
+    await expect(iframe).toBeHidden();
+    await expect(iframe).not.toHaveAttribute("src", /autoplay=1/);
+  });
+
+  test("changing language asks first once the audio was started", async ({ page }) => {
+    const row = await openChapter(page);
+    const panel = row.locator(".guide-audio");
+    const audio = panel.locator("audio");
+    const files = await filesOf(panel);
+    test.skip(!files.es, "The first chapter with audio has no Spanish version");
+    const dialog = restartDialog(page);
+    await listen(row).click();
+
+    await language(row, "es").click();
+    await expect(audio).toHaveAttribute("src", files.es);
+    await expectPaused(audio, true);
+
+    await play(audio);
+    await language(row, "en").click();
+    await expect(dialog.panel).toHaveAccessibleDescription("The audio will restart in English.");
+    await dialog.confirm.click();
+    await expect(audio).toHaveAttribute("src", files.en);
+    await expectPaused(audio, false);
+  });
+
+  test("a two-part chapter has two players, and only one plays at a time", async ({ page }) => {
+    const row = await openChapter(page, ".guide-single", { parts: true });
+    await listen(row).click();
+    const players = row.locator(".guide-audio audio");
+    await expect(players).toHaveCount(2);
+    await play(players.nth(0));
+    await play(players.nth(1));
+    await expectPaused(players.nth(0), true);
+    await expectPaused(players.nth(1), false);
+
+    // Both were started, so after a language change neither plays by itself.
+    await language(row, "es").click();
+    await restartDialog(page).confirm.click();
+    for (const index of [0, 1]) await expectPaused(players.nth(index), true);
+  });
+
+  test("closing the chapter, or hiding its video and audio, pauses it", async ({ page }) => {
+    const row = await openChapter(page);
+    const audio = row.locator(".guide-audio audio");
+    await listen(row).click();
+    await play(audio);
+    await row.getByRole("button", { name: "Video & Audio" }).click();
+    await expect(audio).toBeHidden();
+    await expectPaused(audio, true);
+
+    await row.getByRole("button", { name: "Video & Audio" }).click();
+    await play(audio);
+    await row.locator("summary").first().click();
+    await expectPaused(audio, true);
+  });
+
+  test("works on chapters shown in search results", async ({ page }) => {
+    await page.locator(".learning-search-input").fill("growling");
+    await expect(page.locator(".learning-search-results .guide-chapter-row").first()).toBeVisible();
+    const row = await openChapter(page, ".learning-search-results");
+    await listen(row).click();
+    await play(row.locator(".guide-audio audio").first());
+    await expectPaused(row.locator(".guide-audio audio").first(), false);
   });
 });

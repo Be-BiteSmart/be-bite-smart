@@ -1,10 +1,10 @@
 import { ensureVimeoSdk } from "../shared/vimeo-sdk.js";
+import { createAudioPlayer, pauseGuideAudio, setActiveMode } from "../shared/guide-audio.js";
 import { setActiveLang } from "../shared/lang-picker.js";
 import { showLangStatus } from "../shared/lang-status.js";
 import { showVideoLength } from "../shared/video-lengths.js";
 import { playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
 import { confirmLanguageRestart } from "../video-lang-restart-modal.js";
-import { createAudioPlayer } from "./audio.js";
 
 // Front end for custom/guide-video-playlist (markup: guide-video-playlist.php).
 //
@@ -15,7 +15,7 @@ import { createAudioPlayer } from "./audio.js";
 // start by itself.
 //
 // "Listen" (only there if a chapter has audio) swaps the video for an audio
-// player, audio.js. The list, language and current chapter are shared.
+// player, guide-audio.js. The list, language and current chapter are shared.
 
 const EMBED_OPTIONS = { title: false, byline: false, portrait: false };
 
@@ -26,8 +26,8 @@ function initPlaylist(block) {
   const nowTitle = block.querySelector(".guide-video-playlist-now-title");
   const picker = block.querySelector(".episode-lang-picker");
   const items = Array.from(block.querySelectorAll(".guide-video-playlist-item"));
-  const modeButtons = Array.from(block.querySelectorAll(".guide-video-playlist-mode button"));
-  const audioPanel = block.querySelector(".guide-video-playlist-audio"); // null without audio
+  const modeSwitch = block.querySelector(".guide-mode"); // null without audio, like the next one
+  const audioPanel = block.querySelector(".guide-audio");
   if (!card || !items.length) return;
 
   let lang = block.dataset.lang;
@@ -109,7 +109,8 @@ function initPlaylist(block) {
   function loadAudio(shouldPlay) {
     const item = items[current];
     const titleNodes = titleCard(item).querySelectorAll(".guide-video-card-text");
-    audio.load(audioUrl(item), itemTitle(item), titleNodes, shouldPlay);
+    audioPanel.querySelector(".guide-audio-title").replaceChildren(...titleNodes);
+    audio.load(audioUrl(item), itemTitle(item), shouldPlay);
   }
 
   function stopVideo() {
@@ -169,9 +170,7 @@ function initPlaylist(block) {
     if (isListening) stopVideo();
     else audio.pause();
 
-    modeButtons.forEach((button) => {
-      button.setAttribute("aria-pressed", String((button.dataset.mode === "listen") === isListening));
-    });
+    setActiveMode(modeSwitch, isListening ? "listen" : "watch");
     audioPanel.hidden = !isListening;
     frame.hidden = isListening;
     items.forEach((item) => {
@@ -190,8 +189,9 @@ function initPlaylist(block) {
     }
   }
 
-  modeButtons.forEach((button) => {
-    button.addEventListener("click", () => setListening(button.dataset.mode === "listen"));
+  modeSwitch?.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (button) setListening(button.dataset.mode === "listen");
   });
 
   items.forEach((item, index) => {
@@ -252,6 +252,7 @@ function initPlaylist(block) {
     }
     player.on("play", () => {
       isPlaying = true;
+      pauseGuideAudio(); // a chapter's, further down the page
     });
     player.on("pause", () => {
       // Swapping videos also reports a pause, which isn't the visitor's choice.

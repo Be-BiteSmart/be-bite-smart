@@ -46,18 +46,18 @@ function bitesmart_guide_chapter_translated_title( $chapter, $lang ) {
 }
 
 /**
- * The card holds its text in every language the video has, with one showing.
- * That text follows the video's language, not the page's, so TranslatePress is
- * told to leave it alone. A title with no translation yet stays in English.
+ * The card's text in every language the video has, with one showing. It follows
+ * the video's language, not the page's, so TranslatePress is told to leave it
+ * alone. A title with no translation yet stays in English.
  *
- * @param WP_Post               $chapter
- * @param int                   $part_index From 0.
- * @param int                   $part_total How many videos the chapter has.
- * @param array<string, string> $ids        Lang code => Vimeo ID.
- * @param string                $shown_lang One of the codes in $ids.
+ * @param WP_Post  $chapter
+ * @param int      $part_index From 0.
+ * @param int      $part_total How many videos the chapter has.
+ * @param string[] $langs      Lang codes.
+ * @param string   $shown_lang One of $langs.
  * @return string HTML.
  */
-function bitesmart_render_guide_video_title_card( $chapter, $part_index, $part_total, array $ids, $shown_lang ) {
+function bitesmart_render_guide_title_card_text( $chapter, $part_index, $part_total, array $langs, $shown_lang ) {
     // Fixed words, matching the ones on the videos' own title cards.
     $words = array(
         'en' => array( 'chapter' => 'Chapter', 'part' => 'Part' ),
@@ -68,31 +68,47 @@ function bitesmart_render_guide_video_title_card( $chapter, $part_index, $part_t
 
     ob_start();
     ?>
+    <?php foreach ( $langs as $lang ) : ?>
+        <?php
+        $word       = $words[ $lang ] ?? $words['en'];
+        $translated = 'en' === $lang ? '' : bitesmart_guide_chapter_translated_title( $chapter, $lang );
+        $labels     = array();
+        if ( $number ) { // "0" is the Introduction, which has no number.
+            $labels[] = $word['chapter'] . ' ' . $number;
+        }
+        if ( $part_total > 1 ) {
+            $labels[] = $word['part'] . ' ' . ( $part_index + 1 );
+        }
+        ?>
+        <span
+            class="guide-video-card-text"
+            data-card-lang="<?php echo esc_attr( $lang ); ?>"
+            data-no-translation
+            <?php echo $lang === $shown_lang ? '' : 'hidden'; ?>
+        >
+            <?php if ( $labels ) : ?>
+                <span class="guide-video-card-label" lang="<?php echo esc_attr( isset( $words[ $lang ] ) ? $lang : 'en' ); ?>"><?php echo esc_html( implode( ', ', $labels ) ); ?></span>
+            <?php endif; ?>
+            <span class="guide-video-card-title" lang="<?php echo esc_attr( $translated ? $lang : 'en' ); ?>"><?php echo $translated ? $translated : esc_html( get_the_title( $chapter ) ); // phpcs:ignore -- escaped by bitesmart_guide_chapter_translated_title() ?></span>
+        </span>
+    <?php endforeach; ?>
+    <?php
+    return ob_get_clean();
+}
+
+/**
+ * @param WP_Post               $chapter
+ * @param int                   $part_index From 0.
+ * @param int                   $part_total How many videos the chapter has.
+ * @param array<string, string> $ids        Lang code => Vimeo ID.
+ * @param string                $shown_lang One of the codes in $ids.
+ * @return string HTML.
+ */
+function bitesmart_render_guide_video_title_card( $chapter, $part_index, $part_total, array $ids, $shown_lang ) {
+    ob_start();
+    ?>
     <button type="button" class="guide-video-card">
-        <?php foreach ( array_keys( $ids ) as $lang ) : ?>
-            <?php
-            $word       = $words[ $lang ] ?? $words['en'];
-            $translated = 'en' === $lang ? '' : bitesmart_guide_chapter_translated_title( $chapter, $lang );
-            $labels     = array();
-            if ( $number ) { // "0" is the Introduction, which has no number.
-                $labels[] = $word['chapter'] . ' ' . $number;
-            }
-            if ( $part_total > 1 ) {
-                $labels[] = $word['part'] . ' ' . ( $part_index + 1 );
-            }
-            ?>
-            <span
-                class="guide-video-card-text"
-                data-card-lang="<?php echo esc_attr( $lang ); ?>"
-                data-no-translation
-                <?php echo $lang === $shown_lang ? '' : 'hidden'; ?>
-            >
-                <?php if ( $labels ) : ?>
-                    <span class="guide-video-card-label" lang="<?php echo esc_attr( isset( $words[ $lang ] ) ? $lang : 'en' ); ?>"><?php echo esc_html( implode( ', ', $labels ) ); ?></span>
-                <?php endif; ?>
-                <span class="guide-video-card-title" lang="<?php echo esc_attr( $translated ? $lang : 'en' ); ?>"><?php echo $translated ? $translated : esc_html( get_the_title( $chapter ) ); // phpcs:ignore -- escaped by bitesmart_guide_chapter_translated_title() ?></span>
-            </span>
-        <?php endforeach; ?>
+        <?php echo bitesmart_render_guide_title_card_text( $chapter, $part_index, $part_total, array_keys( $ids ), $shown_lang ); // phpcs:ignore ?>
         <?php // Same look and "Play (EN)" wording as the episodes' play button. ?>
         <span class="play-button">
             <span class="play-button-icon" aria-hidden="true"></span>

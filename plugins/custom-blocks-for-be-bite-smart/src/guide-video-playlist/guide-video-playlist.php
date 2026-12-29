@@ -11,7 +11,7 @@
  * switching and moving to the next video are in view.js.
  *
  * Once any chapter has an MP3 link, a Watch / Listen switch appears. Listening
- * uses the same list, with the browser's own audio player (audio.js).
+ * uses the same list, with the browser's own audio player (audio-player.php).
  */
 
 /**
@@ -84,12 +84,9 @@ function render_guide_video_playlist_block() {
     ob_start();
     ?>
     <div <?php echo $wrapper_attributes; // phpcs:ignore ?>>
-        <div class="guide-video-playlist-controls">
+        <div class="guide-mode-row">
         <?php if ( $has_audio ) : ?>
-            <div class="guide-video-playlist-mode" role="group" aria-label="<?php esc_attr_e( 'Watch or listen', 'custom-blocks' ); ?>">
-                <button type="button" data-mode="watch" aria-pressed="true"><?php esc_html_e( 'Watch', 'custom-blocks' ); ?></button>
-                <button type="button" data-mode="listen" aria-pressed="false"><?php esc_html_e( 'Listen', 'custom-blocks' ); ?></button>
-            </div>
+            <?php echo bitesmart_render_guide_mode_switch(); // phpcs:ignore ?>
         <?php endif; ?>
         <?php if ( count( $langs ) > 1 ) : ?>
             <?php $lang_label = $has_audio ? __( 'Language', 'custom-blocks' ) : __( 'Video language', 'custom-blocks' ); ?>
@@ -103,14 +100,7 @@ function render_guide_video_playlist_block() {
 
         <div class="guide-video-playlist-layout">
             <div class="guide-video-playlist-main">
-                <?php if ( $has_audio ) : ?>
-                    <?php // Filled in by audio.js, from the chosen chapter's title card. ?>
-                    <div class="guide-video-playlist-audio" hidden>
-                        <p class="guide-video-playlist-audio-title"></p>
-                        <audio controls preload="none"></audio>
-                        <p class="guide-video-playlist-audio-error" role="alert"><span hidden><?php esc_html_e( 'This audio didn’t load. Please choose the chapter again, or watch the video instead.', 'custom-blocks' ); ?></span></p>
-                    </div>
-                <?php endif; ?>
+                <?php echo $has_audio ? bitesmart_render_guide_audio_panel() : ''; // phpcs:ignore ?>
                 <div class="guide-video-playlist-frame">
                     <?php echo bitesmart_render_guide_video_title_card( $first['chapter'], $first['part_index'], $first['part_total'], $first['ids'], bitesmart_guide_video_shown_lang( $first['ids'], $lang ) ); // phpcs:ignore ?>
                 </div>

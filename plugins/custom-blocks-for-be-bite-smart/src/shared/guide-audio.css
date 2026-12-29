@@ -1,0 +1,85 @@
+/* The Watch / Listen switch and the audio player (audio-player.php). */
+
+/* Holds the switch and the language picker, side by side if they fit. */
+.guide-mode-row {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+
+.guide-mode-row > :not(.guide-mode) {
+  flex: 1 1 20rem;
+}
+
+/* Same look as the language picker beside it. */
+.guide-mode {
+  box-sizing: border-box;
+  display: flex;
+  height: 2.75rem;
+  margin-bottom: 16px;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background: var(--wp--preset--color--accent-2);
+}
+
+.guide-mode button {
+  min-width: 5.5rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: var(--wp--preset--font-size--medium);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.guide-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--wp--preset--color--accent-2);
+}
+
+.guide-mode button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+
+/* Same shape as the video, so switching doesn't move the page. */
+.guide-audio {
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  aspect-ratio: 16 / 9;
+  padding: 1rem;
+  border: 1px solid #d0e4eb;
+  background: #fff;
+  color: #0a1f4d;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.guide-audio[hidden],
+.guide-chapter-video-frame[hidden],
+.guide-video-playlist-frame[hidden] {
+  display: none;
+}
+
+.guide-audio audio {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.guide-audio-title,
+.guide-audio-error {
+  margin: 0;
+}
+
+.guide-audio-error:has([hidden]) {
+  display: none;
+}

@@ -3,6 +3,8 @@
  * comes from bitesmart_render_guide_video_title_card() (video-title-card.php).
  */
 
+import { pauseGuideAudio } from "./guide-audio.js";
+
 export function vimeoSrc(id, autoplay) {
   return `https://player.vimeo.com/video/${id}?title=0&byline=0&portrait=0${autoplay ? "&autoplay=1" : ""}`;
 }
@@ -21,7 +23,7 @@ export function cardLang(card) {
 }
 
 /** "Chapter 9: What Young Children Can and Cannot Do" */
-function cardTitle(card) {
+export function cardTitle(card) {
   return Array.from(card.querySelectorAll(".guide-video-card-text:not([hidden]) > span"))
     .map((el) => el.textContent.trim())
     .join(": ");
@@ -32,6 +34,8 @@ function cardTitle(card) {
  * sound that starts by itself; there, the visitor presses play once more.
  */
 export function playInsteadOfCard(card, id) {
+  pauseGuideAudio();
+
   const iframe = document.createElement("iframe");
   iframe.allow = "autoplay; fullscreen; picture-in-picture";
   iframe.allowFullscreen = true;

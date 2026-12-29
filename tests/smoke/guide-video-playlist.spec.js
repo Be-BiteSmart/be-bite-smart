@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
 import { GUIDE_PATH } from "../helpers/paths.js";
 import { restartDialog } from "../helpers/restart-dialog.js";
+import { silence } from "../helpers/silence.js";
 
 /**
  * The Guide page's video playlist (custom/guide-video-playlist).
@@ -236,25 +237,6 @@ test.describe("Guide video playlist", () => {
   });
 });
 
-/** One minute of silence, as a WAV file: long enough not to end during a test. */
-function silence() {
-  const samples = 8000 * 60;
-  const wav = Buffer.alloc(44 + samples, 128);
-  wav.write("RIFF", 0);
-  wav.writeUInt32LE(36 + samples, 4);
-  wav.write("WAVEfmt ", 8);
-  wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20); // PCM
-  wav.writeUInt16LE(1, 22); // mono
-  wav.writeUInt32LE(8000, 24);
-  wav.writeUInt32LE(8000, 28);
-  wav.writeUInt16LE(1, 32);
-  wav.writeUInt16LE(8, 34);
-  wav.write("data", 36);
-  wav.writeUInt32LE(samples, 40);
-  return wav;
-}
-
 test.describe("Guide playlist: Listen", () => {
   const listen = (playlist) => playlist.getByRole("button", { name: "Listen", exact: true });
   const watch = (playlist) => playlist.getByRole("button", { name: "Watch", exact: true });
@@ -364,16 +346,20 @@ test.describe("Guide playlist: Listen", () => {
     await expectPlaying(playlist);
   });
 
-  test("says so when a file doesn't load, and choosing it again retries", async ({ page }) => {
+  test("says so when a file doesn't load, and can try again", async ({ page }) => {
     const playlist = await openWithAudio(page);
     await page.route(/\.mp3/, (route) => route.fulfill({ status: 404, body: "" }), { times: 1 });
     await listen(playlist).click();
     const error = playlist.getByRole("alert");
+    const retry = playlist.getByRole("button", { name: "Try again" });
+    await expect(retry).toBeHidden();
     await visibleItems(playlist).first().click();
     await expect(error).toContainText("didn’t load");
 
-    await visibleItems(playlist).first().click();
+    await retry.click();
     await expect(error).toBeHidden();
+    await expect(retry).toBeHidden();
+    await expect(audio(playlist)).toBeFocused();
     await expectPlaying(playlist);
   });
 });

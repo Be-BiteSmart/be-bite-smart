@@ -1,8 +1,15 @@
 import "./style.css";
+import { createAudioPlayer, pauseGuideAudio, setActiveMode } from "../shared/guide-audio.js";
 import { setActiveLang } from "../shared/lang-picker.js";
 import { showLangStatus } from "../shared/lang-status.js";
 import { parseJsonDataset } from "../shared/languages.js";
-import { cardLang, playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
+import {
+  cardLang,
+  cardTitle,
+  playInsteadOfCard,
+  setCardLang,
+  vimeoSrc,
+} from "../shared/video-title-card.js";
 import { confirmLanguageRestart } from "../video-lang-restart-modal.js";
 import "./citation-tooltip.js"; // separate, self-contained script — see its own header comment; imported here so it loads under the same enqueue/webpack entry as everything else in this file
 
@@ -14,7 +21,8 @@ import "./citation-tooltip.js"; // separate, self-contained script — see its o
 //     (The Table of Contents deliberately doesn't carry its own copy of
 //     these, see bitesmart_render_guide_toc_item()'s own comment for why.)
 //  2. Each chapter row's video: its title card and language picker.
-//  3. Keeping a chapter's title in place when opening it closes another one.
+//  3. Listening to that video instead: the Watch / Listen switch.
+//  4. Keeping a chapter's title in place when opening it closes another one.
 //  All are event-delegated (document-level listeners, not
 //  bound to specific elements up front) — see the "why" in
 //  guide-chapter-display.php's header comment: a chapter row can enter the
@@ -55,6 +63,7 @@ function handleBadgeClick(e) {
     ?.querySelectorAll(`.guide-chapter-format[data-format="${format}"]`)
     .forEach((el) => {
       el.hidden = turningOff;
+      if (turningOff) pauseGuideAudio(el);
     });
 }
 
@@ -64,6 +73,60 @@ function handleCardClick(e) {
 
   const videos = JSON.parse(card.parentElement.dataset.videos);
   playInsteadOfCard(card, videos[cardLang(card)]);
+}
+
+// Made when a chapter is first listened to, since chapters can be added to the
+// page later. A chapter in two parts has a player for each.
+const audioPlayers = new WeakMap();
+
+function audioPlayer(panel) {
+  if (!audioPlayers.has(panel)) audioPlayers.set(panel, createAudioPlayer(panel));
+  return audioPlayers.get(panel);
+}
+
+// A part without the wanted language keeps the one it has.
+function audioUrl(panel, lang) {
+  const files = parseJsonDataset(panel.dataset.audio);
+  return files[lang] ?? files[cardLang(panel)];
+}
+
+function loadAudio(panel, lang, shouldPlay = false) {
+  setCardLang(panel, lang);
+  audioPlayer(panel).load(audioUrl(panel, lang), cardTitle(panel), shouldPlay);
+}
+
+// Keeps the language, but never starts playing by itself.
+function handleModeClick(e) {
+  const button = e.target.closest(".guide-mode button");
+  const videoWrap = button?.closest(".guide-chapter-video"); // not the playlist's switch
+  if (!videoWrap || button.getAttribute("aria-pressed") === "true") return;
+
+  const isListening = button.dataset.mode === "listen";
+  const lang =
+    videoWrap.querySelector('.lang-segment[aria-pressed="true"]')?.dataset.lang ??
+    cardLang(videoWrap.querySelector(".guide-audio"));
+  setActiveMode(button.closest(".guide-mode"), button.dataset.mode);
+
+  videoWrap.querySelectorAll(".guide-chapter-video-part").forEach((part) => {
+    const panel = part.querySelector(".guide-audio");
+    const frame = part.querySelector(".guide-chapter-video-frame");
+    part.hidden = isListening && !panel;
+    frame.hidden = isListening;
+    if (panel) {
+      panel.hidden = !isListening;
+      if (isListening) loadAudio(panel, lang);
+      else audioPlayer(panel).pause();
+    }
+
+    // Loading the video again, without autoplay, is what stops it.
+    const iframe = frame.querySelector("iframe");
+    if (isListening && iframe) iframe.src = iframe.src.replace("&autoplay=1", "");
+  });
+}
+
+// A closed chapter has no visible controls to stop its audio with.
+function handleChapterToggle(e) {
+  if (e.target.matches?.(".guide-chapter-container") && !e.target.open) pauseGuideAudio(e.target);
 }
 
 // Same behavior as episodes and video quotes (video-toggle.js): once a video
@@ -88,13 +151,22 @@ async function handleLangSegmentClick(e) {
     .filter(({ vimeoId }) => vimeoId);
   if (!frames.length) return;
 
-  const started = frames.filter(({ el }) => el.querySelector("iframe"));
-  if (started.length && !(await confirmLanguageRestart(lang, segment))) return;
+  const isListening = !!videoWrap.querySelector('.guide-mode [data-mode="listen"][aria-pressed="true"]');
+  const panels = isListening ? [...videoWrap.querySelectorAll(".guide-audio")] : [];
+  const started = isListening
+    ? panels.filter((panel) => audioPlayer(panel).wouldRestart(audioUrl(panel, lang)))
+    : frames.filter(({ el }) => el.querySelector("iframe"));
+  if (started.length && !(await confirmLanguageRestart(lang, segment, { isAudio: isListening }))) {
+    return;
+  }
+
+  // With both parts started, neither plays by itself: they'd talk over each other.
+  const canPlay = started.length === 1;
+  panels.forEach((panel) => loadAudio(panel, lang, canPlay && started[0] === panel));
 
   frames.forEach(({ el, vimeoId }) => {
     const iframe = el.querySelector("iframe");
-    // With both parts started, neither plays by itself: they'd talk over each other.
-    if (iframe) iframe.src = vimeoSrc(vimeoId, started.length === 1);
+    if (iframe) iframe.src = vimeoSrc(vimeoId, canPlay && !isListening);
     else setCardLang(el, lang);
   });
 
@@ -157,6 +229,8 @@ function init() {
   openHashTargetChapter();
 
   document.addEventListener("click", handleCardClick);
+  document.addEventListener("click", handleModeClick);
+  document.addEventListener("toggle", handleChapterToggle, true); // this event doesn't bubble
   document.addEventListener("click", handleLangSegmentClick);
   document.addEventListener("click", handleBadgeClick);
   document.addEventListener("click", handleChapterClick);

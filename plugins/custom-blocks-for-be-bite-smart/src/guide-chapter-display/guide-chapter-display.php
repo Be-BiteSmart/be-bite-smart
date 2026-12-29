@@ -480,9 +480,10 @@ function bitesmart_render_guide_badge_icons() {
  *
  * @param bool $has_video
  * @param bool $has_text
+ * @param bool $has_audio Whether the video can also be listened to.
  * @return string
  */
-function bitesmart_render_guide_format_badges( $has_video, $has_text ) {
+function bitesmart_render_guide_format_badges( $has_video, $has_text, $has_audio ) {
     ob_start();
     ?>
     <div class="guide-chapter-badges" role="group" aria-label="<?php esc_attr_e( 'Show', 'custom-blocks' ); ?>">
@@ -518,7 +519,7 @@ function bitesmart_render_guide_format_badges( $has_video, $has_text ) {
             <?php if ( $has_video ) : ?>
                 <?php echo bitesmart_render_guide_badge_icons(); // phpcs:ignore ?>
             <?php endif; ?>
-            <?php esc_html_e( 'Video', 'custom-blocks' ); ?>
+            <?php echo esc_html( $has_audio ? __( 'Video & Audio', 'custom-blocks' ) : __( 'Video', 'custom-blocks' ) ); ?>
         </button>
         <button
             type="button"
@@ -738,6 +739,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
     $video_parts = bitesmart_guide_chapter_video_parts( $chapter_id );
     $video_langs = bitesmart_guide_video_langs( $video_parts );
     $has_video   = ! empty( $video_parts );
+    $has_audio   = (bool) array_filter( array_column( $video_parts, 'audio' ) );
     // The Download PDF button is guide-level, not per-chapter (see the
     // 2026-08-16 note below and the Download section's own comment further
     // down) — reads the parent Guide's own _bitesmart_guide_pdf_by_lang
@@ -824,7 +826,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                  * entirely (see git history / CHANGES-2026-09.md if curious),
                  * no special positioning is needed here at all.
                  */
-                echo bitesmart_render_guide_format_badges( $has_video, $has_text ); // phpcs:ignore
+                echo bitesmart_render_guide_format_badges( $has_video, $has_text, $has_audio ); // phpcs:ignore
                 ?>
 
                 <?php if ( $has_video ) : ?>
@@ -836,14 +838,18 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                 <p class="custom-block-accent-text"><?php esc_html_e( 'This video covers this topic in a more casual format.', 'custom-blocks' ); ?></p>
                             </div>
                         <?php endif; ?>
+                        <div class="guide-mode-row">
+                        <?php echo $has_audio ? bitesmart_render_guide_mode_switch() : ''; // phpcs:ignore ?>
                         <?php if ( count( $video_langs ) > 1 ) : ?>
+                            <?php $lang_label = $has_audio ? __( 'Language', 'custom-blocks' ) : __( 'Video language', 'custom-blocks' ); ?>
                             <?php // aria-label, not aria-labelledby: a chapter can be in both the search results and the list, which would duplicate ids. ?>
-                            <div class="guide-chapter-lang-row" role="group" aria-label="<?php esc_attr_e( 'Video language', 'custom-blocks' ); ?>">
-                                <span class="guide-chapter-control-label"><?php esc_html_e( 'Video language:', 'custom-blocks' ); ?></span>
+                            <div class="guide-chapter-lang-row" role="group" aria-label="<?php echo esc_attr( $lang_label ); ?>">
+                                <span class="guide-chapter-control-label"><?php echo esc_html( $lang_label ); ?>:</span>
                                 <?php echo bitesmart_render_lang_picker_html( $video_langs, $default_lang ); ?>
                                 <p class="lang-change-status lang-change-status--inline" role="status" aria-live="polite"></p>
                             </div>
                         <?php endif; ?>
+                        </div>
                         <?php foreach ( $video_parts as $part_index => $part ) : ?>
                             <?php
                             $part_label = bitesmart_guide_video_part_label( $part_index, count( $video_parts ) );
@@ -853,6 +859,15 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                 <?php if ( $part_label ) : ?>
                                     <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
                                 <?php endif; ?>
+                                <?php
+                                if ( $part['audio'] ) {
+                                    $audio_langs = array_keys( $part['audio'] );
+                                    echo bitesmart_render_guide_audio_panel( // phpcs:ignore
+                                        bitesmart_render_guide_title_card_text( $post, $part_index, count( $video_parts ), $audio_langs, bitesmart_guide_video_shown_lang( $part['audio'], $default_lang ) ),
+                                        $part['audio']
+                                    );
+                                }
+                                ?>
                                 <div class="guide-chapter-video-frame" data-videos="<?php echo esc_attr( wp_json_encode( $part['ids'] ) ); ?>">
                                     <?php echo bitesmart_render_guide_video_title_card( $post, $part_index, count( $video_parts ), $part['ids'], $shown_lang ); // phpcs:ignore ?>
                                 </div>

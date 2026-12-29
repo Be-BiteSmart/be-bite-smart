@@ -10,6 +10,7 @@
    block to bring these rules in, so it needs its own copy. */
 @import "../shared/lang-picker.css";
 @import "../shared/video-title-card.css";
+@import "../shared/guide-audio.css";
 
 .guide-chapter-row {
   margin-bottom: 8px;
@@ -294,6 +295,10 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
 .guide-chapter-video-frame {
   position: relative;
   aspect-ratio: 16 / 9;
+  margin-top: 8px;
+}
+
+.guide-chapter-video .guide-audio {
   margin-top: 8px;
 }
 
