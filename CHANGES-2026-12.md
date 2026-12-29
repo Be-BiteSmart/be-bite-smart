@@ -451,6 +451,9 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - One shared playlist instead of a second one below it, which would list every chapter twice.
 - The list shows the video lengths while listening too, because the MP3s come from the same videos.
 
-**Not verified:** real MP3s, a real iPhone (including playing with the screen locked), and the new fields in the editor.
+- Follow-up, the files: the `bbs-audio` Worker is live and all 36 MP3s are in R2. They were made from the MP4s at 128 kbps, and matched in volume because chapters differed by almost 10 decibels. Files are named by chapter title, so parents can tell what they downloaded. Every link was tested for streaming, skipping ahead and downloading.
+- Local database: all 36 links are on the chapters, and "Audio series coming soon!" is gone from the Guide page. Previous version: `app/guide-page-backup-2026-12-29.html`.
 
-**On deploy:** create the `bbs-audio` Worker, upload the files, enter the links on each chapter, remove "Audio series coming soon!" from the Guide page, and translate the new text in TranslatePress ("Watch", "Listen", "Language:", the audio error and "The audio will restart in {language}.").
+**Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
+
+**On deploy:** enter the links on each chapter, remove "Audio series coming soon!" from the Guide page, and translate the new text in TranslatePress ("Watch", "Listen", "Language:", the audio error and "The audio will restart in {language}.").
