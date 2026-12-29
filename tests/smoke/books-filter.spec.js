@@ -28,7 +28,7 @@ async function openBooks(page) {
     books,
     ages: page.getByRole("group", { name: /^What ages/ }).getByRole("checkbox"),
     age: (name) => page.getByRole("checkbox", { name, exact: true }),
-    show: page.getByRole("button", { name: "Show books" }),
+    show: page.locator(".books-filter-form").getByRole("button", { name: "Search", exact: true }),
     showAll: page.getByRole("button", { name: "Show all books", exact: true }),
     count: page.locator(".books-filter-count"),
     message: page.locator(".books-filter-message"),
@@ -40,7 +40,7 @@ async function openBooks(page) {
 
 const idsOf = (page, selector) => page.locator(selector).evaluateAll((cards) => cards.map((card) => card.id));
 
-test("filters only when Show books is chosen, and only by what's checked", async ({ page }) => {
+test("filters only when Search is chosen, and only by what's checked", async ({ page }) => {
   const books = await openBooks(page);
   await expect(books.showAll).toBeHidden();
   await expect(books.ages).toHaveCount(14);
@@ -82,7 +82,7 @@ test("books in the two parents' lists don't come up for a child's age", async ({
 test("the filter starts closed, and closing it keeps the results and the way back", async ({ page }) => {
   await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
   const toggle = page.locator(".books-filter-toggle");
-  const show = page.getByRole("button", { name: "Show books" });
+  const show = page.locator(".books-filter-form").getByRole("button", { name: "Search", exact: true });
   await expect(toggle).toHaveText("Filter book suggestions by age");
   await expect(show).toBeHidden();
 
@@ -129,25 +129,25 @@ test("Show all books puts every book back where it was", async ({ page }) => {
   await expect(page.locator(".books-filter-form :checked")).toHaveCount(0);
 });
 
-test("Clear and show all books unchecks the ages, and brings back all books if filtered", async ({ page }) => {
+test("Reset to all books unchecks the ages, and brings back all books if filtered", async ({ page }) => {
   const books = await openBooks(page);
-  const clearAndShowAll = page.getByRole("button", { name: "Clear and show all books" });
+  const reset = page.getByRole("button", { name: "Reset to all books" });
   const checked = page.locator(".books-filter-form :checked");
   await books.age("4").check();
-  await clearAndShowAll.click();
+  await reset.click();
   await expect(checked).toHaveCount(0);
 
   await books.age("4").check();
   await books.show.click();
   await expect(page.locator(".books-filter-sections")).toBeHidden();
-  await clearAndShowAll.click();
+  await reset.click();
   await expect(checked).toHaveCount(0);
   await expect(page.locator(".books-filter-results")).toBeHidden();
   await expect(page.locator(".books-filter-status")).toHaveText("Selection cleared. Showing all books.");
   expect(await idsOf(page, SECTION_CARDS)).toEqual(books.books.map((book) => book.id));
 });
 
-test("Show books with no age checked shows all books", async ({ page }) => {
+test("Search with no age checked shows all books", async ({ page }) => {
   const books = await openBooks(page);
   const status = page.locator(".books-filter-status");
   await books.show.click();

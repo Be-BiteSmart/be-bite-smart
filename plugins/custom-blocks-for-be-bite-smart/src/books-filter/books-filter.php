@@ -76,8 +76,8 @@ function render_books_filter_block( $attributes, $content ) {
                         </div>
                     </fieldset>
                     <div class="books-filter-buttons">
-                        <button type="submit" class="books-filter-submit"><?php esc_html_e( 'Show books', 'custom-blocks' ); ?></button>
-                        <button type="button" class="books-filter-reset"><?php esc_html_e( 'Clear and show all books', 'custom-blocks' ); ?></button>
+                        <button type="submit" class="books-filter-submit"><?php esc_html_e( 'Search', 'custom-blocks' ); ?></button>
+                        <button type="button" class="books-filter-reset"><?php esc_html_e( 'Reset to all books', 'custom-blocks' ); ?></button>
                     </div>
                     <p class="books-filter-status" role="status"></p>
                 </div>

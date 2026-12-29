@@ -402,7 +402,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 ## 2026-12-28 — Filter the Books page by age
 
-**What it does and why:** parents can check who they want books for (1 to 12, Teens, Parents), choose "Show books", and get one list of matches. This replaces the separate Younger and Older Children sections, which made them guess which one fit. Without filtering, they see For Children and two parents' lists (see "Changed on 2026-12-29" below).
+**What it does and why:** parents can check who they want books for (1 to 12, Teens, Parents), choose "Search", and get one list of matches. This replaces the separate Younger and Older Children sections, which made them guess which one fit. Without filtering, they see For Children and two parents' lists (see "Changed on 2026-12-29" below).
 
 - Books have a new Ages checklist in the editor sidebar (`_bitesmart_book_ages`). For children's books these are the ages it suits with a parent reading along; books written for adults have only Parents checked.
 - New block `custom/books-filter`, which goes around the page's ordinary headings and lists.
@@ -422,7 +422,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - Giving the shareable adult books children's ages was rejected: a 370-page book shouldn't come up for a 3 year old.
 - Content on local: three books made for children moved from All Ages to Children, *Doggie Language* and *Canine Body Language* set to Parents only, and the Books page, Kids page and menu reworded. The section's link is now `#parents-shared`, not `#all-ages`. Previous versions: `app/parents-lists-backup-2026-12-29.json`.
 - The filter is now a "Filter book suggestions by age" bar that starts closed, like the Learning Hub's "Filter by topic", for visitors who'd rather browse. "Show all books" moved next to the results, so closing the bar doesn't hide it.
-- "Clear and show all books", next to "Show books", unchecks every age and brings back all books, like the Learning Hub's "Clear topics". "Show books" with no age checked does the same.
+- "Reset to all books", next to "Search", unchecks every age and brings back all books, like the Learning Hub's "Clear topics". "Search" with no age checked does the same.
 
 **Known limit:** once a book has been saved as Children, a page still using the old Younger or Older lists no longer shows it. Update the content soon after the code goes live.
 
