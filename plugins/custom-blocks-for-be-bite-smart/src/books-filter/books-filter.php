@@ -56,7 +56,7 @@ function render_books_filter_block( $attributes, $content ) {
         <form class="books-filter-form" hidden>
             <details class="books-filter-details">
                 <summary class="books-filter-toggle">
-                    <span><?php esc_html_e( 'Find books by age', 'custom-blocks' ); ?></span>
+                    <span><?php esc_html_e( 'Filter book suggestions by age', 'custom-blocks' ); ?></span>
                     <svg class="books-filter-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
                         <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>

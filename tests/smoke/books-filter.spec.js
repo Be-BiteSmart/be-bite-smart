@@ -83,7 +83,7 @@ test("the filter starts closed, and closing it keeps the results and the way bac
   await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
   const toggle = page.locator(".books-filter-toggle");
   const show = page.getByRole("button", { name: "Show books" });
-  await expect(toggle).toHaveText("Find books by age");
+  await expect(toggle).toHaveText("Filter book suggestions by age");
   await expect(show).toBeHidden();
 
   await toggle.focus();
