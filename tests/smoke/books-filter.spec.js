@@ -29,7 +29,7 @@ async function openBooks(page) {
     ages: page.getByRole("group", { name: /^What ages/ }).getByRole("checkbox"),
     age: (name) => page.getByRole("checkbox", { name, exact: true }),
     show: page.getByRole("button", { name: "Show books" }),
-    showAll: page.getByRole("button", { name: "Show all books" }),
+    showAll: page.getByRole("button", { name: "Show all books", exact: true }),
     count: page.locator(".books-filter-count"),
     message: page.locator(".books-filter-message"),
     /** IDs of the books that should be found, in page order. */
@@ -94,7 +94,7 @@ test("the filter starts closed, and closing it keeps the results and the way bac
   await expect(show).toBeHidden();
   await expect(page.locator(RESULT_CARDS)).not.toHaveCount(0);
 
-  await page.getByRole("button", { name: "Show all books" }).click();
+  await page.getByRole("button", { name: "Show all books", exact: true }).click();
   await expect(page.locator(".books-filter-sections")).toBeVisible();
   await expect(toggle).toBeFocused();
 });
@@ -129,18 +129,18 @@ test("Show all books puts every book back where it was", async ({ page }) => {
   await expect(page.locator(".books-filter-form :checked")).toHaveCount(0);
 });
 
-test("Clear selection unchecks the ages, and brings back all books if filtered", async ({ page }) => {
+test("Clear and show all books unchecks the ages, and brings back all books if filtered", async ({ page }) => {
   const books = await openBooks(page);
-  const clearSelection = page.getByRole("button", { name: "Clear selection" });
+  const clearAndShowAll = page.getByRole("button", { name: "Clear and show all books" });
   const checked = page.locator(".books-filter-form :checked");
   await books.age("4").check();
-  await clearSelection.click();
+  await clearAndShowAll.click();
   await expect(checked).toHaveCount(0);
 
   await books.age("4").check();
   await books.show.click();
   await expect(page.locator(".books-filter-sections")).toBeHidden();
-  await clearSelection.click();
+  await clearAndShowAll.click();
   await expect(checked).toHaveCount(0);
   await expect(page.locator(".books-filter-results")).toBeHidden();
   await expect(page.locator(".books-filter-status")).toHaveText("Selection cleared. Showing all books.");
