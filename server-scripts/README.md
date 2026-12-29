@@ -212,7 +212,7 @@ Once it completes, staging will reflect current production content with Wordfenc
 
 ### 7. Checking, pulling and pushing staging's DB from your machine
 
-Another admin edits posts directly on staging. Pulling and pushing each replace a **whole database**; neither one merges. The scripts are in `local-only-scripts/`, and the site must be started in Local. **[Its README](../local-only-scripts/README.md) covers setup on your computer, undoing a copy, and error messages.**
+Another admin edits posts directly on staging. Pulling and pushing each **replace** the other side's database; neither one merges. The one exception is that a push leaves staging's user accounts alone. The scripts are in `local-only-scripts/`, and the site must be started in Local. **[Its README](../local-only-scripts/README.md) covers setup on your computer, undoing a copy, and error messages.**
 
 **Routine:**
 1. `./pull-staging-db.sh` **before** starting local work, to bring down the other admin's edits and account.
@@ -227,7 +227,7 @@ If staging is edited between the list and the import, the server refuses the pus
 
 **What the list can't tell you:**
 - It covers posts, pages, media, menus and templates. Settings, users, comments, categories and permanent deletions are not listed.
-- A push replaces user accounts, so a password changed on staging after your pull reverts.
+- A push never changes staging's user accounts, passwords or roles. Create accounts on staging, then pull: one that exists only on local isn't copied, and its posts would show the wrong author or none on staging. A pull does replace local's accounts with staging's.
 - Editor names are a best guess for content without revisions (guides, guide chapters, media), and can show as "unknown". The times are reliable.
 - "Being edited right now" uses WordPress's edit lock, which can linger for a couple of minutes or miss a sleeping laptop.
 - An edit saved during the few seconds of the import itself can still be lost.
