@@ -18,8 +18,8 @@
  *   Topic renamed                        questions            question pages
  *   Guide Chapter                        guide, questions     both
  *   Citation, or Guide Section renamed   guide                Guide page
- *   Book                                 books                none
- *   Coloring Book, or Series renamed     coloring_books       none
+ *   Book                                 books                pages with books (Books, Kids)
+ *   Coloring Book, or Series renamed     coloring_books       pages with coloring books (Downloads)
  *   Text in TranslatePress's editor      guide, questions     both
  *   Spanish on the Review Q&As screen    questions            question pages, Spanish only
  *   Drafts                               none                 none
@@ -70,19 +70,44 @@ function bitesmart_bump_card_lists( array $lists ) {
 }
 
 /**
+ * @param WP_Post $page
+ * @return string[] The lists this page shows, going by its blocks.
+ */
+function bitesmart_card_lists_on_page( WP_Post $page ) {
+    $blocks = array(
+        'custom/learning-search'     => 'questions',
+        'custom/learning-browse'     => 'questions',
+        'custom/qa-entry'            => 'questions',
+        'custom/books-list'          => 'books',
+        'custom/book'                => 'books',
+        'custom/coloring-books-list' => 'coloring_books',
+        'custom/coloring-book'       => 'coloring_books',
+    );
+    // The Guide page uses the question search block, set to show chapters.
+    if ( str_contains( $page->post_content, '"stageSlug":"guide"' ) ) {
+        $blocks['custom/learning-search'] = 'guide';
+    }
+
+    $lists = array();
+    foreach ( $blocks as $block => $list ) {
+        if ( has_block( $block, $page ) ) {
+            $lists[] = $list;
+        }
+    }
+    return $lists;
+}
+
+/**
  * Clear WP Super Cache's saved copies of the pages that show these lists. By
  * itself it only clears an edited post's own page, so the lists would stay old
  * until their saved copies expire.
  *
  * Pages are found by their blocks, so new ones are included automatically.
  *
- * @param string[]      $lists   Only 'questions' and 'guide' have pages to clear.
+ * @param string[]      $lists
  * @param string[]|null $locales TranslatePress codes, '' for English. All by default.
  */
 function bitesmart_clear_card_list_pages( array $lists, $locales = null ) {
-    if ( ! array_intersect( array( 'questions', 'guide' ), $lists ) ) {
-        return;
-    }
     if ( ! function_exists( 'wpsc_delete_url_cache' ) || ! function_exists( 'get_supercache_dir' ) ) {
         return; // WP Super Cache is off
     }
@@ -92,11 +117,7 @@ function bitesmart_clear_card_list_pages( array $lists, $locales = null ) {
     }
 
     foreach ( get_posts( array( 'post_type' => 'page', 'numberposts' => -1 ) ) as $page ) {
-        if ( ! has_block( 'custom/learning-search', $page ) && ! has_block( 'custom/learning-browse', $page ) && ! has_block( 'custom/qa-entry', $page ) ) {
-            continue;
-        }
-        $shows = str_contains( $page->post_content, '"stageSlug":"guide"' ) ? 'guide' : 'questions';
-        if ( ! in_array( $shows, $lists, true ) ) {
+        if ( ! array_intersect( bitesmart_card_lists_on_page( $page ), $lists ) ) {
             continue;
         }
         $url = get_permalink( $page );

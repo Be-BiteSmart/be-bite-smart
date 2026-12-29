@@ -381,8 +381,8 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 | A question, its topics or stages, or a topic's name | Questions | Pages that show questions |
 | A guide chapter | Guide and questions | Both (questions show chapter titles) |
 | A citation, or a guide section's name | Guide | The Guide |
-| A book | Books | None |
-| A coloring book, or a series name | Coloring books | None |
+| A book | Books | Pages that show books (Books and Kids) |
+| A coloring book, or a series name | Coloring books | Pages that show coloring books (Downloads) |
 | Text in TranslatePress's editor | Guide and questions | Both (it can change text on any page) |
 | Spanish on the Review Q&As screen | Questions | Spanish pages that show questions |
 | A draft, or an episode or resource (not listed now) | None | None |
@@ -396,8 +396,6 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 - **It runs once, at the end of the request,** because the editor saves the answer and topics after WordPress announces the save. Sooner could store the old version again.
 - **Pages are found by their blocks,** so new pages need no list to maintain.
 
-All of it is in `src/learning-search/card-list-cache.php`, with this table at the top. It replaces code spread over several files. A new kind of content shown in a list needs a line in `bitesmart_card_lists_showing()`.
-
-**Known gap:** a book or coloring book edit remakes its list, but the saved Books and Downloads pages aren't cleared, so visitors see it once those copies expire. It was like this before.
+All of it is in `src/learning-search/card-list-cache.php`, with this table at the top. It replaces code spread over several files. A new kind of content shown in a list needs a line in `bitesmart_card_lists_showing()`, and a new block that shows a list needs one in `bitesmart_card_lists_on_page()`.
 
 **On deploy:** changes made directly in the database, including a database push, don't trigger any of this. Clear the WP Super Cache page cache by hand then.

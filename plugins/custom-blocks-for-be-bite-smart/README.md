@@ -82,8 +82,10 @@ this. The table at its top shows what each kind of change refreshes.
 - **Showing a new kind of content in a list?** Add it to
   `bitesmart_card_lists_showing()`, or the list can stay old for up to a day.
 - **Adding a new list?** Give it its own version number instead of sharing one.
+- **Showing a list with a new block?** Add the block to
+  `bitesmart_card_lists_on_page()`, or pages with it won't be cleared.
 - **An edit isn't showing?** Check while logged out, since only visitors get
-  saved pages. Book and coloring book edits don't clear their saved pages.
+  saved pages.
 - **Changed the database directly, or pushed one?** Nothing refreshes by itself.
   Run `bitesmart_bump_card_lists()` for the lists affected, then clear WP Super
   Cache.
