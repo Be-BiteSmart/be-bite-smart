@@ -184,10 +184,13 @@
   font-weight: 600;
 }
 
-.learning-search-topic-option {
+.learning-search-topic-option:not([hidden]) {
   display: flex;
   align-items: flex-start;
   gap: 10px;
+}
+
+.learning-search-topic-option {
   padding: 10px 0;
   line-height: 1.5;
   cursor: pointer;

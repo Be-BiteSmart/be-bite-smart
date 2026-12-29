@@ -710,7 +710,8 @@ function bitesmart_render_learning_search_type_filter( array $cards ) {
  * custom/learning-browse list; see src/shared/topic-filter.js.
  *
  * Only offers topics that this page's cards have, and only shows when there are
- * two or more. Starts hidden, because it needs JS; view.js shows it.
+ * two or more. Starts hidden, because it needs JS; view.js shows it, and during
+ * a search narrows it to the topics of the questions found.
  *
  * @param array  $cards       From bitesmart_build_stage_card_list().
  * @param string $instance_id Unique-per-block-instance DOM id.

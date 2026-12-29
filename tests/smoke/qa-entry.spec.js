@@ -193,7 +193,7 @@ test.describe("filter by topic", () => {
   test("checked topics narrow the search results too", async ({ page }) => {
     const { status } = await openTopics(page);
     const results = page.locator(".learning-search-results > *");
-    await page.getByRole("searchbox", { name: "Search", exact: true }).fill("growl");
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill("leash");
     await expect(results).not.toHaveCount(0);
     const all = await results.count();
 
@@ -208,6 +208,37 @@ test.describe("filter by topic", () => {
     await page.getByRole("button", { name: "Clear search" }).click();
     await expect(walks).toBeChecked();
     await expect(status).toHaveText(/^\d+ results?$/);
+  });
+
+  test("a search narrows the topics to those of the questions it found", async ({ page }) => {
+    const { boxes, status } = await openTopics(page);
+    const search = page.getByRole("searchbox", { name: "Search", exact: true });
+    const labels = () => page.locator(".learning-search-topic-option:visible").allInnerTexts();
+    const before = await labels();
+
+    await search.fill("leash");
+    await expect(status).toHaveText(/result/);
+    await expect.poll(async () => (await labels()).length).toBeLessThan(before.length);
+
+    // Each number shown is how many results that topic leaves.
+    for (const label of await labels()) {
+      const [, name, total] = label.match(/^(.*) \((\d+)\)$/);
+      const box = page.getByRole("checkbox", { name: label, exact: true });
+      await box.check();
+      await expect(page.locator(".learning-search-results > *"), name).toHaveCount(Number(total));
+      await box.uncheck();
+    }
+
+    // A checked topic stays when a new search has none of it, so it can be unchecked.
+    await boxes.first().check();
+    await search.fill("zzzzqqqq");
+    await expect(boxes).toHaveCount(1);
+    await expect(boxes).toBeChecked();
+    await boxes.uncheck();
+    await expect(boxes).toBeVisible();
+
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect.poll(labels).toEqual(before);
   });
 
   test("Escape closes the topic list and keeps what was checked", async ({ page }) => {

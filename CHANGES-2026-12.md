@@ -363,6 +363,7 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 - Janet split the proposed "Mealtimes, crying and walks": mealtimes joined Common high-risk situations; Crying and noise, and Walks, are their own topics.
 - Rejected: a page per topic (more upkeep, can't combine topics), and everything checked at the start like the type filter (many clicks to see one topic).
 - **After a Bite uses the topic (same day).** Janet felt a bite isn't a stage, and that parents whose child hasn't been bitten would skip a topic called "After a bite". The topic is now "Why dog bites matter". The page stays, for families who need help fast, and lists every question with that topic, so editors tick one thing. It has no filter button, since its questions all share the topic. The topic's slug stays `after-a-bite`; renaming the topic is safe, changing its slug empties the page. The After A Bite stage remains only as a choice in the search block's settings and was removed from the 10 questions.
+- **Topics follow the search (same day).** During a search, only topics of the questions found are offered, with counts to match, all worked out in the browser. A topic already checked stays, even at 0, so it can be unchecked. If a search finds nothing and no topic is checked, the button hides too.
 - Topic names stay in English on the Spanish pages for now (Janet's call).
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. The topics on each question are in the database, so they arrive with the database push.

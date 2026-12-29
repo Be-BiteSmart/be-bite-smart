@@ -72,10 +72,13 @@ function setPersistentListsHidden(hidden) {
 // The "Filter by topic" button, its panel and "Clear topics". The filtering
 // itself happens in render() below and in browse.js, on the checkboxes' change
 // events.
+//
+// Returns showTopicsFor(cards), which narrows the list to the topics those
+// cards have and updates the number beside each one.
 function initTopicFilter(block) {
   const filter = block.querySelector(".learning-search-topic-filter");
   if (!filter) {
-    return;
+    return () => {};
   }
 
   const toggle = filter.querySelector(".learning-search-topic-toggle");
@@ -116,8 +119,27 @@ function initTopicFilter(block) {
     checked[0]?.dispatchEvent(new Event("change", { bubbles: true }));
   });
 
+  const options = Array.from(panel.querySelectorAll(".learning-search-topic-option"), (option) => ({
+    option,
+    checkbox: option.querySelector("input"),
+    total: option.querySelector(".learning-search-topic-total"),
+  }));
+
+  function showTopicsFor(cards) {
+    options.forEach(({ option, checkbox, total }) => {
+      const id = Number(checkbox.value);
+      const found = cards.filter((card) => card.topics.includes(id)).length;
+      total.textContent = `(${found})`;
+      // A checked topic stays, even at 0, so it can still be unchecked.
+      option.hidden = found === 0 && !checkbox.checked;
+    });
+    // Nothing to choose from when a search finds nothing. Also what first shows
+    // the filter: it's hidden in the HTML because it does nothing without JS.
+    filter.hidden = options.every(({ option }) => option.hidden);
+  }
+
   updateSelected();
-  filter.hidden = false; // hidden in the HTML because it does nothing without JS
+  return showTopicsFor;
 }
 
 function initLearningSearchBlock(block) {
@@ -184,6 +206,20 @@ function initLearningSearchBlock(block) {
     const countKey = count === 1 ? "results-count-one" : "results-count-other";
     const countFallback = count === 1 ? "1 result" : "{count} results";
     status.textContent = stringFor(countKey, countFallback).replace("{count}", count);
+  }
+
+  // Set up before render() can run, and shown with every topic to start with.
+  const showTopicsFor = initTopicFilter(block);
+  showTopicsFor(cards);
+
+  // Called when the search text changes, not when a topic is checked: that
+  // doesn't change what the search found, and a topic just unchecked at 0
+  // shouldn't vanish from under the visitor's cursor or keyboard focus.
+  function updateTopics() {
+    const trimmed = input.value.trim();
+    showTopicsFor(
+      trimmed.length < MIN_QUERY_LENGTH ? cards : fuse.search(trimmed).map(({ item }) => item),
+    );
   }
 
   function render(query) {
@@ -300,6 +336,7 @@ function initLearningSearchBlock(block) {
     input.value = "";
     updateClearButton();
     render("");
+    updateTopics();
     input.focus(); // so the parent can immediately type a new search
   }
 
@@ -360,7 +397,10 @@ function initLearningSearchBlock(block) {
   input.addEventListener("input", () => {
     updateClearButton();
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => render(input.value), DEBOUNCE_MS);
+    debounceTimer = setTimeout(() => {
+      render(input.value);
+      updateTopics();
+    }, DEBOUNCE_MS);
     clearTimeout(logDebounceTimer);
     logDebounceTimer = setTimeout(maybeLogZeroResult, LOG_DEBOUNCE_MS);
   });
@@ -381,7 +421,6 @@ function initLearningSearchBlock(block) {
     clearButton.addEventListener("click", clearSearch);
   }
 
-  initTopicFilter(block);
   updateClearButton(); // covers a value restored by browser autofill/back-forward cache on load
 }
 
