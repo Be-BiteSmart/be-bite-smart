@@ -57,6 +57,8 @@ function GuideChapterPanel() {
   const languages = getSiteLanguages();
   const videos = meta._bitesmart_chapter_videos_by_lang || {};
   const videosPart2 = meta._bitesmart_chapter_videos_part2_by_lang || {};
+  const audio = meta._bitesmart_chapter_audio_by_lang || {};
+  const audioPart2 = meta._bitesmart_chapter_audio_part2_by_lang || {};
   const keywords = meta._bitesmart_chapter_keywords_by_lang || {};
 
   const updateMeta = (key, value) => setMeta({ ...meta, [key]: value });
@@ -64,6 +66,10 @@ function GuideChapterPanel() {
     updateMeta("_bitesmart_chapter_videos_by_lang", { ...videos, [code]: url });
   const setVideoPart2Url = (code, url) =>
     updateMeta("_bitesmart_chapter_videos_part2_by_lang", { ...videosPart2, [code]: url });
+  const setAudioUrl = (code, url) =>
+    updateMeta("_bitesmart_chapter_audio_by_lang", { ...audio, [code]: url });
+  const setAudioPart2Url = (code, url) =>
+    updateMeta("_bitesmart_chapter_audio_part2_by_lang", { ...audioPart2, [code]: url });
   const setKeywords = (code, text) =>
     updateMeta("_bitesmart_chapter_keywords_by_lang", { ...keywords, [code]: text });
   // Tokens in, comma-string out — storage/sanitize/REST schema on this meta
@@ -189,6 +195,38 @@ function GuideChapterPanel() {
         value: videosPart2[lang.code] || "",
         onChange: (val) => setVideoPart2Url(lang.code, val),
         placeholder: "https://vimeo.com/123456789",
+      }),
+    ),
+
+    el("hr", { style: { margin: "16px 0" } }),
+
+    el("p", { style: { fontWeight: 600, marginBottom: 4 } }, __("Audio (optional)", "custom-blocks")),
+    el(
+      "p",
+      { className: "components-base-control__help", style: { marginTop: 0 } },
+      __(
+        "The MP3 version of each video, for the “Listen” option in the Guide's playlist. Use the bbs-audio link, not the bbs-downloads one. A chapter without audio is left out of the Listen list.",
+        "custom-blocks",
+      ),
+    ),
+    ...languages.map((lang) =>
+      el(TextControl, {
+        key: `audio-${lang.code}`,
+        type: "url",
+        label: `${__("MP3 link", "custom-blocks")} (${lang.name})`,
+        value: audio[lang.code] || "",
+        onChange: (val) => setAudioUrl(lang.code, val),
+        placeholder: `https://…/guide-audio/${lang.code}/01.mp3`,
+      }),
+    ),
+    ...languages.map((lang) =>
+      el(TextControl, {
+        key: `audio-part2-${lang.code}`,
+        type: "url",
+        label: `${__("Part 2 MP3 link", "custom-blocks")} (${lang.name})`,
+        value: audioPart2[lang.code] || "",
+        onChange: (val) => setAudioPart2Url(lang.code, val),
+        placeholder: `https://…/guide-audio/${lang.code}/08-part-2.mp3`,
       }),
     ),
 

@@ -94,20 +94,26 @@ function bitesmart_guide_chapter_anchor_id( $chapter_post ) {
  * Shared by the chapter row below and custom/guide-video-playlist.
  *
  * @param int $chapter_id
- * @return array<int, array{ids: array<string, string>, seconds: array<string, int>}>
+ * @return array<int, array{ids: array<string, string>, seconds: array<string, int>, audio: array<string, string>}>
  *     ids: lang code => Vimeo ID. seconds: lang code => length, for the videos
- *     whose length is known (see video-lengths.php).
+ *     whose length is known (see video-lengths.php). audio: lang code => MP3
+ *     link, empty if the part has no audio version.
  */
 function bitesmart_guide_chapter_video_parts( $chapter_id ) {
-    $meta_keys = array( '_bitesmart_chapter_videos_by_lang', '_bitesmart_chapter_videos_part2_by_lang' );
+    $meta_keys = array(
+        '_bitesmart_chapter_videos_by_lang'       => '_bitesmart_chapter_audio_by_lang',
+        '_bitesmart_chapter_videos_part2_by_lang' => '_bitesmart_chapter_audio_part2_by_lang',
+    );
     $lengths   = bitesmart_guide_chapter_video_seconds( $chapter_id );
 
     $parts = array();
-    foreach ( $meta_keys as $meta_key ) {
-        $videos = get_post_meta( $chapter_id, $meta_key, true );
+    foreach ( $meta_keys as $video_key => $audio_key ) {
+        $videos = get_post_meta( $chapter_id, $video_key, true );
         $ids    = bitesmart_vimeo_ids_by_lang_map( is_array( $videos ) ? $videos : array() );
         if ( $ids ) {
+            $audio   = get_post_meta( $chapter_id, $audio_key, true );
             $parts[] = array(
+                'audio'   => is_array( $audio ) ? array_filter( $audio ) : array(),
                 'ids'     => $ids,
                 'seconds' => array_filter( array_map(
                     function ( $id ) use ( $lengths ) {

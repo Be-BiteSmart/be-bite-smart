@@ -18,6 +18,7 @@ import { applyLanguagePlaceholder, langName, normalizeLangCode } from "./shared/
 const FALLBACK_COPY = {
   title: "Change language?",
   message: "The video will restart in {language}.",
+  messageAudio: "The audio will restart in {language}.",
   confirm: "Switch to {language}",
   cancel: "Cancel",
 };
@@ -28,12 +29,13 @@ function getTemplateText(className) {
   );
 }
 
-function buildDialogCopy(targetLang) {
+function buildDialogCopy(targetLang, isAudio) {
   const targetName = langName(normalizeLangCode(targetLang));
 
   const title = getTemplateText("lang-restart-dialog-title") ?? FALLBACK_COPY.title;
-  const messageTemplate =
-    getTemplateText("lang-restart-dialog-message") ?? FALLBACK_COPY.message;
+  const messageTemplate = isAudio
+    ? (getTemplateText("lang-restart-dialog-message-audio") ?? FALLBACK_COPY.messageAudio)
+    : (getTemplateText("lang-restart-dialog-message") ?? FALLBACK_COPY.message);
   const confirmTemplate =
     getTemplateText("lang-restart-dialog-confirm") ?? FALLBACK_COPY.confirm;
   const cancel = getTemplateText("lang-restart-dialog-cancel") ?? FALLBACK_COPY.cancel;
@@ -177,16 +179,17 @@ function close(confirmed) {
 /**
  * @param {string} targetLang Language code to switch to if confirmed.
  * @param {HTMLElement} [triggerEl] Control to restore focus to on close.
+ * @param {{isAudio?: boolean}} [options] isAudio: say "audio" instead of "video".
  * @returns {Promise<boolean>}
  */
-export function confirmLanguageRestart(targetLang, triggerEl) {
+export function confirmLanguageRestart(targetLang, triggerEl, { isAudio = false } = {}) {
   ensureModal();
 
   if (finishPromise) {
     return Promise.resolve(false);
   }
 
-  const copy = buildDialogCopy(targetLang);
+  const copy = buildDialogCopy(targetLang, isAudio);
   titleEl.textContent = copy.title;
   messageEl.textContent = copy.message;
   cancelBtn.textContent = copy.cancel;

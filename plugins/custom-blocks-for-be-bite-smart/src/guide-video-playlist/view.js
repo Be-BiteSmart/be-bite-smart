@@ -4,6 +4,7 @@ import { showLangStatus } from "../shared/lang-status.js";
 import { showVideoLength } from "../shared/video-lengths.js";
 import { playInsteadOfCard, setCardLang, vimeoSrc } from "../shared/video-title-card.js";
 import { confirmLanguageRestart } from "../video-lang-restart-modal.js";
+import { createAudioPlayer } from "./audio.js";
 
 // Front end for custom/guide-video-playlist (markup: guide-video-playlist.php).
 //
@@ -12,20 +13,26 @@ import { confirmLanguageRestart } from "../video-lang-restart-modal.js";
 // is reused for every video instead of being replaced: the browser keeps
 // allowing sound after that first play, which is what lets the next chapter
 // start by itself.
+//
+// "Listen" (only there if a chapter has audio) swaps the video for an audio
+// player, audio.js. The list, language and current chapter are shared.
 
 const EMBED_OPTIONS = { title: false, byline: false, portrait: false };
 
 function initPlaylist(block) {
   const frame = block.querySelector(".guide-video-playlist-frame");
-  const card = frame?.querySelector(".guide-video-card");
+  let card = frame?.querySelector(".guide-video-card");
   const list = block.querySelector(".guide-video-playlist-list");
   const nowTitle = block.querySelector(".guide-video-playlist-now-title");
   const picker = block.querySelector(".episode-lang-picker");
   const items = Array.from(block.querySelectorAll(".guide-video-playlist-item"));
+  const modeButtons = Array.from(block.querySelectorAll(".guide-video-playlist-mode button"));
+  const audioPanel = block.querySelector(".guide-video-playlist-audio"); // null without audio
   if (!card || !items.length) return;
 
   let lang = block.dataset.lang;
   let current = 0;
+  let isListening = false;
   let iframe = null; // null until the visitor first plays something
   let player = null; // null until Vimeo's script has loaded
   let isPlaying = false;
@@ -35,8 +42,12 @@ function initPlaylist(block) {
   // A video without the chosen language uses the first one it has, matching
   // bitesmart_guide_video_shown_lang() in PHP.
   function shownLang(item, wanted = lang) {
-    const videos = JSON.parse(item.dataset.videos);
-    return videos[wanted] ? wanted : Object.keys(videos)[0];
+    const files = JSON.parse(isListening ? item.dataset.audio : item.dataset.videos);
+    return files[wanted] ? wanted : Object.keys(files)[0];
+  }
+
+  function audioUrl(item, wanted = lang) {
+    return JSON.parse(item.dataset.audio)[shownLang(item, wanted)];
   }
 
   function videoId(item, wanted = lang) {
@@ -87,6 +98,28 @@ function initPlaylist(block) {
     }
   }
 
+  /** A fresh copy of a chapter's title card, in the language it's shown in. */
+  function titleCard(item) {
+    const template = item.parentElement.querySelector("template");
+    const copy = template.content.firstElementChild.cloneNode(true);
+    setCardLang(copy, shownLang(item));
+    return copy;
+  }
+
+  function loadAudio(shouldPlay) {
+    const item = items[current];
+    const titleNodes = titleCard(item).querySelectorAll(".guide-video-card-text");
+    audio.load(audioUrl(item), itemTitle(item), titleNodes, shouldPlay);
+  }
+
+  function stopVideo() {
+    latestLoad++; // a video still loading must not start playing
+    isLoading = false;
+    isPlaying = false;
+    if (player) player.pause().catch((error) => console.error("Guide playlist:", error));
+    else if (iframe) iframe.src = vimeoSrc(loadedId, false);
+  }
+
   // Scrolls only the list's own box, so the page never moves by itself.
   function keepInListView(item) {
     const box = list.getBoundingClientRect();
@@ -95,28 +128,84 @@ function initPlaylist(block) {
     else if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
   }
 
+  function itemTitle(item) {
+    return item.querySelector(".guide-video-playlist-item-title").textContent;
+  }
+
   function select(index, shouldPlay) {
     current = index;
     const item = items[index];
-    const title = item.querySelector(".guide-video-playlist-item-title").textContent;
+    const title = itemTitle(item);
 
     items.forEach((el) => el.removeAttribute("aria-current"));
     item.setAttribute("aria-current", "true");
     if (nowTitle.textContent !== title) nowTitle.textContent = title;
     keepInListView(item);
+    if (isListening) {
+      loadAudio(shouldPlay);
+      return;
+    }
     load(videoId(item), shouldPlay);
-    iframe.title = title;
+    if (iframe) iframe.title = title;
   }
+
+  /** The next one that can be played, or -1. Not every chapter has audio. */
+  function nextIndex(from) {
+    return items.findIndex((item, i) => i >= from && (!isListening || item.dataset.audio));
+  }
+
+  function playNext() {
+    const next = nextIndex(current + 1);
+    if (next !== -1) select(next, true);
+  }
+
+  const audio = audioPanel && createAudioPlayer(audioPanel, { onEnded: playNext });
+
+  // Keeps the chapter, but never starts playing by itself.
+  function setListening(listening) {
+    if (listening === isListening) return;
+    isListening = listening;
+
+    if (isListening) stopVideo();
+    else audio.pause();
+
+    modeButtons.forEach((button) => {
+      button.setAttribute("aria-pressed", String((button.dataset.mode === "listen") === isListening));
+    });
+    audioPanel.hidden = !isListening;
+    frame.hidden = isListening;
+    items.forEach((item) => {
+      item.parentElement.hidden = isListening && !item.dataset.audio;
+      if (!item.parentElement.hidden) showVideoLength(item, shownLang(item));
+    });
+
+    // From a chapter without audio: on to the next one that has it, or the first.
+    const index = nextIndex(current);
+    select(index === -1 ? nextIndex(0) : index, false);
+
+    if (!isListening && !iframe) {
+      const newCard = titleCard(items[current]);
+      card.replaceWith(newCard);
+      card = newCard;
+    }
+  }
+
+  modeButtons.forEach((button) => {
+    button.addEventListener("click", () => setListening(button.dataset.mode === "listen"));
+  });
 
   items.forEach((item, index) => {
     item.addEventListener("click", () => {
       select(index, true);
       // On phones the list sits below the player, which may be off screen.
-      frame.scrollIntoView({ block: "nearest" });
+      (isListening ? audioPanel : frame).scrollIntoView({ block: "nearest" });
     });
   });
 
-  card.addEventListener("click", () => select(0, true));
+  // On the frame, because the card is replaced after listening.
+  frame.addEventListener("click", (event) => {
+    if (event.target.closest(".guide-video-card")) select(current, true);
+  });
 
   // Same behavior as episodes and video quotes (video-toggle.js): once a video
   // has been started, changing language restarts it, so ask first.
@@ -130,15 +219,25 @@ function initPlaylist(block) {
       return;
     }
 
-    // False if this video has no version in that language: it just carries on.
-    const restarts = iframe !== null && videoId(items[current], newLang) !== loadedId;
-    if (restarts && !(await confirmLanguageRestart(newLang, segment))) return;
+    // False if this chapter has no version in that language: it just carries on.
+    const restarts = isListening
+      ? audio.wouldRestart(audioUrl(items[current], newLang))
+      : iframe !== null && videoId(items[current], newLang) !== loadedId;
+    if (restarts && !(await confirmLanguageRestart(newLang, segment, { isAudio: isListening }))) {
+      return;
+    }
 
     lang = newLang;
     setActiveLang(picker, lang);
-    items.forEach((item) => showVideoLength(item, shownLang(item)));
-    setCardLang(card, shownLang(items[0]));
-    load(videoId(items[current]), restarts || isPlaying);
+    items.forEach((item) => {
+      if (!item.parentElement.hidden) showVideoLength(item, shownLang(item));
+    });
+    if (isListening) {
+      loadAudio(restarts || audio.isPlaying());
+    } else {
+      setCardLang(card, shownLang(items[current]));
+      load(videoId(items[current]), restarts || isPlaying);
+    }
     showLangStatus(block, lang);
   });
 
@@ -160,7 +259,7 @@ function initPlaylist(block) {
     });
     player.on("ended", () => {
       isPlaying = false;
-      if (current < items.length - 1) select(current + 1, true);
+      if (!isListening) playNext();
     });
   }
 }

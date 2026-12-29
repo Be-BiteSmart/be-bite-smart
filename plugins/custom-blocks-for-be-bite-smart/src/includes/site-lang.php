@@ -518,6 +518,7 @@ function bitesmart_render_lang_restart_dialog_templates() {
     <div class="lang-restart-dialog-templates" aria-hidden="true" style="display:none;">
         <span class="lang-restart-dialog-title"><?php echo esc_html( $copy['title'] ); ?></span>
         <span class="lang-restart-dialog-message"><?php echo esc_html( $copy['message'] ); ?></span>
+        <span class="lang-restart-dialog-message-audio"><?php esc_html_e( 'The audio will restart in {language}.', 'custom-blocks' ); ?></span>
         <span class="lang-restart-dialog-confirm"><?php echo esc_html( $copy['confirm'] ); ?></span>
         <span class="lang-restart-dialog-cancel"><?php echo esc_html( $copy['cancel'] ); ?></span>
     </div>

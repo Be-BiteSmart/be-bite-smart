@@ -235,3 +235,145 @@ test.describe("Guide video playlist", () => {
     await expect(player(playlist)).toHaveAttribute("src", autoplaying(es));
   });
 });
+
+/** One minute of silence, as a WAV file: long enough not to end during a test. */
+function silence() {
+  const samples = 8000 * 60;
+  const wav = Buffer.alloc(44 + samples, 128);
+  wav.write("RIFF", 0);
+  wav.writeUInt32LE(36 + samples, 4);
+  wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16);
+  wav.writeUInt16LE(1, 20); // PCM
+  wav.writeUInt16LE(1, 22); // mono
+  wav.writeUInt32LE(8000, 24);
+  wav.writeUInt32LE(8000, 28);
+  wav.writeUInt16LE(1, 32);
+  wav.writeUInt16LE(8, 34);
+  wav.write("data", 36);
+  wav.writeUInt32LE(samples, 40);
+  return wav;
+}
+
+test.describe("Guide playlist: Listen", () => {
+  const listen = (playlist) => playlist.getByRole("button", { name: "Listen", exact: true });
+  const watch = (playlist) => playlist.getByRole("button", { name: "Watch", exact: true });
+  const audio = (playlist) => playlist.locator("audio");
+  const audioOf = async (item) => JSON.parse(await item.getAttribute("data-audio"));
+  const visibleItems = (playlist) => playlist.locator(".guide-video-playlist-item:visible");
+  const isPaused = (playlist) => audio(playlist).evaluate((el) => el.paused);
+  const finish = (playlist) => audio(playlist).evaluate((el) => el.dispatchEvent(new Event("ended")));
+  const expectPlaying = (playlist) => expect.poll(() => isPaused(playlist)).toBe(false);
+
+  /** The audio is replaced with silence, so nothing is asked of the real files. */
+  async function openWithAudio(page) {
+    page.audioRequests = [];
+    await page.route(/\.mp3/, (route) => {
+      page.audioRequests.push(route.request().url());
+      return route.fulfill({ contentType: "audio/wav", body: silence() });
+    });
+    const playlist = await openGuide(page);
+    test.skip(!(await listen(playlist).count()), "No chapter on this site has an audio link yet");
+    return playlist;
+  }
+
+  test("switching to Listen keeps the chapter, and loads nothing until it's played", async ({
+    page,
+  }) => {
+    const playlist = await openWithAudio(page);
+    await expect(audio(playlist)).toBeHidden();
+
+    await listen(playlist).click();
+    await expect(listen(playlist)).toHaveAttribute("aria-pressed", "true");
+    await expect(watch(playlist)).toHaveAttribute("aria-pressed", "false");
+    await expect(audio(playlist)).toBeVisible();
+    await expect(card(playlist)).toBeHidden();
+
+    const current = playlist.locator('[aria-current="true"]');
+    await expect(current).toBeVisible();
+    await expect(audio(playlist)).toHaveAttribute("src", (await audioOf(current)).en);
+    await expect(audio(playlist)).toHaveAttribute(
+      "aria-label",
+      await current.locator(".guide-video-playlist-item-title").textContent(),
+    );
+    await page.waitForLoadState("networkidle");
+    expect(page.audioRequests).toEqual([]);
+    expect(page.vimeoRequests).toEqual([]);
+  });
+
+  test("choosing a chapter plays it, and the next one follows when it ends", async ({ page }) => {
+    const playlist = await openWithAudio(page);
+    await listen(playlist).click();
+    await visibleItems(playlist).nth(1).click();
+    await expect(audio(playlist)).toHaveAttribute("src", (await audioOf(visibleItems(playlist).nth(1))).en);
+    await expectPlaying(playlist);
+    await expect(playlist.locator(".guide-video-playlist-now")).toBeVisible();
+
+    await finish(playlist);
+    const third = visibleItems(playlist).nth(2);
+    await expect(third).toHaveAttribute("aria-current", "true");
+    await expect(audio(playlist)).toHaveAttribute("src", (await audioOf(third)).en);
+    await expectPlaying(playlist);
+  });
+
+  test("switching stops the other player, and doesn't start anything", async ({ page }) => {
+    const playlist = await openWithAudio(page);
+    await listen(playlist).click();
+    const second = visibleItems(playlist).nth(1);
+    const title = await second.locator(".guide-video-playlist-item-title").textContent();
+    const { en } = await videosOf(second);
+    await second.click();
+    await expectPlaying(playlist);
+
+    await watch(playlist).click();
+    expect(await isPaused(playlist)).toBe(true);
+    await expect(items(playlist).filter({ hasText: title })).toHaveAttribute("aria-current", "true");
+    expect(page.vimeoRequests).toEqual([]);
+
+    // The card now belongs to that chapter, not the first one.
+    await card(playlist).click();
+    await expect(player(playlist)).toHaveAttribute("src", autoplaying(en));
+    await page.waitForFunction(() => window.fakePlayer?.handlers.ended);
+
+    await page.evaluate(() => {
+      window.fakePlayer.pause = async () => window.vimeoCalls.push("pause");
+    });
+    await listen(playlist).click();
+    await expect.poll(() => calls(page)).toEqual(["pause"]);
+    expect(await isPaused(playlist)).toBe(true);
+  });
+
+  test("changing language asks first once the audio was started", async ({ page }) => {
+    const playlist = await openWithAudio(page);
+    const spanish = playlist.locator('.lang-segment[data-lang="es"]');
+    const dialog = restartDialog(page);
+    await listen(playlist).click();
+    const { es } = await audioOf(visibleItems(playlist).first());
+    test.skip(!es, "The first chapter with audio has no Spanish version");
+
+    await visibleItems(playlist).first().click();
+    await expectPlaying(playlist);
+    await spanish.click();
+    await expect(dialog.panel).toHaveAccessibleDescription("The audio will restart in Spanish.");
+    await dialog.cancel.click();
+    await expectPlaying(playlist);
+
+    await spanish.click();
+    await dialog.confirm.click();
+    await expect(audio(playlist)).toHaveAttribute("src", es);
+    await expectPlaying(playlist);
+  });
+
+  test("says so when a file doesn't load, and choosing it again retries", async ({ page }) => {
+    const playlist = await openWithAudio(page);
+    await page.route(/\.mp3/, (route) => route.fulfill({ status: 404, body: "" }), { times: 1 });
+    await listen(playlist).click();
+    const error = playlist.getByRole("alert");
+    await visibleItems(playlist).first().click();
+    await expect(error).toContainText("didn’t load");
+
+    await visibleItems(playlist).first().click();
+    await expect(error).toBeHidden();
+    await expectPlaying(playlist);
+  });
+});

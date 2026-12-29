@@ -2,7 +2,50 @@
 @import "../shared/lang-picker.css";
 @import "../shared/video-title-card.css";
 
+.guide-video-playlist-controls {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
+
+/* Watch / Listen: same look as the language picker beside it. */
+.guide-video-playlist-mode {
+  box-sizing: border-box;
+  display: flex;
+  height: 2.75rem;
+  margin-bottom: 16px;
+  padding: 0.3rem;
+  border-radius: 9999px;
+  background: var(--wp--preset--color--accent-2);
+}
+
+.guide-video-playlist-mode button {
+  min-width: 5.5rem;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: var(--wp--preset--font-size--medium);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.guide-video-playlist-mode button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--wp--preset--color--accent-2);
+}
+
+.guide-video-playlist-mode button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+
+/* On its own line on phones, where the switch leaves no room for it. */
 .guide-video-playlist-lang-row {
+  flex: 1 1 20rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -36,6 +79,43 @@
   border: 0;
 }
 
+/* Same shape as the video, so switching doesn't move the page. */
+.guide-video-playlist-audio {
+  container-type: inline-size;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  aspect-ratio: 16 / 9;
+  padding: 1rem;
+  border: 1px solid #d0e4eb;
+  background: #fff;
+  color: #0a1f4d;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.guide-video-playlist-frame[hidden],
+.guide-video-playlist-audio[hidden] {
+  display: none;
+}
+
+.guide-video-playlist-audio audio {
+  width: 100%;
+  max-width: 32rem;
+}
+
+.guide-video-playlist-audio-title,
+.guide-video-playlist-audio-error {
+  margin: 0;
+}
+
+.guide-video-playlist-audio-error:has([hidden]) {
+  display: none;
+}
+
 .guide-video-playlist-now {
   margin: 12px 0 0;
 }
@@ -43,6 +123,15 @@
 /* Nothing is playing yet. Keeps its space, so the page doesn't move later. */
 .guide-video-playlist-frame:has(.guide-video-card) + .guide-video-playlist-now {
   visibility: hidden;
+}
+
+/* While listening, the same goes for the audio. */
+.guide-video-playlist-audio:not([hidden]) ~ .guide-video-playlist-now {
+  visibility: hidden;
+}
+
+.guide-video-playlist-audio[data-started]:not([hidden]) ~ .guide-video-playlist-now {
+  visibility: visible;
 }
 
 .guide-video-playlist-now-label {

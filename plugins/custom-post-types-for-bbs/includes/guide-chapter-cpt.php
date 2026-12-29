@@ -467,6 +467,26 @@ function bitesmart_register_guide_chapter_meta() {
         'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
     ) );
 
+    // Per-language MP3 links for the audio version of each video above, in the
+    // same shape. Used by the Guide video playlist's "Listen" mode. These are
+    // links to Cloudflare, not Media Library files: use the bbs-audio address,
+    // because bbs-downloads can't skip ahead and doesn't play on iPhones.
+    foreach ( array( '_bitesmart_chapter_audio_by_lang', '_bitesmart_chapter_audio_part2_by_lang' ) as $audio_key ) {
+        register_post_meta( 'guide_chapter', $audio_key, array(
+            'type'              => 'object',
+            'single'            => true,
+            'default'           => array(),
+            'sanitize_callback' => 'bitesmart_sanitize_guide_chapter_videos_by_lang',
+            'show_in_rest'      => array(
+                'schema' => array(
+                    'type'                 => 'object',
+                    'additionalProperties' => array( 'type' => 'string' ),
+                ),
+            ),
+            'auth_callback'     => 'bitesmart_guide_chapter_meta_auth_callback',
+        ) );
+    }
+
     // How long each of this chapter's videos is: Vimeo ID => seconds. Filled
     // in from Vimeo on save (video-lengths.php, Custom Blocks plugin), never
     // typed, so it's kept out of the editor's REST data. Replaced the typed

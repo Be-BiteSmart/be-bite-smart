@@ -435,3 +435,22 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - New tests in `tests/analytics/events.spec.js`, which never send a real message.
 
 **Rejected:** stopping only the Books filter's submits from reaching Plausible. The next form would have had the same problem, and the contact form still wouldn't have counted.
+
+## 2026-12-29 — Guide audio series
+
+**What it does and why:** the Guide's videos also exist as MP3s, and the Guide page said "Audio series coming soon!". The video playlist now has a Watch / Listen switch. Both share the chapter list, language and current chapter, and listening moves on to the next chapter by itself. The switch appears once any chapter has an MP3 link, so this can go live before the files do.
+
+- Guide chapters have MP3 link fields for each language and part (`_bitesmart_chapter_audio_by_lang`, `_bitesmart_chapter_audio_part2_by_lang`), in the Chapter Details panel. `bitesmart_guide_chapter_video_parts()` returns them.
+- `src/guide-video-playlist/audio.js` (new): the browser's own audio player. Nothing is downloaded before play. If a file fails, it says so, and choosing the chapter again retries.
+- Switching stops the other player and never starts playing by itself. A chapter without audio is left out while listening.
+- The language dialog says "The audio will restart" while listening.
+- Tests: five in `tests/smoke/guide-video-playlist.spec.js`, using silence instead of the real files. They skip on a site where no chapter has audio yet.
+
+**Decisions:**
+- The files go in the existing Cloudflare R2 bucket, under `guide-audio/`, with a second Worker (`bbs-audio`) to stream them. The existing `bbs-downloads` Worker ignores requests for part of a file, which iPhones need to play audio and every browser needs for skipping ahead. Janet chose a separate Worker, so the video downloads aren't touched. The Media Library was considered, but visitors are worldwide.
+- One shared playlist instead of a second one below it, which would list every chapter twice.
+- The list shows the video lengths while listening too, because the MP3s come from the same videos.
+
+**Not verified:** real MP3s, a real iPhone (including playing with the screen locked), and the new fields in the editor.
+
+**On deploy:** create the `bbs-audio` Worker, upload the files, enter the links on each chapter, remove "Audio series coming soon!" from the Guide page, and translate the new text in TranslatePress ("Watch", "Listen", "Language:", the audio error and "The audio will restart in {language}.").
