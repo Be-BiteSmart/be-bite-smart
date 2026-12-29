@@ -11,6 +11,7 @@ import { useDispatch, useSelect, select as dataSelect } from "@wordpress/data";
 import {
   TextControl,
   RadioControl,
+  CheckboxControl,
   Button,
   Notice,
 } from "@wordpress/components";
@@ -37,6 +38,22 @@ import { __ } from "@wordpress/i18n";
 // fight an editor who closes it afterward.
 const NATIVE_PANELS_TO_AUTO_OPEN = ["featured-image"];
 
+// Keep the values in sync with bitesmart_book_age_choices() in book-cpt.php.
+const AGE_CHOICES = [
+  ...Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+  { value: "teens", label: __("Teens", "custom-blocks") },
+  { value: "parents", label: __("Parents", "custom-blocks") },
+];
+
+const AGES_HELP = {
+  children: __("Check every age that can enjoy this book on their own. Picture books count.", "custom-blocks"),
+  all_ages: __(
+    "Check every age this is good to read together with. Check Parents too if a parent would read it alone.",
+    "custom-blocks",
+  ),
+  adult: __("Check Parents.", "custom-blocks"),
+};
+
 function BookPanel() {
   const { toggleEditorPanelOpened } = useDispatch("core/editor");
   useEffect(() => {
@@ -55,6 +72,10 @@ function BookPanel() {
   const [meta = {}, setMeta] = useEntityProp("postType", "book", "meta");
   const previewImageIds = meta._bitesmart_book_preview_images || [];
   const buyLinks = meta._bitesmart_book_buy_links || [];
+  const ages = meta._bitesmart_book_ages || [];
+  // Books saved before the two children's groups were merged on 2026-12-28.
+  const savedAudience = meta._bitesmart_book_audience || "all_ages";
+  const audience = ["younger_children", "older_children"].includes(savedAudience) ? "children" : savedAudience;
 
   const updateMeta = (key, value) => setMeta({ ...meta, [key]: value });
 
@@ -171,33 +192,60 @@ function BookPanel() {
     // Controls which group of the Books List page a book appears under
     // (books-list.php) — as of 2026-08-31, no longer rendered as a card
     // badge itself (see Target Audience below, which replaced it there).
-    // Expanded 2026-08-29, per Janet, from two options to four — her Books
-    // page groups recommendations more finely than "any age vs. adult"
-    // could express. Fixed order is hers: Younger Children, Older Children,
-    // Adults, All Ages (With Guidance) — the last one covers her original
-    // "works for both" case (a kid-friendly book a parent can read too),
-    // just relabeled for clarity now that it sits alongside two
-    // age-specific options.
+    // Also decides what the ages below mean: see AGES_HELP.
     el(RadioControl, {
       label: __("Audience", "custom-blocks"),
-      selected: meta._bitesmart_book_audience || "all_ages",
+      selected: audience,
       options: [
-        {
-          label: __("Younger Children", "custom-blocks"),
-          value: "younger_children",
-        },
-        {
-          label: __("Older Children", "custom-blocks"),
-          value: "older_children",
-        },
-        { label: __("Adults", "custom-blocks"), value: "adult" },
+        { label: __("Children", "custom-blocks"), value: "children" },
         {
           label: __("All Ages (With Guidance)", "custom-blocks"),
           value: "all_ages",
         },
+        { label: __("Parents", "custom-blocks"), value: "adult" },
       ],
       onChange: (val) => updateMeta("_bitesmart_book_audience", val),
     }),
+
+    // What the Books page's filter by age uses (books-filter/).
+    el(
+      "fieldset",
+      { style: { margin: "0 0 16px" } },
+      el("legend", { style: { fontWeight: 600, padding: 0 } }, __("Ages", "custom-blocks")),
+      el("p", { className: "components-base-control__help", style: { marginTop: 4 } }, AGES_HELP[audience]),
+      el(
+        "div",
+        {
+          style: {
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(80px, 1fr))",
+            gap: "8px",
+          },
+        },
+        ...AGE_CHOICES.map(({ value, label }) =>
+          el(CheckboxControl, {
+            key: value,
+            label,
+            checked: ages.includes(value),
+            onChange: (checked) =>
+              updateMeta(
+                "_bitesmart_book_ages",
+                checked ? [...ages, value] : ages.filter((age) => age !== value),
+              ),
+            __nextHasNoMarginBottom: true,
+          }),
+        ),
+      ),
+      ages.length === 0 &&
+        el(
+          Notice,
+          { status: "warning", isDismissible: false },
+          __(
+            "With no ages checked, this book shows in its section but never when a parent filters by age.",
+            "custom-blocks",
+          ),
+        ),
+    ),
 
     // Added 2026-08-31, per Janet: a card's badge just repeating the same
     // words as the Audience group heading it already sits under on the

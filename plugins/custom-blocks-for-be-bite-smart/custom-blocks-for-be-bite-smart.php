@@ -278,6 +278,19 @@ function books_list_register_block() {
 }
 add_action( 'init', 'books_list_register_block' );
 
+// -------------- Books Filter Block ------------------------------- //
+
+// custom/books-filter goes around the Books page's sections and lets parents
+// filter them by age. See src/books-filter/books-filter.php.
+require_once __DIR__ . '/src/books-filter/books-filter.php';
+
+function books_filter_register_block() {
+    register_block_type( __DIR__ . '/build/books-filter', [
+        'render_callback' => 'render_books_filter_block',
+    ] );
+}
+add_action( 'init', 'books_filter_register_block' );
+
 // -------------- Learning Hub Search Block ------------------------ //
 
 // custom/learning-search is placed once per Stage archive page (e.g.

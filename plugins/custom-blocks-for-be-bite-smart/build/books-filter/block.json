@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "custom/books-filter",
+  "title": "Books Filter",
+  "category": "widgets",
+  "icon": "filter",
+  "textdomain": "custom-blocks",
+  "description": "Lets parents check the ages they want books for. Put the page's Books List blocks and their headings inside it: visitors see those until they filter, and again when they choose to show all books.",
+  "supports": {
+    "html": false,
+    "multiple": false
+  },
+  "editorScript": "file:./index.js",
+  "viewScript": "file:./view.js",
+  "style": "file:./style-index.css"
+}

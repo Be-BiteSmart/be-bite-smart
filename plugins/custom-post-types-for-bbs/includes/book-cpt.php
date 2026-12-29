@@ -180,16 +180,43 @@ function bitesmart_book_meta_auth_callback( $allowed, $meta_key, $post_id ) {
  * every existing book is already 'all_ages' or 'adult'); only 'all_ages'
  * gained a new display LABEL ("All Ages (With Guidance)", see
  * bitesmart_books_list_audience_groups() in books-list.php), not a new
- * slug. Fixed order used everywhere (this field's enum, the book-panel
- * RadioControl, and the books-list.php grouping): Younger Children, Older
- * Children, Adults, All Ages (With Guidance) — Janet's own stated order.
+ * slug.
+ *
+ * Younger and older children became one 'children' value on 2026-12-28, when
+ * parents got a filter by age (bitesmart_book_age_choices() below). A book
+ * still holding an old value gets the new one the next time it's saved.
  *
  * @param mixed $value Raw value.
- * @return string One of 'younger_children', 'older_children', 'adult', 'all_ages'.
+ * @return string One of 'children', 'all_ages', 'adult'.
  */
 function bitesmart_sanitize_book_audience( $value ) {
-    $allowed = array( 'younger_children', 'older_children', 'adult', 'all_ages' );
-    return in_array( $value, $allowed, true ) ? $value : 'all_ages';
+    if ( in_array( $value, array( 'younger_children', 'older_children' ), true ) ) {
+        return 'children';
+    }
+    return in_array( $value, array( 'children', 'all_ages', 'adult' ), true ) ? $value : 'all_ages';
+}
+
+/**
+ * The ages an editor can check for a book, which are also the choices parents
+ * get in the Books page's filter (custom/books-filter in the blocks plugin).
+ * book-panel/index.js there has its own copy, with labels.
+ *
+ * @return string[] '1' to '12', 'teens', 'parents'.
+ */
+function bitesmart_book_age_choices() {
+    return array_merge( array_map( 'strval', range( 1, 12 ) ), array( 'teens', 'parents' ) );
+}
+
+/**
+ * @param mixed $value Raw value.
+ * @return string[] Only known ages, without repeats, youngest first.
+ */
+function bitesmart_sanitize_book_ages( $value ) {
+    if ( ! is_array( $value ) ) {
+        return array();
+    }
+    $value = array_map( 'strval', array_filter( $value, 'is_scalar' ) );
+    return array_values( array_intersect( bitesmart_book_age_choices(), $value ) );
 }
 
 /**
@@ -279,7 +306,7 @@ function bitesmart_sanitize_book_pages( $value ) {
  * Paragraph/List blocks inside post_content, locked into two named sections
  * via custom/book-fields
  * (Custom Blocks plugin) — see the file header for why. Only the OTHER
- * fields below (Audience, Target Audience, page count, preview images, URL)
+ * fields below (Audience, ages, Target Audience, page count, preview images, URL)
  * are post meta.
  */
 function bitesmart_register_book_meta() {
@@ -295,8 +322,8 @@ function bitesmart_register_book_meta() {
     // replaced it on the card, and [[be-bitesmart-book-cpt-status]] in
     // memory for why: a card's badge just repeating the same words as its
     // surrounding group heading on the Books List page was redundant).
-    // Expanded 2026-08-29 to four values — see bitesmart_sanitize_book_audience()
-    // above for the full reasoning and fixed order.
+    // See bitesmart_sanitize_book_audience() above for how the values changed.
+    // The two old ones stay in the enum so books that still have them load.
     register_post_meta( 'book', '_bitesmart_book_audience', array(
         'type'              => 'string',
         'single'            => true,
@@ -305,7 +332,28 @@ function bitesmart_register_book_meta() {
         'show_in_rest'      => array(
             'schema' => array(
                 'type' => 'string',
-                'enum' => array( 'younger_children', 'older_children', 'adult', 'all_ages' ),
+                'enum' => array( 'children', 'all_ages', 'adult', 'younger_children', 'older_children' ),
+            ),
+        ),
+        'auth_callback'     => 'bitesmart_book_meta_auth_callback',
+    ) );
+
+    // Added 2026-12-28, per Janet, for the Books page's filter. What the ages
+    // mean depends on Audience: for 'children' they're the ages that can enjoy
+    // the book on their own, for 'all_ages' the ages to read it together with.
+    // A book with none is never in filtered results, only in its section.
+    register_post_meta( 'book', '_bitesmart_book_ages', array(
+        'type'              => 'array',
+        'single'            => true,
+        'default'           => array(),
+        'sanitize_callback' => 'bitesmart_sanitize_book_ages',
+        'show_in_rest'      => array(
+            'schema' => array(
+                'type'  => 'array',
+                'items' => array(
+                    'type' => 'string',
+                    'enum' => bitesmart_book_age_choices(),
+                ),
             ),
         ),
         'auth_callback'     => 'bitesmart_book_meta_auth_callback',
@@ -314,7 +362,7 @@ function bitesmart_register_book_meta() {
     // Added 2026-08-31, per Janet: a short freeform blurb (e.g. "Ages 4-7",
     // "New puppy owners") shown as the card's own badge — see
     // bitesmart_book_target_audience_badge() in book-display.php. Separate
-    // from Audience above on purpose: Audience is a fixed 4-value category
+    // from Audience above on purpose: Audience is a fixed category
     // that controls WHICH group of the Books List page a book appears
     // under; Target Audience is purely descriptive text for the card badge,
     // has no bearing on grouping/querying, and — unlike Audience — is

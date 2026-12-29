@@ -30,6 +30,8 @@ module.exports = {
     "book-display/index": "./src/book-display/index.js",
     "book-display/gallery": "./src/book-display/gallery.js",
     "books-list/index": "./src/books-list/index.js",
+    "books-filter/index": "./src/books-filter/index.js",
+    "books-filter/view": "./src/books-filter/view.js",
     "guide-fields/index": "./src/guide-fields/index.js",
     "guide-chapter-panel/index": "./src/guide-chapter-panel/index.js",
     "guide-chapter-display/format-toggle": "./src/guide-chapter-display/format-toggle.js",

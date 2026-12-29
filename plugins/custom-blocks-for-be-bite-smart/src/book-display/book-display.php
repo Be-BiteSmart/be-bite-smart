@@ -413,6 +413,23 @@ function bitesmart_book_buy_links( $post_id ) {
 }
 
 /**
+ * What the Books page's filter reads off a card (books-filter/view.js): the
+ * book's ages, and whether they're ages to read it together with rather than
+ * ages that can enjoy it on their own.
+ *
+ * @param int $book_id
+ * @return string HTML attributes with a leading space, or '' if no ages are set.
+ */
+function bitesmart_book_age_attributes( $book_id ) {
+    $ages = get_post_meta( $book_id, '_bitesmart_book_ages', true );
+    if ( ! is_array( $ages ) || ! $ages ) {
+        return '';
+    }
+    $together = 'all_ages' === get_post_meta( $book_id, '_bitesmart_book_audience', true );
+    return sprintf( ' data-book-ages="%s"%s', esc_attr( implode( ' ', $ages ) ), $together ? ' data-book-together' : '' );
+}
+
+/**
  * Render callback for "custom/book" — one book, full card: cover, title,
  * page count, BBS's own Summary, the book's own Excerpt (if set), and (if
  * any are set) Buy Links. Used for manually placing a book on a topic page
@@ -440,7 +457,7 @@ function render_book_block( $attributes, $is_books_list = false ) {
 
     ob_start();
     ?>
-    <article id="<?php echo esc_attr( $anchor_id ); ?>" class="wp-block-custom-book<?php echo $is_books_list ? ' book-card-collapsible' : ''; ?>">
+    <article id="<?php echo esc_attr( $anchor_id ); ?>" class="wp-block-custom-book<?php echo $is_books_list ? ' book-card-collapsible' : ''; ?>"<?php echo bitesmart_book_age_attributes( $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside ?>>
         <div class="book-card-container custom-block-card custom-block-border">
             <?php echo bitesmart_book_cover_gallery( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- already-escaped inside bitesmart_book_cover_gallery() ?>
 

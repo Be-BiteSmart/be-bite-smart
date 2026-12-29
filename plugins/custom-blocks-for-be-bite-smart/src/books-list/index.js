@@ -46,16 +46,29 @@ const ARROW_DOWN_ICON = el(
 // discoverability reason the Audience picker already lives here instead of
 // there.
 
-// Keep in sync with bitesmart_books_list_audience_groups() in books-list.php
-// — this is editor-UI-only signage (which group is this instance showing),
-// never rendered on the front end.
+// Keep in sync with bitesmart_books_list_audience_groups() in books-list.php.
+// Editor only; never shown to visitors.
 const AUDIENCE_OPTIONS = [
   { label: __("— Select an Audience group —", "custom-blocks"), value: "" },
-  { label: __("Younger Children", "custom-blocks"), value: "younger_children" },
-  { label: __("Older Children", "custom-blocks"), value: "older_children" },
-  { label: __("Adults", "custom-blocks"), value: "adult" },
+  { label: __("Children", "custom-blocks"), value: "children" },
   { label: __("All Ages (With Guidance)", "custom-blocks"), value: "all_ages" },
+  { label: __("Parents", "custom-blocks"), value: "adult" },
 ];
+
+// Merged into "children" on 2026-12-28. Offered only by a block still set to
+// one, so that it doesn't look like nothing is selected.
+const OLD_AUDIENCE_OPTIONS = [
+  { label: __("Younger Children (old: use Children)", "custom-blocks"), value: "younger_children" },
+  { label: __("Older Children (old: use Children)", "custom-blocks"), value: "older_children" },
+];
+
+function isInAudience(book, audience) {
+  const saved = book.meta?._bitesmart_book_audience || "all_ages";
+  return (
+    saved === audience ||
+    (audience === "children" && OLD_AUDIENCE_OPTIONS.some(({ value }) => value === saved))
+  );
+}
 
 function BooksListEdit({ attributes, setAttributes }) {
   const blockProps = useBlockProps();
@@ -80,7 +93,7 @@ function BooksListEdit({ attributes, setAttributes }) {
       if (!records) {
         return null; // still resolving
       }
-      return records.filter((book) => (book.meta?._bitesmart_book_audience || "all_ages") === audience);
+      return records.filter((book) => isInAudience(book, audience));
     },
     [audience],
   );
@@ -134,7 +147,7 @@ function BooksListEdit({ attributes, setAttributes }) {
     el(SelectControl, {
       label: __("Audience group", "custom-blocks"),
       value: audience,
-      options: AUDIENCE_OPTIONS,
+      options: [...AUDIENCE_OPTIONS, ...OLD_AUDIENCE_OPTIONS.filter(({ value }) => value === audience)],
       onChange: (value) => setAttributes({ audience: value }),
       help: __(
         "Place your own Heading block above this one for the group's title — this block only lists the matching Books.",

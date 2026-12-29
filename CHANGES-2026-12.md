@@ -399,3 +399,33 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 All of it is in `src/learning-search/card-list-cache.php`, with this table at the top. It replaces code spread over several files. A new kind of content shown in a list needs a line in `bitesmart_card_lists_showing()`, and a new block that shows a list needs one in `bitesmart_card_lists_on_page()`.
 
 **On deploy:** changes made directly in the database, including a database push, don't trigger any of this. Clear the WP Super Cache page cache by hand then.
+
+## 2026-12-28 — Filter the Books page by age
+
+**What it does and why:** parents can check who they want books for (1 to 12, Teens, Parents), choose "Show books", and get one list of matches. This replaces the separate Younger and Older Children sections, which made them guess which one fit. Without filtering, they see Children, All Ages (With Guidance) and Parents.
+
+- Books have a new Ages checklist in the editor sidebar (`_bitesmart_book_ages`). For children's books these are the ages that can enjoy the book on their own, picture books included; for All Ages (With Guidance), the ages to read it together with.
+- "Also show books to read together" starts unchecked. It adds the All Ages (With Guidance) books.
+- New block `custom/books-filter`, which goes around the page's ordinary headings and lists.
+- `younger_children` and `older_children` became one Audience value, `children`. Blocks and books still holding the old values keep working, so the code can go live before the content.
+- New tests: `tests/smoke/books-filter.spec.js`.
+
+**Decisions:**
+- One ages list per book, with the Audience group deciding what it means. A second field for "can read it alone from age" was considered, but would be one more thing to keep up to date.
+- Filtering happens in the browser. Every book is already in the page, so it needs no requests, and the saved page is the same for everyone.
+- Cards are moved into the results, not copied, so their buttons keep working.
+- The block is marked `data-no-dynamic-translation`. On Spanish pages, TranslatePress otherwise blanked the moved cards for a moment and asked the server to translate them again on every use.
+
+**Content changed on local (not in git):** ages for all 22 books, the 11 younger/older books set to Children, the Books and Kids pages, and the Learning Hub menu's Books submenu (one "Children" link instead of two). The menu wasn't in the original plan. Previous versions: `app/books-filter-backup-2026-12-28.json`.
+
+**Known limit:** once a book has been saved as Children, a page still using the old Younger or Older lists no longer shows it. Update the content soon after the code goes live.
+
+## 2026-12-28 — Count only the contact form as a completed form
+
+**What it does and why:** the Plausible plugin counts a submit of any form as a "WP Form Completions" goal, so every use of the new Books filter would have been one. Checking this showed that it never counted the contact form at all: Forminator loads that form after the page, when Plausible has already looked for forms.
+
+- `themes/twentytwentyfive-child/inc/analytics.php`: turns off only the plugin's form tracking (page views, downloads and our other events are unchanged) and sends the same goal when Forminator reports that a form was accepted. Rejected attempts aren't counted.
+- This covers every Forminator form. The contact form is the only one now; a new one would count too.
+- New tests in `tests/analytics/events.spec.js`, which never send a real message.
+
+**Rejected:** stopping only the Books filter's submits from reaching Plausible. The next form would have had the same problem, and the contact form still wouldn't have counted.

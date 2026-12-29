@@ -5,7 +5,7 @@
   "title": "Books List",
   "category": "widgets",
   "icon": "book-alt",
-  "description": "Lists every published Book tagged with one Audience group (Younger Children, Older Children, Adults, or All Ages With Guidance) — pick which in the block settings. Place one instance per group, with your own Heading block above each, on the Books page. New books in that group need no further page-editing step.",
+  "description": "Lists every published Book tagged with one Audience group (Children, All Ages With Guidance, or Parents) — pick which in the block settings. Place one instance per group, with your own Heading block above each, on the Books page. New books in that group need no further page-editing step.",
   "attributes": {
     "audience": {
       "type": "string",

@@ -54,6 +54,10 @@ CPT (if any) it reads from.
   rate-limits the request and hands off to `bitesmart_search_log_record()`
   (defined in the CPT plugin's `search-log-cpt.php`, which owns the actual
   `search_log` storage).
+- **Books page** — `src/books-list/` lists one Audience group's books, and
+  `src/books-filter/` goes around those lists and filters them by age in the
+  browser, using the ages `src/book-display/` puts on each card. How a book
+  matches is at the top of `books-filter.php`.
 - **Review Q&As dashboard screen** — `src/qa-review/`, where signed-in Editors
   and Admins mark Q&A entries as reviewed, leave notes and write the Spanish
   (saved in TranslatePress by `src/qa-entry-display/qa-entry-translations.php`).

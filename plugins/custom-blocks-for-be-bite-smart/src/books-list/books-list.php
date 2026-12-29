@@ -57,28 +57,28 @@ function bitesmart_books_list_template_version() {
 }
 
 /**
- * The 4 Audience values a block instance can be set to, in Janet's own
- * fixed order — used to populate the "Audience" dropdown in the block
- * editor (index.js, via this same list over the REST API — see that file)
- * and to validate/sanitize the stored attribute here. Labels here are
- * EDITOR-UI signage only ("which group is this instance showing") — they
- * are NOT rendered on the front end at all; the actual on-page heading text
- * is a real, separate Heading block Janet places herself. The Audience
- * field's own slug set is separately maintained in book-cpt.php's REST enum
- * and book-panel/index.js's RadioControl — see the comments on each of
- * those for why there's no single shared constant across the two plugins.
+ * The Audience groups a block can be set to, and the saved book values that
+ * belong in each. The group's heading on the page is an ordinary Heading block.
+ * The same values are listed in book-cpt.php, book-panel/index.js and this
+ * block's index.js.
+ *
+ * 'younger_children' and 'older_children' were merged into 'children' on
+ * 2026-12-28. They're kept here so a page whose blocks haven't been changed yet
+ * still lists its books, and so 'children' includes books not saved since.
+ *
  * (As of 2026-08-31, Audience no longer drives a card badge at all — see
  * bitesmart_book_target_audience_badge() in book-display.php, a separate
  * freeform field with no fixed slug set of its own.)
  *
- * @return array<string, string> Audience meta value => editor-only label.
+ * @return array<string, string[]> Block's audience => book audience values.
  */
 function bitesmart_books_list_audience_groups() {
     return array(
-        'younger_children' => __( 'Younger Children', 'custom-blocks' ),
-        'older_children'   => __( 'Older Children', 'custom-blocks' ),
-        'adult'            => __( 'Adults', 'custom-blocks' ),
-        'all_ages'         => __( 'All Ages (With Guidance)', 'custom-blocks' ),
+        'children'         => array( 'children', 'younger_children', 'older_children' ),
+        'all_ages'         => array( 'all_ages' ),
+        'adult'            => array( 'adult' ),
+        'younger_children' => array( 'younger_children' ),
+        'older_children'   => array( 'older_children' ),
     );
 }
 
@@ -119,7 +119,11 @@ function bitesmart_build_books_list_cards( $audience_slug, $lang ) {
             array( 'key' => '_bitesmart_book_audience', 'compare' => 'NOT EXISTS' ),
         )
         : array(
-            array( 'key' => '_bitesmart_book_audience', 'value' => $audience_slug, 'compare' => '=' ),
+            array(
+                'key'     => '_bitesmart_book_audience',
+                'value'   => bitesmart_books_list_audience_groups()[ $audience_slug ],
+                'compare' => 'IN',
+            ),
         );
 
     $query = new WP_Query( array(

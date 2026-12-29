@@ -1,0 +1,130 @@
+/* Looks like the Learning Hub's "Filter by topic" (learning-search/style.css). */
+
+/* Some of these set their own display, which would beat the hidden attribute. */
+.wp-block-custom-books-filter [hidden] {
+  display: none !important;
+}
+
+.books-filter-form {
+  margin: 24px 0 32px;
+  padding: 20px;
+  border: 1px solid #1f6a8f;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.books-filter-ages {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.books-filter-legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-weight: 600;
+}
+
+/* 1 to 12 in one row on a computer, and in rows of four on a phone. */
+.books-filter-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 8px;
+}
+
+.books-filter-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.books-filter-choices .books-filter-choice {
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid #1f6a8f;
+  border-radius: 6px;
+}
+
+/* Teens and Parents are words, so they need more room. */
+.books-filter-choices .books-filter-choice:nth-last-child(-n + 2) {
+  grid-column: span 2;
+}
+
+.books-filter-choices .books-filter-choice:hover,
+.books-filter-choices .books-filter-choice:has(:checked) {
+  background: #d5e1eb;
+}
+
+.books-filter-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #1f6a8f;
+}
+
+.books-filter-form .books-filter-hint {
+  margin: 0 0 0 28px;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.books-filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.books-filter-submit,
+.books-filter-clear {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 2px solid #1f6a8f;
+  border-radius: 6px;
+  background: #1f6a8f;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.books-filter-submit:hover {
+  border-color: #154862;
+  background: #154862;
+}
+
+.books-filter-clear {
+  background: #fff;
+  color: #154862;
+}
+
+.books-filter-clear:hover {
+  background: #d5e1eb;
+}
+
+.books-filter-choice input:focus-visible,
+.books-filter-submit:focus-visible,
+.books-filter-clear:focus-visible,
+.books-filter-count:focus-visible {
+  outline: 2px solid #154862;
+  outline-offset: 2px;
+}
+
+.books-filter-form .books-filter-status {
+  margin: 12px 0 0;
+  color: #154862;
+  font-weight: 600;
+}
+
+.books-filter-status:empty,
+.books-filter-message:empty {
+  display: none;
+}
+
+.books-filter-count {
+  scroll-margin-top: 120px; /* clears the site header */
+}
