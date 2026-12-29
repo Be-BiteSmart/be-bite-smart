@@ -62,6 +62,35 @@ CPT (if any) it reads from.
   `src/includes/video-language-settings.php` (a general
   Settings → Video Languages admin page, not tied to any one CPT).
 
+## Caching: what refreshes when content changes
+
+The question, Guide, book and coloring book lists are slow to build, so they're
+kept in two layers:
+
+1. **Stored lists:** the finished cards, in transients. Each list has its own
+   version number; raising it makes the next page build remake that list.
+2. **Saved pages:** WP Super Cache's copy of the whole page, which most visitors
+   get.
+
+**The rule: refresh only what a change can be seen in.** The pages are mostly
+static, and needless rebuilds add up as traffic grows. Editing a question must
+not remake the Guide, for example.
+
+[card-list-cache.php](src/learning-search/card-list-cache.php) holds all of
+this. The table at its top shows what each kind of change refreshes.
+
+- **Showing a new kind of content in a list?** Add it to
+  `bitesmart_card_lists_showing()`, or the list can stay old for up to a day.
+- **Adding a new list?** Give it its own version number instead of sharing one.
+- **An edit isn't showing?** Check while logged out, since only visitors get
+  saved pages. Book and coloring book edits don't clear their saved pages.
+- **Changed the database directly, or pushed one?** Nothing refreshes by itself.
+  Run `bitesmart_bump_card_lists()` for the lists affected, then clear WP Super
+  Cache.
+
+For the reasons and what was tried before, see "Refresh only what a change
+affects" in [CHANGES-2026-12.md](../../CHANGES-2026-12.md).
+
 ## Text domain note
 
 This plugin's translation strings use text domain `custom-blocks`, which
