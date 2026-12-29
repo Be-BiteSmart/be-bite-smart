@@ -285,6 +285,19 @@ function track_user_interactions() {
         trackThenNavigate(event, link, eventName('language', 'switched', lang));
     });
 
+    // ── Contact form (any Forminator form) ───────────────────────────────────
+    //
+    // Counted only once the server has accepted it. Replaces the Plausible plugin's own
+    // form tracking: see bitesmart_dequeue_plausible_form_tracking() below.
+    // Forminator announces this through jQuery, so a plain addEventListener can't hear it,
+    // and jQuery may load after this script.
+    document.addEventListener('DOMContentLoaded', function() {
+        if (!window.jQuery) return;
+        window.jQuery(document).on('forminator:form:submit:success', function() {
+            invokePlausible('WP Form Completions', { props: { path: document.location.pathname } });
+        });
+    });
+
     <?php if ( is_page( 'kids' ) ) : ?>
         // ── Education page ─────────────────────────────────────────────
 
@@ -382,3 +395,16 @@ function track_user_interactions() {
 
 // Priority 10 is default; raising priority does not help the switcher — it is output after this hook.
 add_action('wp_footer', 'track_user_interactions', 10);
+
+/**
+ * Turns off the Plausible plugin's form tracking (2026-12-28). It counts a submit of ANY form
+ * as a "WP Form Completions" goal, such as each use of the Books page's filter, but misses the
+ * contact form, which Forminator loads after the page. track_user_interactions() above sends
+ * that goal for Forminator forms instead.
+ *
+ * Runs after the plugin's own hook, which has priority 1.
+ */
+function bitesmart_dequeue_plausible_form_tracking() {
+    wp_dequeue_script( 'plausible-form-submit-integration' );
+}
+add_action( 'wp_enqueue_scripts', 'bitesmart_dequeue_plausible_form_tracking', 20 );

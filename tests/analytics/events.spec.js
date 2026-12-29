@@ -538,3 +538,50 @@ test("TranslatePress language switch fires language-switched", async ({
   expect(calls).toHaveLength(1);
   expect(calls[0].event).toBe(`language-switched-${lang}`);
 });
+
+// ── Contact page ──────────────────────────────────────────────
+
+/** Fills in and submits the contact form. Nothing is sent: the server's answer is made up here. */
+async function submitContactForm(page, { accepted }) {
+  let submits = 0;
+  await page.route("**/admin-ajax.php*", (route) => {
+    const body = route.request().postData() || "";
+    if (body.includes("forminator_load_form")) return route.continue();
+    if (body.includes('name="email-1"')) submits++;
+    return route.fulfill({ json: { success: accepted, data: { success: accepted, message: "Test", errors: [] } } });
+  });
+
+  await gotoExpectOk(page, "/contact/");
+  const form = page.locator("form.forminator-custom-form");
+  const email = form.locator('[name="email-1"]');
+  await expect(email).toBeVisible();
+  await page.waitForLoadState("load");
+  await spyOnPlausible(page);
+
+  await page.evaluate(() => {
+    window._formAnswers = 0;
+    window.jQuery(document).on("forminator:form:submit:success forminator:form:submit:failed", () => window._formAnswers++);
+    // The visible dropdown is Forminator's own; this is the real one behind it.
+    const select = document.querySelector('form.forminator-custom-form [name="select-1"]');
+    select.value = Array.from(select.options).find((option) => option.value).value;
+    window.jQuery(select).trigger("change");
+  });
+  await form.locator('[name="name-1"]').fill("Test");
+  await email.fill("test@example.com");
+  await form.locator('[name="textarea-1"]').fill("Test");
+  await form.locator(".forminator-button-submit").click();
+
+  await expect.poll(() => page.evaluate(() => window._formAnswers)).toBe(1);
+  expect(submits).toBe(1);
+  return (await getPlausibleCalls(page)).filter(({ event }) => event === "WP Form Completions");
+}
+
+test("Contact form fires WP Form Completions once it has been accepted", async ({ page }) => {
+  const calls = await submitContactForm(page, { accepted: true });
+  expect(calls).toHaveLength(1);
+  expect(calls[0].options.props.path).toBe("/contact/");
+});
+
+test("Contact form fires nothing when it is rejected", async ({ page }) => {
+  expect(await submitContactForm(page, { accepted: false })).toEqual([]);
+});
