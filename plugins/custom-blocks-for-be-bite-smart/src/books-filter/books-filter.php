@@ -42,7 +42,7 @@ function bitesmart_books_filter_choices() {
  */
 function render_books_filter_block( $attributes, $content ) {
     $strings = array(
-        'choose'      => __( 'Check at least one age first.', 'custom-blocks' ),
+        'no-age'      => __( 'No age selected, showing all books.', 'custom-blocks' ),
         'cleared'     => __( 'Selection cleared. Showing all books.', 'custom-blocks' ),
         'found-one'   => __( '1 book found', 'custom-blocks' ),
         'found-other' => __( '{count} books found', 'custom-blocks' ),

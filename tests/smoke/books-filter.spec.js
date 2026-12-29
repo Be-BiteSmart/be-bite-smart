@@ -147,13 +147,27 @@ test("Clear selection unchecks the ages, and brings back all books if filtered",
   expect(await idsOf(page, SECTION_CARDS)).toEqual(books.books.map((book) => book.id));
 });
 
-test("says what to do when nothing is checked or nothing matches", async ({ page }) => {
+test("Show books with no age checked shows all books", async ({ page }) => {
   const books = await openBooks(page);
   const status = page.locator(".books-filter-status");
   await books.show.click();
-  await expect(status).toHaveText("Check at least one age first.");
+  await expect(status).toHaveText("No age selected, showing all books.");
   await expect(page.locator(".books-filter-sections")).toBeVisible();
 
+  await books.age("4").check();
+  await expect(status).toBeEmpty();
+  await books.show.click();
+  await expect(page.locator(".books-filter-sections")).toBeHidden();
+
+  await books.age("4").uncheck();
+  await books.show.click();
+  await expect(status).toHaveText("No age selected, showing all books.");
+  await expect(page.locator(".books-filter-results")).toBeHidden();
+  expect(await idsOf(page, SECTION_CARDS)).toEqual(books.books.map((book) => book.id));
+});
+
+test("says so when nothing matches", async ({ page }) => {
+  const books = await openBooks(page);
   // Leaves age 1 with no books.
   await page.locator("[data-book-ages]").evaluateAll((cards) => cards.forEach((card) => (card.dataset.bookAges = "2")));
   // The ages are read when the script starts, so run it again on a fresh form.

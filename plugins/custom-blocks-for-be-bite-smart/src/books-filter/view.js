@@ -52,7 +52,8 @@ function initBooksFilter(block) {
     event.preventDefault();
     const chosen = new FormData(form).getAll("age");
     if (chosen.length === 0) {
-      status.textContent = text("choose");
+      showAllBooks();
+      status.textContent = text("no-age");
       return;
     }
     status.textContent = "";
@@ -69,7 +70,7 @@ function initBooksFilter(block) {
     count.focus(); // also scrolls to the results and reads out how many there are
   });
 
-  // Checking an age answers "Check at least one age first."
+  // The message is about the last button used, so it's out of date now.
   form.addEventListener("change", () => {
     status.textContent = "";
   });
