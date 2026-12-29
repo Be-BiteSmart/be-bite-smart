@@ -7,10 +7,43 @@
 
 .books-filter-form {
   margin: 24px 0 32px;
-  padding: 20px;
   border: 1px solid #1f6a8f;
   border-radius: 6px;
   background: #fff;
+}
+
+.books-filter-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 20px;
+  border-radius: 5px;
+  color: #154862;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.books-filter-toggle::-webkit-details-marker {
+  display: none; /* Safari's own arrow */
+}
+
+.books-filter-toggle:hover {
+  background: #d5e1eb;
+}
+
+.books-filter-chevron {
+  flex: none;
+}
+
+.books-filter-details[open] .books-filter-chevron {
+  transform: rotate(180deg);
+}
+
+.books-filter-panel {
+  padding: 8px 20px 20px;
 }
 
 .books-filter-ages {
@@ -92,6 +125,7 @@
 }
 
 .books-filter-clear {
+  margin-bottom: 24px;
   background: #fff;
   color: #154862;
 }
@@ -100,6 +134,7 @@
   background: #d5e1eb;
 }
 
+.books-filter-toggle:focus-visible,
 .books-filter-choice input:focus-visible,
 .books-filter-submit:focus-visible,
 .books-filter-clear:focus-visible,

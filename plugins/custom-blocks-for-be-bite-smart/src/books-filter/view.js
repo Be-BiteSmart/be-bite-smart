@@ -66,7 +66,6 @@ function initBooksFilter(block) {
 
     sections.hidden = true;
     results.hidden = false;
-    clear.hidden = false;
     count.focus(); // also scrolls to the results and reads out how many there are
   });
 
@@ -81,8 +80,7 @@ function initBooksFilter(block) {
     status.textContent = "";
     results.hidden = true;
     sections.hidden = false;
-    form.querySelector(".books-filter-submit").focus(); // this button is about to disappear
-    clear.hidden = true;
+    form.querySelector(".books-filter-toggle").focus(); // the clicked button is hidden now
   });
 
   form.hidden = false;

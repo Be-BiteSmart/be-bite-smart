@@ -54,28 +54,39 @@ function render_books_filter_block( $attributes, $content ) {
     <?php /* TranslatePress has already translated everything here. Without this it blanks moved cards and asks the server for them again on every use. */ ?>
     <div class="wp-block-custom-books-filter" data-no-dynamic-translation>
         <form class="books-filter-form" hidden>
-            <fieldset class="books-filter-ages">
-                <legend class="books-filter-legend"><?php esc_html_e( 'What ages are you looking for? Check all that apply.', 'custom-blocks' ); ?></legend>
-                <div class="books-filter-choices">
-                    <?php foreach ( bitesmart_books_filter_choices() as $value => $label ) : ?>
-                        <label class="books-filter-choice">
-                            <?php /* autocomplete="off" stops Firefox from restoring old checks on reload. */ ?>
-                            <input type="checkbox" name="age" value="<?php echo esc_attr( $value ); ?>" autocomplete="off">
-                            <span><?php echo esc_html( $label ); ?></span>
-                        </label>
-                    <?php endforeach; ?>
+            <details class="books-filter-details">
+                <summary class="books-filter-toggle">
+                    <span><?php esc_html_e( 'Find books by age', 'custom-blocks' ); ?></span>
+                    <svg class="books-filter-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                        <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </summary>
+                <div class="books-filter-panel">
+                    <fieldset class="books-filter-ages">
+                        <legend class="books-filter-legend"><?php esc_html_e( 'What ages are you looking for? Check all that apply.', 'custom-blocks' ); ?></legend>
+                        <div class="books-filter-choices">
+                            <?php foreach ( bitesmart_books_filter_choices() as $value => $label ) : ?>
+                                <label class="books-filter-choice">
+                                    <?php /* autocomplete="off" stops Firefox from restoring old checks on reload. */ ?>
+                                    <input type="checkbox" name="age" value="<?php echo esc_attr( $value ); ?>" autocomplete="off">
+                                    <span><?php echo esc_html( $label ); ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
+                    <div class="books-filter-buttons">
+                        <button type="submit" class="books-filter-submit"><?php esc_html_e( 'Show books', 'custom-blocks' ); ?></button>
+                    </div>
+                    <p class="books-filter-status" role="status"></p>
                 </div>
-            </fieldset>
-            <div class="books-filter-buttons">
-                <button type="submit" class="books-filter-submit"><?php esc_html_e( 'Show books', 'custom-blocks' ); ?></button>
-                <button type="button" class="books-filter-clear" hidden><?php esc_html_e( 'Show all books', 'custom-blocks' ); ?></button>
-            </div>
-            <p class="books-filter-status" role="status"></p>
+            </details>
         </form>
 
         <div class="books-filter-results" hidden>
             <h2 class="books-filter-count" tabindex="-1"></h2>
             <p class="books-filter-message"></p>
+            <?php /* Here, not in the form, so it's still there when the form is collapsed. */ ?>
+            <button type="button" class="books-filter-clear"><?php esc_html_e( 'Show all books', 'custom-blocks' ); ?></button>
             <?php /* The card styles are written for cards inside this class. */ ?>
             <div class="books-filter-cards wp-block-custom-books-list"></div>
         </div>

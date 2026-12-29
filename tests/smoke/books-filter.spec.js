@@ -20,8 +20,11 @@ async function openBooks(page) {
     })),
   );
   expect(books.length).toBeGreaterThan(0);
+  const toggle = page.locator(".books-filter-toggle");
+  await toggle.click(); // starts closed
 
   return {
+    toggle,
     books,
     ages: page.getByRole("group", { name: /^What ages/ }).getByRole("checkbox"),
     age: (name) => page.getByRole("checkbox", { name, exact: true }),
@@ -76,6 +79,26 @@ test("books in the two parents' lists don't come up for a child's age", async ({
   expect(await idsOf(page, RESULT_CARDS)).toEqual(expect.arrayContaining(parentsBooks));
 });
 
+test("the filter starts closed, and closing it keeps the results and the way back", async ({ page }) => {
+  await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
+  const toggle = page.locator(".books-filter-toggle");
+  const show = page.getByRole("button", { name: "Show books" });
+  await expect(toggle).toHaveText("Find books by age");
+  await expect(show).toBeHidden();
+
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("checkbox", { name: "4", exact: true }).check();
+  await show.click();
+  await toggle.click();
+  await expect(show).toBeHidden();
+  await expect(page.locator(RESULT_CARDS)).not.toHaveCount(0);
+
+  await page.getByRole("button", { name: "Show all books" }).click();
+  await expect(page.locator(".books-filter-sections")).toBeVisible();
+  await expect(toggle).toBeFocused();
+});
+
 test("Parents shows every book marked for parents", async ({ page }) => {
   const books = await openBooks(page);
   await books.age("Parents").check();
@@ -102,7 +125,7 @@ test("Show all books puts every book back where it was", async ({ page }) => {
   expect(await layout()).toEqual(before);
   await expect(page.locator(".books-filter-results")).toBeHidden();
   await expect(books.showAll).toBeHidden();
-  await expect(books.show).toBeFocused();
+  await expect(books.toggle).toBeFocused();
   await expect(page.locator(".books-filter-form :checked")).toHaveCount(0);
 });
 
@@ -170,6 +193,7 @@ for (const [language, prefix] of [["English", ""], ["Spanish", "/es"]]) {
     });
 
     // By class and value, because the words are translated.
+    await page.locator(".books-filter-toggle").click();
     await page.locator('.books-filter-form input[value="8"]').check();
     await page.locator(".books-filter-submit").click();
     await expect(page.locator(".books-filter-count")).toHaveText(/\d/);

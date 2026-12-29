@@ -421,6 +421,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - Behind the scenes these are still the Audience values `all_ages` and `adult`, so no saved books or blocks had to change.
 - Giving the shareable adult books children's ages was rejected: a 370-page book shouldn't come up for a 3 year old.
 - Content on local: three books made for children moved from All Ages to Children, *Doggie Language* and *Canine Body Language* set to Parents only, and the Books page, Kids page and menu reworded. The section's link is now `#parents-shared`, not `#all-ages`. Previous versions: `app/parents-lists-backup-2026-12-29.json`.
+- The filter is now a "Find books by age" bar that starts closed, like the Learning Hub's "Filter by topic", for visitors who'd rather browse. "Show all books" moved next to the results, so closing the bar doesn't hide it.
 
 **Known limit:** once a book has been saved as Children, a page still using the old Younger or Older lists no longer shows it. Update the content soon after the code goes live.
 
