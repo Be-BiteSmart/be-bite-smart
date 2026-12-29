@@ -74,12 +74,21 @@ function initBooksFilter(block) {
     status.textContent = "";
   });
 
-  clear.addEventListener("click", () => {
+  function showAllBooks() {
     putCardsBack();
     form.reset();
     status.textContent = "";
     results.hidden = true;
     sections.hidden = false;
+  }
+
+  form.querySelector(".books-filter-reset").addEventListener("click", () => {
+    showAllBooks();
+    status.textContent = text("cleared");
+  });
+
+  clear.addEventListener("click", () => {
+    showAllBooks();
     form.querySelector(".books-filter-toggle").focus(); // the clicked button is hidden now
   });
 

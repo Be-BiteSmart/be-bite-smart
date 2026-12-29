@@ -43,6 +43,7 @@ function bitesmart_books_filter_choices() {
 function render_books_filter_block( $attributes, $content ) {
     $strings = array(
         'choose'      => __( 'Check at least one age first.', 'custom-blocks' ),
+        'cleared'     => __( 'Selection cleared. Showing all books.', 'custom-blocks' ),
         'found-one'   => __( '1 book found', 'custom-blocks' ),
         'found-other' => __( '{count} books found', 'custom-blocks' ),
         'found-none'  => __( 'No books found', 'custom-blocks' ),
@@ -76,6 +77,7 @@ function render_books_filter_block( $attributes, $content ) {
                     </fieldset>
                     <div class="books-filter-buttons">
                         <button type="submit" class="books-filter-submit"><?php esc_html_e( 'Show books', 'custom-blocks' ); ?></button>
+                        <button type="button" class="books-filter-reset"><?php esc_html_e( 'Clear selection', 'custom-blocks' ); ?></button>
                     </div>
                     <p class="books-filter-status" role="status"></p>
                 </div>

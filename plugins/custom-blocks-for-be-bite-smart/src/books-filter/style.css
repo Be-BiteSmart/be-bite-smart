@@ -107,6 +107,7 @@
 }
 
 .books-filter-submit,
+.books-filter-reset,
 .books-filter-clear {
   min-height: 44px;
   padding: 8px 20px;
@@ -124,12 +125,17 @@
   background: #154862;
 }
 
+.books-filter-reset,
 .books-filter-clear {
-  margin-bottom: 24px;
   background: #fff;
   color: #154862;
 }
 
+.books-filter-clear {
+  margin-bottom: 24px;
+}
+
+.books-filter-reset:hover,
 .books-filter-clear:hover {
   background: #d5e1eb;
 }
@@ -137,6 +143,7 @@
 .books-filter-toggle:focus-visible,
 .books-filter-choice input:focus-visible,
 .books-filter-submit:focus-visible,
+.books-filter-reset:focus-visible,
 .books-filter-clear:focus-visible,
 .books-filter-count:focus-visible {
   outline: 2px solid #154862;

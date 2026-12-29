@@ -129,6 +129,24 @@ test("Show all books puts every book back where it was", async ({ page }) => {
   await expect(page.locator(".books-filter-form :checked")).toHaveCount(0);
 });
 
+test("Clear selection unchecks the ages, and brings back all books if filtered", async ({ page }) => {
+  const books = await openBooks(page);
+  const clearSelection = page.getByRole("button", { name: "Clear selection" });
+  const checked = page.locator(".books-filter-form :checked");
+  await books.age("4").check();
+  await clearSelection.click();
+  await expect(checked).toHaveCount(0);
+
+  await books.age("4").check();
+  await books.show.click();
+  await expect(page.locator(".books-filter-sections")).toBeHidden();
+  await clearSelection.click();
+  await expect(checked).toHaveCount(0);
+  await expect(page.locator(".books-filter-results")).toBeHidden();
+  await expect(page.locator(".books-filter-status")).toHaveText("Selection cleared. Showing all books.");
+  expect(await idsOf(page, SECTION_CARDS)).toEqual(books.books.map((book) => book.id));
+});
+
 test("says what to do when nothing is checked or nothing matches", async ({ page }) => {
   const books = await openBooks(page);
   const status = page.locator(".books-filter-status");
