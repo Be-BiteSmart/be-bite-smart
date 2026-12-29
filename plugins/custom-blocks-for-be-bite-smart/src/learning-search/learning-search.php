@@ -386,7 +386,7 @@ const BITESMART_STAGE_CARD_POST_TYPES = array( 'qa_entry' );
  *
  * @param string $stage_slug Stage taxonomy term slug.
  * @param string $lang       Short language code (bitesmart_site_lang_code()).
- * @return array<int, array{id:int, type:string, mediaTypes:array<int,string>, html:string, searchText:string}>
+ * @return array<int, array{id:int, type:string, mediaTypes:array<int,string>, topics:array<int,int>, html:string, searchText:string}>
  */
 function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
     $gen = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
@@ -520,6 +520,7 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
             'id'         => $post->ID,
             'type'       => $post->post_type,
             'mediaTypes' => $media_types,
+            'topics'     => bitesmart_stage_card_topic_ids( $post ),
             'html'       => $html,
             'searchText' => $search_text,
         );
@@ -531,6 +532,21 @@ function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
     set_transient( $cache_key, $cards, DAY_IN_SECONDS );
 
     return $cards;
+}
+
+/**
+ * IDs of the Topics a card's post has, for the "Filter by topic" checkboxes.
+ * IDs, not names or slugs, so renaming a topic can't leave cached cards stale.
+ *
+ * @param WP_Post $post
+ * @return array<int, int>
+ */
+function bitesmart_stage_card_topic_ids( WP_Post $post ) {
+    if ( ! is_object_in_taxonomy( $post->post_type, 'topic' ) ) {
+        return array();
+    }
+    $topics = get_the_terms( $post, 'topic' );
+    return is_array( $topics ) ? wp_list_pluck( $topics, 'term_id' ) : array();
 }
 
 /**
@@ -560,6 +576,7 @@ function bitesmart_render_learning_search_data( array $cards, $instance_id ) {
                 // undefined) instead of just treating that card as
                 // type-less.
                 'mediaTypes' => $card['mediaTypes'] ?? array(),
+                'topics'     => $card['topics'],
                 'html'       => $card['html'],
                 'searchText' => $card['searchText'],
             );
@@ -678,7 +695,61 @@ function bitesmart_render_learning_search_type_filter( array $cards ) {
 }
 
 /**
- * All 8 hidden, TranslatePress-translatable status/pagination strings, in
+ * "Filter by topic": a button that opens a list of topics to check off. With
+ * nothing checked everything shows; otherwise a card shows if it has ANY
+ * checked topic. (The type filter above works the other way round: all checked
+ * at first, uncheck to hide.) It narrows both the search results and the
+ * custom/learning-browse list; see src/shared/topic-filter.js.
+ *
+ * Only offers topics that this page's cards have, and only shows when there are
+ * two or more. Starts hidden, because it needs JS; view.js shows it.
+ *
+ * @param array  $cards       From bitesmart_build_stage_card_list().
+ * @param string $instance_id Unique-per-block-instance DOM id.
+ */
+function bitesmart_render_learning_search_topic_filter( array $cards, $instance_id ) {
+    $counts = array_count_values( array_merge( array(), ...array_column( $cards, 'topics' ) ) );
+    if ( count( $counts ) < 2 ) {
+        return;
+    }
+
+    $topics = get_terms( array(
+        'taxonomy' => 'topic',
+        'include'  => array_keys( $counts ),
+        'orderby'  => 'name',
+    ) );
+    if ( is_wp_error( $topics ) ) {
+        return;
+    }
+
+    $panel_id = $instance_id . '-topics';
+    ?>
+    <div class="learning-search-topic-filter" hidden>
+        <div class="learning-search-topic-controls">
+            <button type="button" class="learning-search-topic-toggle" aria-expanded="false" aria-controls="<?php echo esc_attr( $panel_id ); ?>">
+                <span><?php esc_html_e( 'Filter by topic', 'custom-blocks' ); ?></span><span class="learning-search-topic-count"></span>
+                <svg class="learning-search-topic-chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+                    <polyline points="6 9 12 15 18 9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                </svg>
+            </button>
+            <button type="button" class="learning-search-topic-clear" hidden><?php esc_html_e( 'Clear topics', 'custom-blocks' ); ?></button>
+        </div>
+        <fieldset class="learning-search-topic-panel" id="<?php echo esc_attr( $panel_id ); ?>" hidden>
+            <legend class="learning-search-topic-legend"><?php esc_html_e( 'Show questions about', 'custom-blocks' ); ?></legend>
+            <?php foreach ( $topics as $topic ) : ?>
+                <label class="learning-search-topic-option">
+                    <?php /* autocomplete="off" stops Firefox from restoring old checks on reload. */ ?>
+                    <input type="checkbox" class="learning-search-topic-checkbox" value="<?php echo esc_attr( $topic->term_id ); ?>" autocomplete="off">
+                    <span><span><?php echo esc_html( $topic->name ); ?></span> <span class="learning-search-topic-total">(<?php echo (int) $counts[ $topic->term_id ]; ?>)</span></span>
+                </label>
+            <?php endforeach; ?>
+        </fieldset>
+    </div>
+    <?php
+}
+
+/**
+ * All 9 hidden, TranslatePress-translatable status/pagination strings, in
  * one place — same technique as bitesmart_render_video_lang_name_templates()
  * and friends in site-lang.php: dynamic JS-built strings aren't reliably
  * translatable by TranslatePress, but static rendered HTML (even
@@ -696,6 +767,7 @@ function bitesmart_render_learning_search_type_filter( array $cards ) {
 function bitesmart_learning_search_string_catalog() {
     return array(
         'no-results'              => esc_html__( 'No matches found for "{query}".', 'custom-blocks' ),
+        'no-results-topics'       => esc_html__( 'No matches found for "{query}" in the selected topics.', 'custom-blocks' ),
         'results-count-one'       => esc_html__( '1 result', 'custom-blocks' ),
         'results-count-other'     => esc_html__( '{count} results', 'custom-blocks' ),
         'browse-empty-filtered'   => esc_html__( 'Nothing matches the selected filters.', 'custom-blocks' ),
@@ -708,7 +780,7 @@ function bitesmart_learning_search_string_catalog() {
 
 /**
  * Emits only the requested subset of bitesmart_learning_search_string_catalog()
- * — custom/learning-search passes just its 3 search-relevant keys,
+ * — custom/learning-search passes just its 4 search-relevant keys,
  * custom/learning-browse (learning-browse.php) passes its 5 browse-relevant
  * ones, so neither block ships hidden markup for strings it never reads.
  *
@@ -817,13 +889,19 @@ function render_learning_search_block( $attributes ) {
                     </svg>
                 </button>
             </div>
+            <?php
+            // Not on the Guide page, whose chapter list isn't filtered by topic.
+            if ( 'guide' !== $stage_slug ) {
+                bitesmart_render_learning_search_topic_filter( $cards, $instance_id );
+            }
+            ?>
             <p class="learning-search-status" aria-live="polite"></p>
             <?php /* Deliberately no aria-live here — results is rich, multi-card content (headings, links, an accordion each); making it a live region would have screen readers try to re-announce all of that on every keystroke's re-render. The concise status text above ("3 results") is the one thing that should be announced live. */ ?>
             <div class="learning-search-results"></div>
         </div>
 
         <?php bitesmart_render_learning_search_data( $cards, $instance_id ); ?>
-        <?php bitesmart_render_learning_search_strings( $instance_id, array( 'no-results', 'results-count-one', 'results-count-other' ) ); ?>
+        <?php bitesmart_render_learning_search_strings( $instance_id, array( 'no-results', 'no-results-topics', 'results-count-one', 'results-count-other' ) ); ?>
     </section>
     <?php
     return ob_get_clean();

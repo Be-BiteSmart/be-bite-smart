@@ -123,3 +123,79 @@ test("the list of a page's sections is for logged-in editors only", async ({ req
   const response = await request.get("/wp-json/bitesmart/v1/page-sections/1");
   expect(response.status()).toBe(401);
 });
+
+test.describe("filter by topic", () => {
+  /** Opens the topic list and returns what the tests need from it. */
+  async function openTopics(page) {
+    await openCards(page);
+    const toggle = page.getByRole("button", { name: /^Filter by topic/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+
+    const boxes = page.getByRole("group", { name: "Show questions about" }).getByRole("checkbox");
+    expect(await boxes.count()).toBeGreaterThan(1);
+    const cards = await page
+      .locator(".learning-search-block .learning-search-data")
+      .evaluate((el) => JSON.parse(el.textContent).map(({ id, topics }) => ({ id, topics })));
+    /** How many cards have any of these topics. */
+    const countWith = (...ids) => cards.filter((card) => card.topics.some((id) => ids.includes(id))).length;
+    return { toggle, boxes, cards, countWith, status: page.locator(".learning-search-status") };
+  }
+
+  const listed = (page) =>
+    readEveryPage(page, () =>
+      page.locator(".learning-search-browse-list .qa-entry-summary").allTextContents(),
+    );
+
+  test("checked topics narrow the list to questions in any of them", async ({ page }) => {
+    const { toggle, boxes, cards, countWith, status } = await openTopics(page);
+    const first = Number(await boxes.nth(0).getAttribute("value"));
+    const second = Number(await boxes.nth(1).getAttribute("value"));
+
+    await boxes.nth(0).check();
+    await expect(toggle).toHaveText(/\(1\)/);
+    await expect(status).toHaveText(new RegExp(`^${countWith(first)} result`));
+    expect(await listed(page)).toHaveLength(countWith(first));
+
+    await boxes.nth(1).check();
+    await expect(status).toHaveText(new RegExp(`^${countWith(first, second)} result`));
+    expect(await listed(page)).toHaveLength(countWith(first, second));
+
+    await page.getByRole("button", { name: "Clear topics" }).click();
+    await expect(toggle).toBeFocused();
+    await expect(boxes.nth(0)).not.toBeChecked();
+    await expect(status).toBeEmpty();
+    expect(await listed(page)).toHaveLength(cards.length);
+  });
+
+  test("checked topics narrow the search results too", async ({ page }) => {
+    const { status } = await openTopics(page);
+    const results = page.locator(".learning-search-results > *");
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill("growl");
+    await expect(results).not.toHaveCount(0);
+    const all = await results.count();
+
+    const walks = page.getByRole("checkbox", { name: /^Walks/ });
+    await walks.check();
+    await expect.poll(() => results.count()).toBeLessThan(all);
+    await page.getByRole("searchbox", { name: "Search", exact: true }).fill("coloring");
+    await expect(status).toHaveText('No matches found for "coloring" in the selected topics.');
+    await expect(results).toHaveCount(0);
+
+    // Emptying the search leaves the topic on.
+    await page.getByRole("button", { name: "Clear search" }).click();
+    await expect(walks).toBeChecked();
+    await expect(status).toHaveText(/^\d+ results?$/);
+  });
+
+  test("Escape closes the topic list and keeps what was checked", async ({ page }) => {
+    const { toggle, boxes } = await openTopics(page);
+    await boxes.nth(0).focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("Escape");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toHaveText(/\(1\)/);
+  });
+});

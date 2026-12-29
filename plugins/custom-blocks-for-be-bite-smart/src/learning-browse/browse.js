@@ -18,6 +18,8 @@
 // rendered through the same render_qa_entry_block()/render_resource_block()
 // functions used elsewhere on the site.
 
+import { getSelectedTopics, isTopicCheckbox, matchesTopics } from "../shared/topic-filter";
+
 const BROWSE_PER_PAGE = 10; // mirrors $per_page in render_learning_browse_block()
 
 // Same function as view.js's own copy — see that file's comment for the
@@ -82,13 +84,14 @@ function initLearningBrowseBlock(block) {
     // and "Video" — so this is an overlap check, not exact-membership the
     // way the old post-type filter's single `card.type` was).
     const enabledTypes = getEnabledTypes();
-    const filtered = enabledTypes
-      ? cards.filter(
-          (card) =>
-            card.mediaTypes.length === 0 || // e.g. Q&A Entries, which have no Media Type
-            card.mediaTypes.some((type) => enabledTypes.has(type)),
-        )
-      : cards;
+    const selectedTopics = getSelectedTopics();
+    const filtered = cards.filter(
+      (card) =>
+        matchesTopics(card, selectedTopics) &&
+        (!enabledTypes ||
+          card.mediaTypes.length === 0 || // e.g. Q&A Entries, which have no Media Type
+          card.mediaTypes.some((type) => enabledTypes.has(type))),
+    );
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / BROWSE_PER_PAGE));
     browsePage = Math.max(1, Math.min(browsePage, totalPages));
@@ -151,8 +154,11 @@ function initLearningBrowseBlock(block) {
   // single "change" event and re-runs its own render(), no coupling
   // between the two files needed.
   document.addEventListener("change", (event) => {
-    if (!event.target.classList.contains("learning-search-type-checkbox")) return;
-    syncTypeCheckboxes(event.target);
+    if (event.target.classList.contains("learning-search-type-checkbox")) {
+      syncTypeCheckboxes(event.target);
+    } else if (!isTopicCheckbox(event.target)) {
+      return;
+    }
     browsePage = 1;
     renderBrowse();
   });

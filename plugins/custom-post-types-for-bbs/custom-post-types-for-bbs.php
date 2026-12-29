@@ -47,17 +47,16 @@ require_once __DIR__ . '/includes/search-log-cpt.php';
 // Review records for Q&A Entries. No load-order dependency either.
 require_once __DIR__ . '/includes/qa-review-cpt.php';
 
-// Registers the Stage/Series/Media Type taxonomies and seeds their terms on
+// Registers the Stage/Topic/Series/Media Type taxonomies and seeds their terms on
 // fresh installs. wp_insert_term() requires the taxonomy to already be
 // registered, so this calls the full registration functions (which seed
 // terms at their end), not just the seeding helpers on their own. This
 // plugin is already active in production, so this alone won't seed the
 // existing install — the init-hooked calls in stage-taxonomy.php /
 // series-taxonomy.php / media-type-taxonomy.php are what actually do that;
-// this only covers future fresh installs. Topic has no terms to seed
-// (free-tag, see topic-taxonomy.php), so it needs no equivalent activation
-// call.
+// this only covers future fresh installs.
 register_activation_hook( __FILE__, 'bitesmart_register_stage_taxonomy' );
+register_activation_hook( __FILE__, 'bitesmart_register_topic_taxonomy' );
 register_activation_hook( __FILE__, 'bitesmart_register_series_taxonomy' );
 register_activation_hook( __FILE__, 'bitesmart_register_media_type_taxonomy' );
 

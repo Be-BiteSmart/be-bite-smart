@@ -1,26 +1,20 @@
 <?php
 /**
- * Topic taxonomy — free-tag, open-ended.
+ * Topic taxonomy: a fixed list that editors pick from with checkboxes.
  *
- * Unlike Stage (see stage-taxonomy.php: a fixed, curated set of terms
- * editors pick from but can't add to), Topic is a normal WordPress
- * tag-style taxonomy: editors type new Topic values as they write content,
- * and the term list grows organically. No seeded terms here — deliberately
- * kept apart from Stage per the original Q&A/Resource field spec (Stage and
- * Topic are two separate taxonomies, not flattened into one).
+ * Visitors see these names in the Learning Hub's "Filter by topic" list
+ * (bitesmart_render_learning_search_topic_filter() in the Custom Blocks
+ * plugin). That's why, since 2026-12-28, it's no longer free-tag: a typo or a
+ * near-duplicate would show up there as its own topic. Only administrators can
+ * add, rename or delete topics (Q&A Entries > Topics). An entry can have several.
  *
- * Like stage-taxonomy.php, this file deliberately does NOT attach Topic to
- * any post type — each content type's own registration file opts in via
- * register_taxonomy_for_object_type() (currently Q&A Entry and Resource;
- * see qa-entry-cpt.php and resource-cpt.php). To find every content type
- * currently using Topic, search for register_taxonomy_for_object_type(
- * 'topic' — everything using it should live in this plugin, since this
- * plugin owns the content model for the whole site.
+ * This file does NOT attach Topic to any post type. Each content type's own
+ * registration file does, with register_taxonomy_for_object_type( 'topic'.
+ * Only Q&A Entries' topics have a front-end effect.
  *
- * Load-order note: same as Stage — this file must be required BEFORE any
- * content type's registration file that attaches to 'topic'. Both this file
- * and each CPT hook onto 'init' at the default priority, so require-order
- * (see the main plugin file) is what decides execution order.
+ * Load-order note: this file must be required BEFORE any content type's
+ * registration file that attaches to 'topic'. Both hook onto 'init' at the
+ * default priority, so require-order (see the main plugin file) decides.
  */
 
 function bitesmart_register_topic_taxonomy() {
@@ -31,13 +25,51 @@ function bitesmart_register_topic_taxonomy() {
             'add_new_item'  => __( 'Add New Topic', 'custom-post-types-for-bbs' ),
             'search_items'  => __( 'Search Topics', 'custom-post-types-for-bbs' ),
         ),
-        // Non-hierarchical, free-tag entry (tag-style UI in the editor) —
-        // the opposite of Stage's checkbox list on purpose, see file header.
-        'hierarchical'      => false,
+        // Hierarchical only to get the editor's checkbox panel. Topics are flat.
+        'hierarchical'      => true,
         'public'            => true,
         'show_in_rest'      => true,
         'rest_base'         => 'topic',
         'show_admin_column' => true,
+        'capabilities'      => array(
+            'manage_terms' => 'manage_options',
+            'edit_terms'   => 'manage_options',
+            'delete_terms' => 'manage_options',
+            'assign_terms' => 'edit_posts',
+        ),
     ) );
+
+    bitesmart_seed_topic_terms();
 }
 add_action( 'init', 'bitesmart_register_topic_taxonomy' );
+
+/**
+ * Create the starting topics, once per site. After that the list is managed in
+ * the admin, so a renamed or deleted topic doesn't come back.
+ */
+function bitesmart_seed_topic_terms() {
+    if ( get_option( 'bitesmart_topic_terms_seeded' ) ) {
+        return;
+    }
+
+    $names = array(
+        'Dog body language and warning signs',
+        'Common high-risk situations',
+        'Supervision',
+        'Teaching children about dogs',
+        'Home setup and safe separation',
+        'Crying and noise',
+        'Walks',
+        'Visitors, caregivers and events',
+        'Getting or introducing a dog',
+        'After a bite',
+        'Parents’ concerns and rehoming',
+    );
+    foreach ( $names as $name ) {
+        if ( ! term_exists( $name, 'topic' ) ) {
+            wp_insert_term( $name, 'topic' );
+        }
+    }
+
+    update_option( 'bitesmart_topic_terms_seeded', true );
+}

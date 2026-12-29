@@ -131,7 +131,7 @@ function bitesmart_register_book_post_type() {
     ) );
 
     // Attaches Book to the shared Topic taxonomy (includes/topic-taxonomy.php,
-    // this plugin) — free-tag topic labeling, still useful for an editor's
+    // this plugin) — topic labeling, still useful for an editor's
     // own organization even though nothing currently queries by it (Book
     // isn't in any Stage/Topic-scoped listing — see the file header for the
     // Stage removal). Deliberately NOT attached to 'series' — books aren't

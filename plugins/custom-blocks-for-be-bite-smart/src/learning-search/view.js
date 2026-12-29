@@ -1,4 +1,5 @@
 import Fuse from "fuse.js";
+import { getSelectedTopics, isTopicCheckbox, matchesTopics } from "../shared/topic-filter";
 
 // Front-end behavior for custom/learning-search — the search box + live
 // Fuse.js results, as of the 2026-08-16 split (see learning-search.php's
@@ -68,6 +69,57 @@ function setPersistentListsHidden(hidden) {
   });
 }
 
+// The "Filter by topic" button, its panel and "Clear topics". The filtering
+// itself happens in render() below and in browse.js, on the checkboxes' change
+// events.
+function initTopicFilter(block) {
+  const filter = block.querySelector(".learning-search-topic-filter");
+  if (!filter) {
+    return;
+  }
+
+  const toggle = filter.querySelector(".learning-search-topic-toggle");
+  const count = filter.querySelector(".learning-search-topic-count");
+  const clear = filter.querySelector(".learning-search-topic-clear");
+  const panel = filter.querySelector(".learning-search-topic-panel");
+
+  function setOpen(open) {
+    toggle.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open;
+  }
+
+  function updateSelected() {
+    const selected = getSelectedTopics().size;
+    count.textContent = selected > 0 ? ` (${selected})` : "";
+    clear.hidden = selected === 0;
+  }
+
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+
+  filter.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !panel.hidden) {
+      event.stopPropagation();
+      setOpen(false);
+      toggle.focus();
+    }
+  });
+
+  filter.addEventListener("change", updateSelected);
+
+  clear.addEventListener("click", () => {
+    const checked = Array.from(panel.querySelectorAll("input:checked"));
+    checked.forEach((checkbox) => {
+      checkbox.checked = false;
+    });
+    toggle.focus(); // the clear button is about to disappear
+    // Unchecking from code fires no event; one is enough to refresh everything.
+    checked[0]?.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+
+  updateSelected();
+  filter.hidden = false; // hidden in the HTML because it does nothing without JS
+}
+
 function initLearningSearchBlock(block) {
   const input = block.querySelector(".learning-search-input");
   const clearButton = block.querySelector(".learning-search-clear");
@@ -128,14 +180,27 @@ function initLearningSearchBlock(block) {
   let lastQuery = "";
   let lastRawFuseCount = null;
 
+  function showCount(count) {
+    const countKey = count === 1 ? "results-count-one" : "results-count-other";
+    const countFallback = count === 1 ? "1 result" : "{count} results";
+    status.textContent = stringFor(countKey, countFallback).replace("{count}", count);
+  }
+
   function render(query) {
     const trimmed = query.trim();
+    const selectedTopics = getSelectedTopics();
     lastQuery = trimmed;
 
     if (trimmed.length < MIN_QUERY_LENGTH) {
       lastRawFuseCount = null;
       results.innerHTML = "";
-      status.textContent = "";
+      // With no search, checked topics narrow the list below (browse.js), so
+      // say here how many questions it now has.
+      if (selectedTopics.size > 0) {
+        showCount(cards.filter((card) => matchesTopics(card, selectedTopics)).length);
+      } else {
+        status.textContent = "";
+      }
       setPersistentListsHidden(false);
       return;
     }
@@ -150,9 +215,10 @@ function initLearningSearchBlock(block) {
     const enabledTypes = getEnabledTypes();
     let matches = rawMatches.filter(
       ({ item }) =>
-        !enabledTypes ||
-        item.mediaTypes.length === 0 || // e.g. Q&A Entries, which have no Media Type
-        item.mediaTypes.some((type) => enabledTypes.has(type)),
+        matchesTopics(item, selectedTopics) &&
+        (!enabledTypes ||
+          item.mediaTypes.length === 0 || // e.g. Q&A Entries, which have no Media Type
+          item.mediaTypes.some((type) => enabledTypes.has(type))),
     );
 
     // On the pooled Guide page, every result IS a chapter — show matches in
@@ -186,15 +252,17 @@ function initLearningSearchBlock(block) {
 
     if (matches.length === 0) {
       results.innerHTML = "";
-      status.textContent = stringFor("no-results", 'No matches found for "{query}".').replace(
-        "{query}",
-        trimmed,
-      );
+      // Say so when it's the topics that left nothing, so the visitor knows
+      // clearing them would help.
+      const hiddenByTopics =
+        selectedTopics.size > 0 && rawMatches.some(({ item }) => !matchesTopics(item, selectedTopics));
+      const message = hiddenByTopics
+        ? stringFor("no-results-topics", 'No matches found for "{query}" in the selected topics.')
+        : stringFor("no-results", 'No matches found for "{query}".');
+      status.textContent = message.replace("{query}", trimmed);
     } else {
       results.innerHTML = matches.map((match) => match.item.html).join("");
-      const countKey = matches.length === 1 ? "results-count-one" : "results-count-other";
-      const countFallback = matches.length === 1 ? "1 result" : "{count} results";
-      status.textContent = stringFor(countKey, countFallback).replace("{count}", matches.length);
+      showCount(matches.length);
     }
 
     // While actively searching, the "here's everything" list(s) are
@@ -209,6 +277,10 @@ function initLearningSearchBlock(block) {
   // (see syncTypeCheckboxes() above), then re-runs the search using
   // getEnabledTypes()'s now-consistent page-wide read.
   document.addEventListener("change", (event) => {
+    if (isTopicCheckbox(event.target)) {
+      render(input.value);
+      return;
+    }
     if (!event.target.classList.contains("learning-search-type-checkbox")) return;
     syncTypeCheckboxes(event.target);
     if (input.value.trim().length >= MIN_QUERY_LENGTH) {
@@ -309,6 +381,7 @@ function initLearningSearchBlock(block) {
     clearButton.addEventListener("click", clearSearch);
   }
 
+  initTopicFilter(block);
   updateClearButton(); // covers a value restored by browser autofill/back-forward cache on load
 }
 

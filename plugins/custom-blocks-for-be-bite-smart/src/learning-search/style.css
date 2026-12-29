@@ -95,6 +95,116 @@
   outline-offset: -2px; /* inset, since the button already sits flush against the input's own border */
 }
 
+/* "Filter by topic". Anything with its own display value is scoped to
+   :not([hidden]), for the same reason as the clear button above. */
+.learning-search-topic-filter {
+  margin-top: 16px;
+}
+
+.learning-search-topic-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.learning-search-topic-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid #1f6a8f;
+  border-radius: 6px;
+  background: #fff;
+  color: #154862;
+  font: inherit;
+  font-weight: 600;
+  white-space: pre; /* keeps the space before the "(2)" */
+  cursor: pointer;
+}
+
+.learning-search-topic-toggle:hover {
+  background: #d5e1eb;
+}
+
+.learning-search-topic-chevron {
+  margin-left: 8px;
+  transition: transform 0.15s ease;
+}
+
+.learning-search-topic-toggle[aria-expanded="true"] .learning-search-topic-chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .learning-search-topic-chevron {
+    transition: none;
+  }
+}
+
+.learning-search-topic-clear {
+  min-height: 44px;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #1f6a8f;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.learning-search-topic-clear:hover {
+  color: #154862;
+}
+
+.learning-search-topic-toggle:focus-visible,
+.learning-search-topic-clear:focus-visible,
+.learning-search-topic-checkbox:focus-visible {
+  outline: 2px solid #154862;
+  outline-offset: 2px;
+}
+
+.learning-search-topic-panel {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 16px;
+  border: 1px solid #1f6a8f;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.learning-search-topic-panel:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 0 24px;
+}
+
+.learning-search-topic-legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+
+.learning-search-topic-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.learning-search-topic-checkbox {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: #1f6a8f;
+}
+
+.learning-search-topic-total {
+  color: #555;
+}
+
 .learning-search-status {
   margin: 8px 0 0;
   font-size: 0.9rem;

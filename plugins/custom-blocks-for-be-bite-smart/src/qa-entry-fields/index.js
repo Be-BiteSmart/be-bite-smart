@@ -384,7 +384,7 @@ function QaEntryFieldsEdit() {
       "p",
       { className: "qa-entry-fields-hint" },
       __(
-        "The question goes in the “Add title” field above. Stage and Topic tags are in the sidebar panels. Everything else is below. All links open in a new tab.",
+        "The question goes in the “Add title” field above. Stages and Topics are in the sidebar panels. Everything else is below. All links open in a new tab.",
         "custom-blocks",
       ),
     ),
