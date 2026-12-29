@@ -27,12 +27,7 @@
  * Cached, not regenerated on every page view — same generation-counter +
  * transient pattern as bitesmart_build_stage_card_list() (learning-search.php)
  * and bitesmart_build_downloads_page_card_list() (coloring-books-list.php).
- * Deliberately reuses THAT SAME shared counter (bitesmart_stage_cards_gen)
- * rather than inventing a new one — this file only READS the option
- * (get_option), so it has no load-order dependency on learning-search.php,
- * and adds its OWN bump hooks below (Book is no longer in
- * bitesmart_stage_cards_maybe_bump()'s list as of 2026-08-28, since it was
- * removed from the Learning Hub search/browse listing that function serves).
+ * Remade only when a Book changes; see learning-search/card-list-cache.php.
  */
 
 /**
@@ -101,7 +96,7 @@ function bitesmart_books_list_audience_groups() {
  * @return array<int, string> Post ID => rendered card HTML, alphabetical by title.
  */
 function bitesmart_build_books_list_cards( $audience_slug, $lang ) {
-    $gen       = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
+    $gen       = bitesmart_card_list_version( 'books' );
     $cache_key = 'bitesmart_books_list_' . md5( $audience_slug . '|' . $lang . '|' . $gen . '|' . bitesmart_books_list_template_version() );
 
     $cached = get_transient( $cache_key );
@@ -152,27 +147,6 @@ function bitesmart_build_books_list_cards( $audience_slug, $lang ) {
 
     return $cards;
 }
-
-/**
- * Bumps the shared bitesmart_stage_cards_gen counter (defined in
- * learning-search.php) whenever a Book is saved or permanently deleted.
- * TWO hooks, not one — save_post_book alone would miss a hard-deleted (not
- * trashed) book for up to a day, same two-hook pattern every other consumer
- * of this counter already uses (see bitesmart_stage_cards_maybe_bump() +
- * its own delete_post hook in learning-search.php). Calling
- * bitesmart_stage_cards_bump_generation() here (defined in a different file)
- * is safe regardless of require_once order — it only ever runs inside an
- * action callback fired long after every plugin file is loaded, not at
- * require-time.
- */
-function bitesmart_books_list_maybe_bump( $post_id, $post = null ) {
-    $post_type = $post ? $post->post_type : get_post_type( $post_id );
-    if ( 'book' === $post_type ) {
-        bitesmart_stage_cards_bump_generation();
-    }
-}
-add_action( 'save_post_book', 'bitesmart_books_list_maybe_bump', 10, 2 );
-add_action( 'delete_post', 'bitesmart_books_list_maybe_bump' );
 
 /**
  * custom/books-list calls render_book_block() directly as a PHP function

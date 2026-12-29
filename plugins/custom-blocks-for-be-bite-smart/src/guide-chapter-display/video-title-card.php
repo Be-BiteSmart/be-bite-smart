@@ -46,22 +46,6 @@ function bitesmart_guide_chapter_translated_title( $chapter, $lang ) {
 }
 
 /**
- * Cached search results contain title cards, so a new translation has to
- * refresh them.
- */
-add_action( 'trp_save_editor_translations_regular_strings', 'bitesmart_stage_cards_bump_generation', 10, 0 );
-
-/**
- * TranslatePress's editor can change text on any page, the Guide included. The
- * Review Q&As screen only changes questions, so it takes this off and clears
- * just their pages (bitesmart_save_qa_piece_translations()).
- */
-function bitesmart_clear_pages_after_translating() {
-    bitesmart_clear_card_list_pages_later( true );
-}
-add_action( 'trp_save_editor_translations_regular_strings', 'bitesmart_clear_pages_after_translating', 10, 0 );
-
-/**
  * The card holds its text in every language the video has, with one showing.
  * That text follows the video's language, not the page's, so TranslatePress is
  * told to leave it alone. A title with no translation yet stays in English.

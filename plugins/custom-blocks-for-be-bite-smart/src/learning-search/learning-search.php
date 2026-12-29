@@ -131,144 +131,6 @@ function bitesmart_learning_search_enqueue_card_styles() {
 add_action( 'wp_enqueue_scripts', 'bitesmart_learning_search_enqueue_card_styles' );
 
 /**
- * Bump a generation counter used in transient cache keys — the simplest way
- * to invalidate every cached Stage+language card list at once without a
- * wildcard transient delete (WordPress has no such API; transients are just
- * prefixed options). Old-generation transients are simply never read again
- * and expire on their own via the max lifetime passed to set_transient().
- */
-function bitesmart_stage_cards_bump_generation() {
-    $gen = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
-    update_option( 'bitesmart_stage_cards_gen', $gen + 1, false );
-}
-
-/**
- * Clear WP Super Cache's saved copies of the pages that show questions, so an
- * edit shows right away. By itself it only clears the edited question's own
- * page, and the lists stay old until their saved copies expire.
- *
- * Only these pages, not the whole cache, so an edit doesn't make the server
- * rebuild the rest of the site. The Guide page is left out unless asked for: it
- * lists chapters, not questions, and is slow to rebuild. Pages are found by
- * their blocks, so new ones are included automatically.
- *
- * @param bool          $with_guide Also clear the Guide page.
- * @param string[]|null $locales    TranslatePress codes, '' for English. All by default.
- */
-function bitesmart_clear_card_list_pages( $with_guide = false, $locales = null ) {
-    if ( ! function_exists( 'wpsc_delete_url_cache' ) || ! function_exists( 'get_supercache_dir' ) ) {
-        return; // WP Super Cache is off
-    }
-    if ( null === $locales ) {
-        $translated = function_exists( 'trp_get_languages' ) ? array_keys( trp_get_languages( 'nodefault' ) ) : array();
-        $locales    = array_merge( array( '' ), $translated );
-    }
-
-    foreach ( get_posts( array( 'post_type' => 'page', 'numberposts' => -1 ) ) as $page ) {
-        if ( ! has_block( 'custom/learning-search', $page ) && ! has_block( 'custom/learning-browse', $page ) && ! has_block( 'custom/qa-entry', $page ) ) {
-            continue;
-        }
-        if ( ! $with_guide && str_contains( $page->post_content, '"stageSlug":"guide"' ) ) {
-            continue;
-        }
-        $url = get_permalink( $page );
-        foreach ( $locales as $locale ) {
-            wpsc_delete_url_cache( $locale ? bitesmart_trp_url( $url, $locale ) : $url );
-        }
-    }
-}
-
-/**
- * The same, once, at the end of the request: the editor saves a question's
- * answer and topics after save_post, so clearing sooner could save the old
- * version again.
- *
- * @param bool $with_guide Also clear the Guide page.
- */
-function bitesmart_clear_card_list_pages_later( $with_guide = false ) {
-    static $scheduled = false, $guide = false;
-    $guide = $guide || $with_guide;
-
-    if ( ! $scheduled ) {
-        $scheduled = true;
-        add_action( 'shutdown', function () use ( &$guide ) {
-            bitesmart_clear_card_list_pages( $guide );
-        } );
-    }
-}
-
-/**
- * Invalidate the cache when a Q&A Entry, Resource, Episode, or Guide Chapter
- * is saved (including status transitions — draft/publish/trash all fire
- * save_post) or when its Stage/Topic terms change independently of a full
- * save (e.g. quick-edit). Episode is included because it's shown in this
- * list too now — see render_episode_search_card() in episode-display.php
- * and its use in bitesmart_build_stage_card_list() below. Guide Chapter is
- * still included, kept on save_post_guide_chapter, because a chapter save
- * still needs to invalidate the pooled Guide-pseudo-stage list (see
- * render_guide_chapter_pooled_card() in guide-chapter-display.php and the
- * `'guide' === $stage_slug` branch in bitesmart_build_stage_card_list()
- * below) — as of 2026-09-04 that pooled branch is the ONLY place a chapter
- * still appears here (removed from every REAL Stage's list + the 'all'
- * pseudo-stage that same day, Janet's call: chapters will be linked out from
- * a Q&A Entry instead of surfacing directly in mixed search/browse results,
- * same shape as Book/Coloring Book below). The pooled branch has no
- * tax_query at all (queries every published chapter unconditionally, see
- * that function's own comment) — Stage/Topic term changes on a chapter no
- * longer change which list it appears in the way they still do for Q&A
- * Entry/Resource/Episode, so bitesmart_stage_cards_maybe_bump_terms()
- * bumping on a chapter's Stage/Topic edit is now harmless overinvalidation
- * for that post type specifically, not load-bearing, not worth
- * special-casing out of a hook three other post types still need. Book and
- * Coloring Book are deliberately NOT included at all (Book removed
- * 2026-08-28, Coloring Book removed 2026-08-30, both were here for the same
- * reason Guide Chapter used to be) — neither post type appears in this
- * search/browse list in ANY form any more, see
- * bitesmart_build_stage_card_list() below, so saving one has nothing left
- * here to invalidate. All three CPTs themselves are untouched; Book links
- * out to a separate books page, Coloring Book is being folded into one Q&A
- * Entry, and Guide Chapter is headed the same way (Janet's calls).
- */
-function bitesmart_stage_cards_maybe_bump( $post_id, $post = null ) {
-    $post_type = $post ? $post->post_type : get_post_type( $post_id );
-    if ( in_array( $post_type, array( 'qa_entry', 'resource', 'episode', 'guide_chapter' ), true ) ) {
-        bitesmart_stage_cards_bump_generation();
-        // A chapter's title also shows in the questions that link to it, so
-        // both kinds of page are cleared then.
-        bitesmart_clear_card_list_pages_later( 'guide_chapter' === $post_type );
-    }
-}
-add_action( 'save_post_qa_entry', 'bitesmart_stage_cards_maybe_bump', 10, 2 );
-add_action( 'save_post_resource', 'bitesmart_stage_cards_maybe_bump', 10, 2 );
-add_action( 'save_post_episode', 'bitesmart_stage_cards_maybe_bump', 10, 2 );
-add_action( 'save_post_guide_chapter', 'bitesmart_stage_cards_maybe_bump', 10, 2 );
-add_action( 'delete_post', 'bitesmart_stage_cards_maybe_bump' );
-
-function bitesmart_stage_cards_maybe_bump_terms( $object_id, $terms, $tt_ids, $taxonomy ) {
-    // 'series' is included because it feeds an Episode card's "Watch
-    // Episode" link (bitesmart_episode_anchor_id() in episode-display.php)
-    // — changing it changes that rendered href, even though nothing about
-    // it is visible page text. 'media_type' is included (2026-08-28) because
-    // it now drives which "Filter by type" checkbox(es) a card matches — see
-    // bitesmart_build_stage_card_list()'s 'mediaTypes' below. 'guide_section'
-    // is included (also 2026-08-28) for a different consumer entirely:
-    // bitesmart_get_guide_chapters_with_sections() (guide-chapter-display.php)
-    // reuses this SAME generation counter for its own persistent cache of a
-    // chapter's Section grouping (the Guide page's Table of Contents +
-    // Section headings), and that cache needs to invalidate on a Section
-    // term change too — a quick-edit that only touches taxonomy terms never
-    // fires save_post, so bitesmart_stage_cards_maybe_bump() alone wouldn't
-    // catch it.
-    if ( in_array( $taxonomy, array( 'stage', 'topic', 'series', 'media_type', 'guide_section' ), true ) ) {
-        bitesmart_stage_cards_maybe_bump( $object_id );
-    }
-}
-add_action( 'set_object_terms', 'bitesmart_stage_cards_maybe_bump_terms', 10, 4 );
-
-// A renamed topic: visitors see the name in the "Filter by topic" list.
-add_action( 'edited_topic', 'bitesmart_clear_card_list_pages_later', 10, 0 );
-
-/**
  * Per-language search-matching Synonyms/Keywords for one post, plain
  * string, '' if none filled in for that language. Reads whichever of the
  * per-language meta keys applies to the post's type — Q&A Entry's
@@ -322,8 +184,7 @@ function bitesmart_stage_card_keywords( $post_id, $type, $lang ) {
 
 /**
  * Cache-key ingredient covering the render TEMPLATES themselves, not just
- * content — bitesmart_stage_cards_gen (bumped by save_post/set_object_terms,
- * see above) only tracks Q&A/Resource CONTENT changes. Without this, editing
+ * content — the list's version number (card-list-cache.php) only tracks Q&A/Resource CONTENT changes. Without this, editing
  * render_qa_entry_block()/render_resource_block() (e.g. the accent-card
  * styling, or the <details>/<summary> chevron) would leave the OLD rendered
  * HTML sitting in cache indefinitely, since nothing about a template edit
@@ -458,7 +319,7 @@ const BITESMART_AFTER_BITE_SLUG = 'after-a-bite';
  * @return array<int, array{id:int, type:string, mediaTypes:array<int,string>, topics:array<int,int>, html:string, searchText:string}>
  */
 function bitesmart_build_stage_card_list( $stage_slug, $lang ) {
-    $gen = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
+    $gen = bitesmart_card_list_version( 'guide' === $stage_slug ? 'guide' : 'questions' );
     $cache_key = 'bitesmart_stage_cards_' . md5( $stage_slug . '|' . $lang . '|' . $gen . '|' . bitesmart_stage_cards_template_version() );
 
     $cached = get_transient( $cache_key );

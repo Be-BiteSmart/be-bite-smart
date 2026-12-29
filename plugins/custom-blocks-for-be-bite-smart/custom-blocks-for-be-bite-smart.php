@@ -295,6 +295,7 @@ add_action( 'init', 'books_list_register_block' );
 // coloring-book-display.php is still loaded above, just for its own
 // custom/coloring-book / custom/coloring-books-list blocks now.)
 require_once __DIR__ . '/src/learning-search/learning-search.php';
+require_once __DIR__ . '/src/learning-search/card-list-cache.php';
 
 // Logs zero-result searches from that same block — its own file since it
 // has a different lifecycle (rest_api_init, not a block render_callback)

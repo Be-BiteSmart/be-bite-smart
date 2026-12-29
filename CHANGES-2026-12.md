@@ -368,25 +368,36 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. The topics on each question are in the database, so they arrive with the database push.
 
-## 2026-12-28 — Show question edits right away
+## 2026-12-28 — Refresh only what a change affects
 
-WP Super Cache keeps a saved copy of each page, so most visits need no database work. But when a question changed, it cleared only that question's own page. Preschool, All Resources and After a Bite could show the old questions and topic counts for 30 to 40 minutes.
+**Goal (Janet):** these pages are mostly static, and needless rebuilds would add up as traffic grows. An edit should show right away, but refresh only the lists and pages it can be seen in.
 
-| What changed | Saved copies cleared, in English and Spanish |
-|---|---|
-| A question, its topics or stages, or a topic's name | Pages that show questions |
-| A guide chapter | Those pages (questions show chapter titles) and the Guide |
-| Text in TranslatePress's editor | Those pages and the Guide (it can change text on any page) |
-| Spanish on the Review Q&As screen | Spanish pages that show questions |
-| A book | None of these pages |
+**How it works.** Two things are kept so that visits cost little:
+- **Stored lists:** the finished cards for a list, kept in the database. Remaking one took about 0.3 to 0.4 seconds locally.
+- **Saved pages:** WP Super Cache's copy of a whole page. Locally the Guide loads in 0.04 seconds from its copy and 1.5 to 2 without.
 
-Why it works this way:
-- **Not the whole cache.** Janet asked for only the related pages, so an edit doesn't make the server rebuild the rest of the site.
-- **Not the Guide for question edits.** Janet was concerned about server load. The Guide doesn't list questions, and an uncached load took about 1.5 to 2 seconds locally, against 0.04 for its saved copy.
-- **The cost is per edit, not per visitor.** A cleared page is rebuilt on its next visit, then saved again.
-- **At the end of the request**, because the editor saves the answer and topics after WordPress announces the save. Clearing sooner could save the old version again.
-- **Pages are found by their blocks**, so a new page is included without a list to maintain.
-- One function, `bitesmart_clear_card_list_pages()` in `learning-search.php`, replaced a similar one the Review Q&As screen had, which also cleared the Guide.
-- Left as is: the stored card lists behind these pages share one version number, so after a question edit the Guide's list (about 0.3 seconds) is rebuilt too, but only once its saved page has expired. Splitting the number would add complexity for little gain.
+| What changed | Lists remade | Saved pages cleared |
+|---|---|---|
+| A question, its topics or stages, or a topic's name | Questions | Pages that show questions |
+| A guide chapter | Guide and questions | Both (questions show chapter titles) |
+| A citation, or a guide section's name | Guide | The Guide |
+| A book | Books | None |
+| A coloring book, or a series name | Coloring books | None |
+| Text in TranslatePress's editor | Guide and questions | Both (it can change text on any page) |
+| Spanish on the Review Q&As screen | Questions | Spanish pages that show questions |
+| A draft, or an episode or resource (not listed now) | None | None |
 
-**On deploy:** changes made directly in the database, including a database push, don't trigger this. Clear the WP Super Cache page cache by hand then.
+**What was wrong, and why it's done this way**
+- **Edits could take 30 to 40 minutes to show.** WP Super Cache cleared only an edited question's own page, not the lists it appears in.
+- **Only related pages are cleared, not the whole cache** (Janet's call), so the rest of the site isn't rebuilt.
+- **Each list has its own version number.** All four used to share one, so editing a question also remade the Guide, book and coloring book lists.
+- **The shared number was hiding gaps.** Coloring books, citations and section names had no refresh of their own, and only updated when something else was edited. They have one now; without it, the split would have left them old for up to a day.
+- **Drafts are skipped.** Saving a draft, or just clicking "Add New", used to refresh the question lists.
+- **It runs once, at the end of the request,** because the editor saves the answer and topics after WordPress announces the save. Sooner could store the old version again.
+- **Pages are found by their blocks,** so new pages need no list to maintain.
+
+All of it is in `src/learning-search/card-list-cache.php`, with this table at the top. It replaces code spread over several files. A new kind of content shown in a list needs a line in `bitesmart_card_lists_showing()`.
+
+**Known gap:** a book or coloring book edit remakes its list, but the saved Books and Downloads pages aren't cleared, so visitors see it once those copies expire. It was like this before.
+
+**On deploy:** changes made directly in the database, including a database push, don't trigger any of this. Clear the WP Super Cache page cache by hand then.

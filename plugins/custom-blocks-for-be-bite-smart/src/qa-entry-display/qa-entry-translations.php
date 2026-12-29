@@ -159,14 +159,14 @@ function bitesmart_save_qa_piece_translations( $pieces, $changes, $locale ) {
         return $error;
     }
 
-    // TranslatePress's own "saved" signal. Refreshes the saved search lists
-    // (video-title-card.php). Only questions changed, so the Guide page's saved
-    // copy is kept.
-    remove_action( 'trp_save_editor_translations_regular_strings', 'bitesmart_clear_pages_after_translating' );
+    // TranslatePress's own "saved" signal. Ours would refresh the Guide and the
+    // English pages too, but only this language's questions changed.
+    remove_action( 'trp_save_editor_translations_regular_strings', 'bitesmart_card_lists_translated' );
     $settings = TRP_Translate_Press::get_trp_instance()->get_component( 'settings' )->get_settings();
     do_action( 'trp_save_editor_translations_regular_strings', array( $locale => $updates ), $settings );
 
-    bitesmart_clear_card_list_pages( false, array( $locale ) );
+    bitesmart_bump_card_lists( array( 'questions' ) );
+    bitesmart_clear_card_list_pages( array( 'questions' ), array( $locale ) );
     return true;
 }
 

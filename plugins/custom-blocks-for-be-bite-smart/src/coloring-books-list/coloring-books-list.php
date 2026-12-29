@@ -10,14 +10,8 @@
  * Cached, not regenerated on every page view — same generation-counter +
  * transient pattern as bitesmart_build_stage_card_list() in
  * learning-search.php (see that function's own comment for the full
- * rationale). Deliberately reuses THAT SAME counter
- * (bitesmart_stage_cards_gen) rather than inventing a second one: Coloring
- * Book is already in that counter's bump list (see
- * bitesmart_stage_cards_maybe_bump() in learning-search.php), so a
- * publish/edit/trash there invalidates this cache for free, with one
- * shared invalidation clock to reason about instead of two. This file only
- * READS the option (get_option), so it has no load-order dependency on
- * learning-search.php.
+ * rationale). Remade only when a Coloring Book changes; see
+ * learning-search/card-list-cache.php.
  */
 
 /**
@@ -96,7 +90,7 @@ function bitesmart_coloring_book_list_order_cmp( $a, $b ) {
  * @return array<int, string> Rendered card HTML, one per Coloring Book.
  */
 function bitesmart_build_downloads_page_card_list( $lang ) {
-    $gen       = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
+    $gen       = bitesmart_card_list_version( 'coloring_books' );
     $cache_key = 'bitesmart_downloads_page_' . md5( $lang . '|' . $gen . '|' . bitesmart_downloads_page_template_version() );
 
     $cached = get_transient( $cache_key );

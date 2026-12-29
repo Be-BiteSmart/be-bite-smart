@@ -191,18 +191,8 @@ function bitesmart_guide_chapter_parent_guide( $chapter_id ) {
  *
  * Backed by a real, persistent cache (a transient, not just a per-request
  * memo) — added 2026-08-28, per Janet: "there should still be memoization
- * though since these files won't change often." Reuses the EXISTING
- * `bitesmart_stage_cards_gen` generation counter (learning-search.php)
- * rather than inventing a second invalidation mechanism — that counter
- * already bumps on every `guide_chapter` save (`bitesmart_stage_cards_maybe_bump()`,
- * hooked to `save_post_guide_chapter`), and `guide_section` was added to
- * `bitesmart_stage_cards_maybe_bump_terms()`'s watched taxonomy list
- * (learning-search.php) the same day so a Section term change made without
- * a full save (e.g. quick-edit) invalidates this cache too. Bumping this
- * counter also invalidates every OTHER cached Stage card list at once
- * (there's no wildcard transient-delete API — see
- * `bitesmart_stage_cards_bump_generation()`'s own comment) — a small,
- * already-accepted over-invalidation, not a new cost this introduces.
+ * though since these files won't change often." Remade
+ * only when the Guide changes; see learning-search/card-list-cache.php.
  *
  * Deliberately does NOT reuse `bitesmart_stage_cards_template_version()`
  * (the pooled search cache's OTHER invalidation ingredient, tracking
@@ -231,7 +221,7 @@ function bitesmart_guide_chapter_parent_guide( $chapter_id ) {
  * @return array<int, array{chapter_id: int, section: string}>
  */
 function bitesmart_get_guide_chapters_with_sections( $guide_id ) {
-    $gen       = (int) get_option( 'bitesmart_stage_cards_gen', 1 );
+    $gen       = bitesmart_card_list_version( 'guide' );
     $cache_key = 'bitesmart_guide_chapters_' . md5( $guide_id . '|' . $gen );
 
     $cached = get_transient( $cache_key );
