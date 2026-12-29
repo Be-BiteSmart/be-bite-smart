@@ -186,6 +186,11 @@ function bitesmart_book_meta_auth_callback( $allowed, $meta_key, $post_id ) {
  * parents got a filter by age (bitesmart_book_age_choices() below). A book
  * still holding an old value gets the new one the next time it's saved.
  *
+ * The same day, 'all_ages' was renamed "Parents: Can Be Shared With Kids" and
+ * 'adult' "Parents: Just for You". Both are for parents to read; the first are
+ * picture-heavy enough to then teach a child from. Books made for children to
+ * go through with an adult are 'children'.
+ *
  * @param mixed $value Raw value.
  * @return string One of 'children', 'all_ages', 'adult'.
  */
@@ -338,10 +343,10 @@ function bitesmart_register_book_meta() {
         'auth_callback'     => 'bitesmart_book_meta_auth_callback',
     ) );
 
-    // Added 2026-12-28, per Janet, for the Books page's filter. What the ages
-    // mean depends on Audience: for 'children' they're the ages that can enjoy
-    // the book on their own, for 'all_ages' the ages to read it together with.
-    // A book with none is never in filtered results, only in its section.
+    // Added 2026-12-28, per Janet, for the Books page's filter: the ages a
+    // book suits with a parent reading along, or only 'parents' for a book
+    // written for adults. A book with none is never in filtered results, only
+    // in its section.
     register_post_meta( 'book', '_bitesmart_book_ages', array(
         'type'              => 'array',
         'single'            => true,

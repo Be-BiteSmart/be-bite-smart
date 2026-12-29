@@ -51,8 +51,8 @@ const ARROW_DOWN_ICON = el(
 const AUDIENCE_OPTIONS = [
   { label: __("— Select an Audience group —", "custom-blocks"), value: "" },
   { label: __("Children", "custom-blocks"), value: "children" },
-  { label: __("All Ages (With Guidance)", "custom-blocks"), value: "all_ages" },
-  { label: __("Parents", "custom-blocks"), value: "adult" },
+  { label: __("Parents: Can Be Shared With Kids", "custom-blocks"), value: "all_ages" },
+  { label: __("Parents: Just for You", "custom-blocks"), value: "adult" },
 ];
 
 // Merged into "children" on 2026-12-28. Offered only by a block still set to

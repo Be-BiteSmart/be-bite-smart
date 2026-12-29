@@ -413,20 +413,18 @@ function bitesmart_book_buy_links( $post_id ) {
 }
 
 /**
- * What the Books page's filter reads off a card (books-filter/view.js): the
- * book's ages, and whether they're ages to read it together with rather than
- * ages that can enjoy it on their own.
+ * The book's ages, which the Books page's filter reads off its card
+ * (books-filter/view.js).
  *
  * @param int $book_id
- * @return string HTML attributes with a leading space, or '' if no ages are set.
+ * @return string An HTML attribute with a leading space, or '' if no ages are set.
  */
 function bitesmart_book_age_attributes( $book_id ) {
     $ages = get_post_meta( $book_id, '_bitesmart_book_ages', true );
     if ( ! is_array( $ages ) || ! $ages ) {
         return '';
     }
-    $together = 'all_ages' === get_post_meta( $book_id, '_bitesmart_book_audience', true );
-    return sprintf( ' data-book-ages="%s"%s', esc_attr( implode( ' ', $ages ) ), $together ? ' data-book-together' : '' );
+    return sprintf( ' data-book-ages="%s"', esc_attr( implode( ' ', $ages ) ) );
 }
 
 /**

@@ -17,7 +17,6 @@ async function openBooks(page) {
     cards.map((card) => ({
       id: card.id,
       ages: (card.dataset.bookAges || "").split(" ").filter(Boolean),
-      together: "bookTogether" in card.dataset,
     })),
   );
   expect(books.length).toBeGreaterThan(0);
@@ -26,35 +25,20 @@ async function openBooks(page) {
     books,
     ages: page.getByRole("group", { name: /^What ages/ }).getByRole("checkbox"),
     age: (name) => page.getByRole("checkbox", { name, exact: true }),
-    together: page.getByRole("checkbox", { name: "Also show books to read together" }),
     show: page.getByRole("button", { name: "Show books" }),
     showAll: page.getByRole("button", { name: "Show all books" }),
     count: page.locator(".books-filter-count"),
     message: page.locator(".books-filter-message"),
     /** IDs of the books that should be found, in page order. */
-    expected: (chosen, withTogether = false) =>
-      books
-        .filter((book) =>
-          book.ages.some(
-            (age) => chosen.includes(age) && (!book.together || withTogether || age === "parents"),
-          ),
-        )
-        .map((book) => book.id),
+    expected: (chosen) =>
+      books.filter((book) => book.ages.some((age) => chosen.includes(age))).map((book) => book.id),
   };
 }
 
 const idsOf = (page, selector) => page.locator(selector).evaluateAll((cards) => cards.map((card) => card.id));
 
-/** An age with books of its own, and more once "read together" is checked. */
-function ageWithBoth({ expected }) {
-  return Array.from({ length: 12 }, (_, i) => String(i + 1)).find(
-    (age) => expected([age]).length > 0 && expected([age], true).length > expected([age]).length,
-  );
-}
-
 test("filters only when Show books is chosen, and only by what's checked", async ({ page }) => {
   const books = await openBooks(page);
-  await expect(books.together).not.toBeChecked();
   await expect(books.showAll).toBeHidden();
   await expect(books.ages).toHaveCount(14);
 
@@ -75,19 +59,21 @@ test("filters only when Show books is chosen, and only by what's checked", async
   expect(await idsOf(page, RESULT_CARDS)).toEqual(books.expected(["4", "12", "teens"]));
 });
 
-test("books to read together are added only when asked for", async ({ page }) => {
+test("books in the two parents' lists don't come up for a child's age", async ({ page }) => {
   const books = await openBooks(page);
-  const age = ageWithBoth(books);
-  expect(age).toBeTruthy();
+  const parentsBooks = await idsOf(page, ["#parents-shared", "#parents"].map((id) => `${id} article`).join(", "));
+  expect(parentsBooks.length).toBeGreaterThan(0);
 
-  await books.age(age).check();
+  for (let age = 1; age <= 12; age++) await books.age(String(age)).check();
+  await books.age("Teens").check();
   await books.show.click();
-  await expect(page.locator(".books-filter-cards [data-book-together]")).toHaveCount(0);
+  const found = await idsOf(page, RESULT_CARDS);
+  expect(found.length).toBeGreaterThan(0);
+  expect(found.filter((id) => parentsBooks.includes(id))).toEqual([]);
 
-  await books.together.check();
+  await books.age("Parents").check();
   await books.show.click();
-  await expect(page.locator(".books-filter-cards [data-book-together]")).not.toHaveCount(0);
-  expect(await idsOf(page, RESULT_CARDS)).toEqual(books.expected([age], true));
+  expect(await idsOf(page, RESULT_CARDS)).toEqual(expect.arrayContaining(parentsBooks));
 });
 
 test("Parents shows every book marked for parents", async ({ page }) => {
@@ -127,37 +113,24 @@ test("says what to do when nothing is checked or nothing matches", async ({ page
   await expect(status).toHaveText("Check at least one age first.");
   await expect(page.locator(".books-filter-sections")).toBeVisible();
 
-  // Leaves age 1 with no books, then only with a book to read together.
-  const setAgeOne = (selector) =>
-    page.locator(selector).evaluateAll((cards) => {
-      cards.forEach((card, i) => (card.dataset.bookAges = i === 0 ? "1" : "2"));
-    });
+  // Leaves age 1 with no books.
   await page.locator("[data-book-ages]").evaluateAll((cards) => cards.forEach((card) => (card.dataset.bookAges = "2")));
   // The ages are read when the script starts, so run it again on a fresh form.
-  const rerun = () =>
-    page.evaluate(async () => {
-      const block = document.querySelector(".wp-block-custom-books-filter");
-      block.replaceWith(block.cloneNode(true));
-      const script = document.createElement("script");
-      script.src = document.querySelector('script[src*="books-filter/view.js"]').src;
-      await new Promise((resolve) => {
-        script.onload = resolve;
-        document.body.append(script);
-      });
+  await page.evaluate(async () => {
+    const block = document.querySelector(".wp-block-custom-books-filter");
+    block.replaceWith(block.cloneNode(true));
+    const script = document.createElement("script");
+    script.src = document.querySelector('script[src*="books-filter/view.js"]').src;
+    await new Promise((resolve) => {
+      script.onload = resolve;
+      document.body.append(script);
     });
+  });
 
-  await rerun();
   await books.age("1").check();
   await books.show.click();
   await expect(books.count).toHaveText("No books found");
   await expect(books.message).toHaveText("We don't have any books for these ages yet.");
-
-  await books.showAll.click();
-  await setAgeOne("[data-book-together]");
-  await rerun();
-  await books.age("1").check();
-  await books.show.click();
-  await expect(books.message).toContainText('check "Also show books to read together"');
 });
 
 test("a found book's own buttons work, and its cover loads", async ({ page }) => {

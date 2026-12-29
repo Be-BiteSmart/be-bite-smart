@@ -18,7 +18,6 @@ function initBooksFilter(block) {
   const books = Array.from(sections.querySelectorAll("article[data-book-ages]"), (card) => ({
     card,
     ages: card.dataset.bookAges.split(" "),
-    together: "bookTogether" in card.dataset,
   }));
   if (books.length === 0) {
     return; // nothing to filter by, so the form stays hidden
@@ -26,12 +25,6 @@ function initBooksFilter(block) {
 
   const text = (key) => block.querySelector(`.books-filter-strings [data-key="${key}"]`).textContent;
   const places = new Map();
-
-  function matches(book, chosen, includeTogether) {
-    return book.ages.some(
-      (age) => chosen.includes(age) && (!book.together || includeTogether || age === "parents"),
-    );
-  }
 
   function putCardsBack() {
     places.forEach((place, card) => place.replaceWith(card));
@@ -57,8 +50,7 @@ function initBooksFilter(block) {
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const data = new FormData(form);
-    const chosen = data.getAll("age");
+    const chosen = new FormData(form).getAll("age");
     if (chosen.length === 0) {
       status.textContent = text("choose");
       return;
@@ -66,14 +58,11 @@ function initBooksFilter(block) {
     status.textContent = "";
 
     putCardsBack();
-    const found = books.filter((book) => matches(book, chosen, data.has("together")));
+    const found = books.filter(({ ages }) => ages.some((age) => chosen.includes(age)));
     found.forEach(({ card }) => showCard(card));
 
     count.textContent = countText(found.length);
-    message.textContent = "";
-    if (found.length === 0) {
-      message.textContent = text(books.some((book) => matches(book, chosen, true)) ? "none-together" : "none");
-    }
+    message.textContent = found.length === 0 ? text("none") : "";
 
     sections.hidden = true;
     results.hidden = false;

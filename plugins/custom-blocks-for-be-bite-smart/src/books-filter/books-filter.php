@@ -7,10 +7,9 @@
  * browser, by the ages render_book_block() puts on each card. It sends no
  * requests, and the page's saved copy is the same for everyone.
  *
- * How a book matches (2026-12-28, per Janet):
- * - Children's books: a chosen age can enjoy the book on their own.
- * - All Ages (With Guidance): a chosen age matches, and "read together" is
- *   checked. For the Parents choice that box doesn't matter.
+ * A book matches if any chosen age is checked on it. Books written for adults
+ * have only Parents checked, even ones that can be shared with kids, so they
+ * never come up for a child's age (2026-12-28, per Janet).
  */
 
 /**
@@ -43,12 +42,11 @@ function bitesmart_books_filter_choices() {
  */
 function render_books_filter_block( $attributes, $content ) {
     $strings = array(
-        'choose'        => __( 'Check at least one age first.', 'custom-blocks' ),
-        'found-one'     => __( '1 book found', 'custom-blocks' ),
-        'found-other'   => __( '{count} books found', 'custom-blocks' ),
-        'found-none'    => __( 'No books found', 'custom-blocks' ),
-        'none'          => __( 'We don\'t have any books for these ages yet.', 'custom-blocks' ),
-        'none-together' => __( 'We don\'t have any books for these ages to enjoy on their own yet, but we do have some to read together. To see them, check "Also show books to read together" and choose "Show books" again.', 'custom-blocks' ),
+        'choose'      => __( 'Check at least one age first.', 'custom-blocks' ),
+        'found-one'   => __( '1 book found', 'custom-blocks' ),
+        'found-other' => __( '{count} books found', 'custom-blocks' ),
+        'found-none'  => __( 'No books found', 'custom-blocks' ),
+        'none'        => __( 'We don\'t have any books for these ages yet.', 'custom-blocks' ),
     );
 
     ob_start();
@@ -68,11 +66,6 @@ function render_books_filter_block( $attributes, $content ) {
                     <?php endforeach; ?>
                 </div>
             </fieldset>
-            <label class="books-filter-choice books-filter-together">
-                <input type="checkbox" name="together" aria-describedby="books-filter-together-hint" autocomplete="off">
-                <span><?php esc_html_e( 'Also show books to read together', 'custom-blocks' ); ?></span>
-            </label>
-            <p id="books-filter-together-hint" class="books-filter-hint"><?php esc_html_e( 'Without this, you\'ll only see books children can enjoy on their own.', 'custom-blocks' ); ?></p>
             <div class="books-filter-buttons">
                 <button type="submit" class="books-filter-submit"><?php esc_html_e( 'Show books', 'custom-blocks' ); ?></button>
                 <button type="button" class="books-filter-clear" hidden><?php esc_html_e( 'Show all books', 'custom-blocks' ); ?></button>

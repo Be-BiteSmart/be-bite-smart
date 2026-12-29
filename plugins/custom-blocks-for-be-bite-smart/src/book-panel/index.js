@@ -45,13 +45,14 @@ const AGE_CHOICES = [
   { value: "parents", label: __("Parents", "custom-blocks") },
 ];
 
+const PARENTS_ONLY_HELP = __(
+  "Check only Parents, so this book doesn't come up when someone picks a child's age.",
+  "custom-blocks",
+);
 const AGES_HELP = {
-  children: __("Check every age that can enjoy this book on their own. Picture books count.", "custom-blocks"),
-  all_ages: __(
-    "Check every age this is good to read together with. Check Parents too if a parent would read it alone.",
-    "custom-blocks",
-  ),
-  adult: __("Check Parents.", "custom-blocks"),
+  children: __("Check every age this book suits when a parent reads it with their child.", "custom-blocks"),
+  all_ages: PARENTS_ONLY_HELP,
+  adult: PARENTS_ONLY_HELP,
 };
 
 function BookPanel() {
@@ -192,17 +193,17 @@ function BookPanel() {
     // Controls which group of the Books List page a book appears under
     // (books-list.php) — as of 2026-08-31, no longer rendered as a card
     // badge itself (see Target Audience below, which replaced it there).
-    // Also decides what the ages below mean: see AGES_HELP.
+    // Also decides the help text for the ages below: see AGES_HELP.
     el(RadioControl, {
       label: __("Audience", "custom-blocks"),
       selected: audience,
       options: [
         { label: __("Children", "custom-blocks"), value: "children" },
         {
-          label: __("All Ages (With Guidance)", "custom-blocks"),
+          label: __("Parents: Can Be Shared With Kids", "custom-blocks"),
           value: "all_ages",
         },
-        { label: __("Parents", "custom-blocks"), value: "adult" },
+        { label: __("Parents: Just for You", "custom-blocks"), value: "adult" },
       ],
       onChange: (val) => updateMeta("_bitesmart_book_audience", val),
     }),

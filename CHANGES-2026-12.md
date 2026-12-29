@@ -402,21 +402,25 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 ## 2026-12-28 — Filter the Books page by age
 
-**What it does and why:** parents can check who they want books for (1 to 12, Teens, Parents), choose "Show books", and get one list of matches. This replaces the separate Younger and Older Children sections, which made them guess which one fit. Without filtering, they see Children, All Ages (With Guidance) and Parents.
+**What it does and why:** parents can check who they want books for (1 to 12, Teens, Parents), choose "Show books", and get one list of matches. This replaces the separate Younger and Older Children sections, which made them guess which one fit. Without filtering, they see For Children and two parents' lists (see "Changed on 2026-12-29" below).
 
-- Books have a new Ages checklist in the editor sidebar (`_bitesmart_book_ages`). For children's books these are the ages that can enjoy the book on their own, picture books included; for All Ages (With Guidance), the ages to read it together with.
-- "Also show books to read together" starts unchecked. It adds the All Ages (With Guidance) books.
+- Books have a new Ages checklist in the editor sidebar (`_bitesmart_book_ages`). For children's books these are the ages it suits with a parent reading along; books written for adults have only Parents checked.
 - New block `custom/books-filter`, which goes around the page's ordinary headings and lists.
 - `younger_children` and `older_children` became one Audience value, `children`. Blocks and books still holding the old values keep working, so the code can go live before the content.
 - New tests: `tests/smoke/books-filter.spec.js`.
 
 **Decisions:**
-- One ages list per book, with the Audience group deciding what it means. A second field for "can read it alone from age" was considered, but would be one more thing to keep up to date.
 - Filtering happens in the browser. Every book is already in the page, so it needs no requests, and the saved page is the same for everyone.
 - Cards are moved into the results, not copied, so their buttons keep working.
 - The block is marked `data-no-dynamic-translation`. On Spanish pages, TranslatePress otherwise blanked the moved cards for a moment and asked the server to translate them again on every use.
 
 **Content changed on local (not in git):** ages for all 22 books, the 11 younger/older books set to Children, the Books and Kids pages, and the Learning Hub menu's Books submenu (one "Children" link instead of two). The menu wasn't in the original plan. Previous versions: `app/books-filter-backup-2026-12-28.json`.
+
+**Changed on 2026-12-29, per Janet:** the first version had an All Ages (With Guidance) group and an "Also show books to read together" checkbox, which suggested the other children's books were for reading without a parent. Adults should always read along, so both are gone, with the "enjoy on their own" wording.
+- Books written for adults are now in two lists: "For Parents: Can Be Shared With Kids" (picture-heavy; parents learn first, then teach their child) and "For Parents: Just for You" (too much text to teach kids from). Each has a paragraph saying so. They never come up for a child's age.
+- Behind the scenes these are still the Audience values `all_ages` and `adult`, so no saved books or blocks had to change.
+- Giving the shareable adult books children's ages was rejected: a 370-page book shouldn't come up for a 3 year old.
+- Content on local: three books made for children moved from All Ages to Children, *Doggie Language* and *Canine Body Language* set to Parents only, and the Books page, Kids page and menu reworded. The section's link is now `#parents-shared`, not `#all-ages`. Previous versions: `app/parents-lists-backup-2026-12-29.json`.
 
 **Known limit:** once a book has been saved as Children, a page still using the old Younger or Older lists no longer shows it. Update the content soon after the code goes live.
 
