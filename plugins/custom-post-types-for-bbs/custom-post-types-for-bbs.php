@@ -44,6 +44,9 @@ require_once __DIR__ . '/includes/citation-cpt.php';
 // anything above — it just needs to register on 'init' like the rest.
 require_once __DIR__ . '/includes/search-log-cpt.php';
 
+// Review records for Q&A Entries. No load-order dependency either.
+require_once __DIR__ . '/includes/qa-review-cpt.php';
+
 // Registers the Stage/Series/Media Type taxonomies and seeds their terms on
 // fresh installs. wp_insert_term() requires the taxonomy to already be
 // registered, so this calls the full registration functions (which seed

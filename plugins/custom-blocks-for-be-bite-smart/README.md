@@ -54,6 +54,9 @@ CPT (if any) it reads from.
   rate-limits the request and hands off to `bitesmart_search_log_record()`
   (defined in the CPT plugin's `search-log-cpt.php`, which owns the actual
   `search_log` storage).
+- **Review Q&As dashboard screen** — `src/qa-review/`, where signed-in Editors
+  and Admins mark Q&A entries as reviewed and leave notes. Plain PHP and CSS, no
+  build step. The records are stored by the CPT plugin's `qa-review-cpt.php`.
 - **Shared front-end JS/infrastructure** — `toggle-system.js`,
   `src/includes/video-language-settings.php` (a general
   Settings → Video Languages admin page, not tied to any one CPT).

@@ -313,3 +313,24 @@ Tests in `qa-entry.spec.js`: every Q&A link to a section must point to one that 
 - Only one or two digits count, so a line starting with a year ("2024. ") stays as text. So does "3.5".
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. Pushing the local database removes the 61 old entries from staging too.
+
+## 2026-12-28 — Review Q&As screen for teammates
+
+**What it does and why:** each Q&A needs a grammar check, a scientific review and a check that its Spanish translation is done, and nothing tracked that. Signed-in Editors and Admins now have a "Review Q&As" button at the top left of the toolbar, on the site and in the dashboard. It opens a list they can filter and sort by check and status. Clicking a question shows the answer, the three checks and a note box.
+
+- Each check is either "Needs review" (where every question starts) or "Reviewed". Notes can be left with or without changing a check.
+- If the answer changes after a review, the check stays "Reviewed" and shows up under "Changed since last review" until someone confirms it or sends it back. "Show what changed" compares the two versions. Only the answer text counts, not the question, synonyms, links or spacing.
+- The screen doesn't edit questions, to keep it simple. It links to the normal editor.
+- New: `includes/qa-review-cpt.php` in the post types plugin (storage), `src/qa-review/` in the blocks plugin (screen and button), `tests/smoke/qa-review.spec.js`.
+
+**Decisions:**
+- A dashboard screen, not a hidden page on the site: WordPress already requires a login there, search engines can't reach it, and it's never cached.
+- Every save adds a hidden `qa_review` post instead of updating fields on the question. The staging scripts only notice changes to posts, so reviews kept in fields could be erased by a push without being listed first. It also keeps a history.
+- "Not reviewed yet" and "Needs review" were planned as separate statuses and merged at Janet's request. A check nobody has touched has no name or date beside it.
+- No new user role. Teammates also edit Q&As, so the built-in Editor role fits.
+- Two people can review one question at once: only the checks a person changed are saved. If the answer was edited while they were reading, the save stops and keeps their note.
+- On phones the toolbar hides the WordPress logo, and on small phones the comments and search icons, for people who have the button. Without that it wrapped onto a second row.
+
+**Tested** in a browser with temporary local accounts, since removed: every filter and status, sorting, two people at once, an answer edited mid-review, access refused to subscribers and visitors, keyboard use, automated accessibility checks, and 320px and 390px wide screens. The automated tests only cover signed-out visitors, because they don't log in.
+
+**On deploy:** update both plugins together. Once reviewing starts on staging, pull staging before working on Q&As locally, because a push replaces the reviews made there.

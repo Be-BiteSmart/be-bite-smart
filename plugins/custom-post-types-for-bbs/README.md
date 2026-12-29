@@ -49,6 +49,7 @@ post types that attach to them (see the ordering comment at the top of
 | `guide_chapter` | `includes/guide-chapter-cpt.php` | Guide chapters, each its own page |
 | `citation` | `includes/citation-cpt.php` | Guide reference citations |
 | `search_log` | `includes/search-log-cpt.php` | Zero-result search logging |
+| `qa_review` | `includes/qa-review-cpt.php` | Who reviewed each Q&A entry, and their notes (hidden; used by the Review Q&As screen) |
 
 **Taxonomies:**
 

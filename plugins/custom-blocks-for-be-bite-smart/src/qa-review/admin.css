@@ -1,0 +1,143 @@
+/* The "Review Q&As" dashboard screen (qa-review.php). */
+
+/* ── Status labels ── */
+.bitesmart-qa-review .qa-review-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 3px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.bitesmart-qa-review .is-needed {
+  background: #fff4e5;
+  color: #7a3d00;
+}
+
+.bitesmart-qa-review .is-reviewed {
+  background: #e7f5ea;
+  color: #14532d;
+}
+
+.bitesmart-qa-review .is-changed {
+  background: #eaf2fb;
+  color: #154862;
+}
+
+/* ── List ── */
+.bitesmart-qa-review .qa-review-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 12px 0;
+}
+
+.bitesmart-qa-review .qa-review-progress li {
+  margin: 0;
+}
+
+.bitesmart-qa-review .qa-review-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 16px 0;
+}
+
+.bitesmart-qa-review .column-question {
+  width: 34%;
+}
+
+.bitesmart-qa-review small {
+  color: #50575e;
+  font-size: 12px;
+}
+
+/* ── Question ── */
+.bitesmart-qa-review .qa-review-answer {
+  max-width: 800px;
+  padding: 8px 24px 16px;
+  border-left: 4px solid #154862;
+  background: #fff;
+}
+
+.bitesmart-qa-review .qa-review-answer p,
+.bitesmart-qa-review .qa-review-answer li {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* wp-admin removes list markers. */
+.bitesmart-qa-review .qa-review-answer ul {
+  margin-left: 24px;
+  list-style: disc;
+}
+
+.bitesmart-qa-review .qa-review-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.bitesmart-qa-review form {
+  max-width: 852px;
+}
+
+.bitesmart-qa-review .qa-review-check {
+  margin-bottom: 12px;
+  padding: 8px 16px 12px;
+  border: 1px solid #8c8f94;
+  background: #fff;
+}
+
+.bitesmart-qa-review .qa-review-check legend {
+  padding: 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bitesmart-qa-review .qa-review-check > label {
+  display: inline-block;
+  margin-right: 20px;
+  padding: 6px 0;
+}
+
+.bitesmart-qa-review .qa-review-byline {
+  margin: 4px 0 0;
+  color: #50575e;
+}
+
+.bitesmart-qa-review .qa-review-changed {
+  margin-top: 8px;
+  padding: 4px 12px 12px;
+  border-left: 4px solid #154862;
+  background: #eaf2fb;
+}
+
+.bitesmart-qa-review .qa-review-changed details {
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+
+.bitesmart-qa-review .qa-review-changed summary {
+  cursor: pointer;
+}
+
+.bitesmart-qa-review .qa-review-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bitesmart-qa-review .qa-review-history {
+  max-width: 800px;
+}
+
+.bitesmart-qa-review .qa-review-history li {
+  margin-bottom: 16px;
+}
+
+.bitesmart-qa-review .qa-review-history p {
+  margin: 4px 0;
+}
