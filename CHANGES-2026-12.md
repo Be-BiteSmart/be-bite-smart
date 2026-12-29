@@ -364,7 +364,29 @@ A "Filter by topic" button under the Learning Hub search box opens a list of top
 - Rejected: a page per topic (more upkeep, can't combine topics), and everything checked at the start like the type filter (many clicks to see one topic).
 - **After a Bite uses the topic (same day).** Janet felt a bite isn't a stage, and that parents whose child hasn't been bitten would skip a topic called "After a bite". The topic is now "Why dog bites matter". The page stays, for families who need help fast, and lists every question with that topic, so editors tick one thing. It has no filter button, since its questions all share the topic. The topic's slug stays `after-a-bite`; renaming the topic is safe, changing its slug empties the page. The After A Bite stage remains only as a choice in the search block's settings and was removed from the 10 questions.
 - **Topics follow the search (same day).** During a search, only topics of the questions found are offered, with counts to match, all worked out in the browser. A topic already checked stays, even at 0, so it can be unchecked. If a search finds nothing and no topic is checked, the button hides too.
-- **Edits show right away (same day).** WP Super Cache cleared only an edited question's own page, so the list pages could stay old for 30 to 40 minutes. Now a change to a question, guide chapter, topic name or translation also clears the pages with a search or list block, in every language (`bitesmart_clear_card_list_pages()`). Janet chose this over clearing the whole cache. Pages are found by their block, so there's no list to maintain.
 - Topic names stay in English on the Spanish pages for now (Janet's call).
 
 **On deploy:** update both plugins together and clear the WP Super Cache page cache. The topics on each question are in the database, so they arrive with the database push.
+
+## 2026-12-28 — Show question edits right away
+
+WP Super Cache keeps a saved copy of each page, so most visits need no database work. But when a question changed, it cleared only that question's own page. Preschool, All Resources and After a Bite could show the old questions and topic counts for 30 to 40 minutes.
+
+| What changed | Saved copies cleared, in English and Spanish |
+|---|---|
+| A question, its topics or stages, or a topic's name | Pages that show questions |
+| A guide chapter | Those pages (questions show chapter titles) and the Guide |
+| Text in TranslatePress's editor | Those pages and the Guide (it can change text on any page) |
+| Spanish on the Review Q&As screen | Spanish pages that show questions |
+| A book | None of these pages |
+
+Why it works this way:
+- **Not the whole cache.** Janet asked for only the related pages, so an edit doesn't make the server rebuild the rest of the site.
+- **Not the Guide for question edits.** Janet was concerned about server load. The Guide doesn't list questions, and an uncached load took about 1.5 to 2 seconds locally, against 0.04 for its saved copy.
+- **The cost is per edit, not per visitor.** A cleared page is rebuilt on its next visit, then saved again.
+- **At the end of the request**, because the editor saves the answer and topics after WordPress announces the save. Clearing sooner could save the old version again.
+- **Pages are found by their blocks**, so a new page is included without a list to maintain.
+- One function, `bitesmart_clear_card_list_pages()` in `learning-search.php`, replaced a similar one the Review Q&As screen had, which also cleared the Guide.
+- Left as is: the stored card lists behind these pages share one version number, so after a question edit the Guide's list (about 0.3 seconds) is rebuilt too, but only once its saved page has expired. Splitting the number would add complexity for little gain.
+
+**On deploy:** changes made directly in the database, including a database push, don't trigger this. Clear the WP Super Cache page cache by hand then.

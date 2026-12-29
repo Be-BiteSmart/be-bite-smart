@@ -160,27 +160,14 @@ function bitesmart_save_qa_piece_translations( $pieces, $changes, $locale ) {
     }
 
     // TranslatePress's own "saved" signal. Refreshes the saved search lists
-    // (video-title-card.php).
+    // (video-title-card.php). Only questions changed, so the Guide page's saved
+    // copy is kept.
+    remove_action( 'trp_save_editor_translations_regular_strings', 'bitesmart_clear_pages_after_translating' );
     $settings = TRP_Translate_Press::get_trp_instance()->get_component( 'settings' )->get_settings();
     do_action( 'trp_save_editor_translations_regular_strings', array( $locale => $updates ), $settings );
 
-    bitesmart_clear_translated_qa_pages( $locale );
+    bitesmart_clear_card_list_pages( false, array( $locale ) );
     return true;
-}
-
-/**
- * Makes WP Super Cache drop its copies of the pages that list Q&As in one
- * language, so a new translation shows up without clearing the whole site.
- */
-function bitesmart_clear_translated_qa_pages( $locale ) {
-    if ( ! function_exists( 'wpsc_delete_url_cache' ) || ! function_exists( 'get_supercache_dir' ) ) {
-        return;
-    }
-    foreach ( get_posts( array( 'post_type' => 'page', 'numberposts' => -1 ) ) as $page ) {
-        if ( has_block( 'custom/learning-browse', $page ) || has_block( 'custom/learning-search', $page ) || has_block( 'custom/qa-entry', $page ) ) {
-            wpsc_delete_url_cache( bitesmart_trp_url( get_permalink( $page ), $locale ) );
-        }
-    }
 }
 
 /**
