@@ -225,7 +225,10 @@ export async function firstPdfToggleViewButton(page) {
 /**
  * All download-card rows inside a page section (e.g. #download-videos).
  */
-export function downloadCardSections(page, { section, block }) {
+export async function downloadCardSections(page, { section, block }) {
+  // Cards after the first are hidden until asked for.
+  const showAll = page.locator(`${section} .download-card-more button`);
+  if (await showAll.count()) await showAll.click();
   return page.locator(`${section} ${block}`);
 }
 

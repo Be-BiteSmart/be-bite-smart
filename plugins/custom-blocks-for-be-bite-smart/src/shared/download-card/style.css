@@ -70,6 +70,28 @@
   border-bottom: 0;
 }
 
+/* "Show all…" under a list of cards (show-more.php). */
+.download-card-block[hidden] {
+  display: none;
+}
+
+.download-card-more {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+/* No gap from the Group's own spacing, so every list's button sits the same. */
+.download-card-group > .download-card-more {
+  margin-block-start: 0;
+}
+
+body:not(.block-editor-page) .download-card-more .block-toggle-btn {
+  min-width: 14.5rem;
+  min-height: 44px;
+  margin-top: 0;
+}
+
 .ecd-header {
   flex: 1;
   min-width: 160px;

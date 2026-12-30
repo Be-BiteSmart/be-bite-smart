@@ -477,6 +477,11 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - Follow-up, Spanish for the new text: the audio, playlist, language dialog and download labels, and the rest of the Downloads page, are translated in the local TranslatePress. Janet approved the wording. Saved by `app/guide-spanish-labels-2026-12-29.php`; TranslatePress tables before it: `app/translatepress-backup-2026-12-29.sql`. Two Spanish texts had stopped showing when the coloring books list moved from the page into code ("Libros para Colorear Descargables" and the line under it), and are back.
   - Still in English on the Spanish pages: the menu, the Guide page's introduction, section names and chapter text, and browser tab titles.
   - A database push to staging replaces its translations too, and the push script's list of edits doesn't show those.
+- Follow-up, shorter Downloads page: the coloring books and the Paws To Prevent episodes show only the first one, with "Show all coloring books" / "Show all episodes" under it, like the Guide's chapters. Articles get the same button once there is a second one, with nothing to set up (`src/shared/download-card/show-more.php` and `.js`).
+  - A link straight to a hidden download opens its list. The "Show More Books" script on the Books page wasn't reused, because it opens a list whenever a link points to its section, and the menu links to these sections.
+  - The coloring book and episode analytics tests now open the lists first. New tests: `tests/smoke/download-lists.spec.js`.
+  - Local database: a "Quick Access" heading and "Go straight to a section:" are above the jump buttons, like the Books page. Previous version: `app/downloads-page-backup-2026-12-29-before-quick-access.html`.
+  - The new text isn't in Spanish yet.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 

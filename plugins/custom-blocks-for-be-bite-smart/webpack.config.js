@@ -57,6 +57,7 @@ module.exports = {
     "unfunded-episode/index": "./src/unfunded-episode/index.js",
     "video-quote/index": "./src/video-quote/index.js",
     "read-more": "./src/read-more.js",
+    "download-card-show-more": "./src/shared/download-card/show-more.js",
     "toggle-system": "./src/toggle-system.js",
     "video-toggle": "./src/video-toggle.js",
     "qr-experience/index": "./src/qr-experience/index.js",

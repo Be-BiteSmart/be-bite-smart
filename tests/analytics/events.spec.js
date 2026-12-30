@@ -92,7 +92,7 @@ test("Download video fires category-downloaded for all episodes in both language
   await gotoExpectOk(page, DOWNLOADS_PATH);
 
   const { section, block, downloadEvent } = downloadCardBlocks.video;
-  const sections = downloadCardSections(page, { section, block });
+  const sections = await downloadCardSections(page, { section, block });
   const sectionCount = await sections.count();
   const allCalls = [];
 
@@ -171,7 +171,7 @@ test("Coloring Book PDF toggle fires coloring-books-viewed for all available epi
   await gotoExpectOk(page, DOWNLOADS_PATH);
 
   const { section, block } = downloadCardBlocks.coloring;
-  const sections = downloadCardSections(page, { section, block });
+  const sections = await downloadCardSections(page, { section, block });
   const sectionCount = await sections.count();
   const allCalls = [];
 
@@ -234,7 +234,7 @@ test("Coloring Book Download fires coloring-books-downloaded for available PDFs"
 
   const { section, block, downloadSelector, downloadEvent } =
     downloadCardBlocks.coloring;
-  const sections = downloadCardSections(page, { section, block });
+  const sections = await downloadCardSections(page, { section, block });
   const sectionCount = await sections.count();
   const allCalls = [];
 

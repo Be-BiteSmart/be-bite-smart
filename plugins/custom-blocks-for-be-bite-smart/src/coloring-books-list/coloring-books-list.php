@@ -163,5 +163,5 @@ function render_coloring_books_list_block( $attributes ) {
         <?php endif; ?>
     </div>
     <?php
-    return ob_get_clean();
+    return bitesmart_collapse_download_cards( ob_get_clean(), __( 'Show all coloring books', 'custom-blocks' ), __( 'Show fewer coloring books', 'custom-blocks' ) );
 }
