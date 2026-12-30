@@ -473,6 +473,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - Tests: `tests/smoke/guide-downloads.spec.js`, one in `tests/analytics/events.spec.js`, and the files are part of the download link check.
   - Local database: the block is on the Downloads page. Previous version: `app/downloads-page-backup-2026-12-29.html`.
   - Local database: four buttons at the top of the Downloads page jump to Coloring Books, Paws To Prevent Series, Parents’ Guide and Articles. They are normal WordPress buttons, like the ones on the Kids page. Previous version: `app/downloads-page-backup-2026-12-29-before-jump-buttons.html`.
+  - Local database: the "Download Episodes" heading is now "Download Paws To Prevent Episodes", to match its jump button. Previous version: `app/downloads-page-backup-2026-12-29-before-episodes-heading.html`.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
