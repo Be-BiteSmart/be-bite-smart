@@ -42,6 +42,13 @@
 
 **Live on DreamHost since 2026-12-26:** all four server scripts were uploaded (including `sync-to-staging-post.sh`, whose live copy was still the June version without the page cache purge) and the read key was added. Status, pulling, and pushing (database plus 12 missing media files) have all been run for real. Only the production to staging sync has not; it was tested with stand-ins.
 
+**Pushes keep staging's user accounts (2026-12-29):** a push used to replace them, so a password changed on staging was undone by the next one. `push-local-db-to-staging.sh` now leaves out the users and usermeta tables, along with Wordfence's.
+- Noticed while looking into a colleague's failed staging login. The pushes hadn't caused that one: the stored passwords were the same in the Dec 26 pull and every push since.
+- Only the local script changed. The server import only replaces tables it is sent, so nothing needs uploading.
+- Accounts now have to be created on staging and pulled down. One that exists only on local isn't copied, and its posts would show the wrong author or none on staging.
+- Pulls still replace local's accounts, and `sync-staging-db.sh` (production to staging, unused) still replaces staging's.
+- Tested with a temporary database server standing in for both sides, not yet with a real push.
+
 ## 2026-12-26 — Replace the SM service mark with ®
 
 **What it does and why:** the Be BiteSmart trademark registration was granted, so the site shows ® instead of SM.

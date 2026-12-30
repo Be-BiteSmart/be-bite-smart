@@ -29,7 +29,7 @@ Another admin edits posts directly on staging, and these copies **replace, they 
    - Nothing listed: type `replace staging` to continue.
    - Edits listed: cancel, copy those posts into local by hand, then push. Don't pull at this point; it would replace your local work.
 
-Database copies leave out Wordfence's tables, which is [on purpose](../server-scripts/README.md#why-wordfence-is-production-only). What the edit list can't detect is covered in the [server README, Step 7](../server-scripts/README.md#7-checking-pulling-and-pushing-stagings-db-from-your-machine).
+Database copies leave out Wordfence's tables, which is [on purpose](../server-scripts/README.md#why-wordfence-is-production-only). A push also leaves staging's user accounts and passwords alone, so create accounts on staging and pull them down. What the edit list can't detect is covered in the [server README, Step 7](../server-scripts/README.md#7-checking-pulling-and-pushing-stagings-db-from-your-machine).
 
 ## WordPress and plugin versions
 
