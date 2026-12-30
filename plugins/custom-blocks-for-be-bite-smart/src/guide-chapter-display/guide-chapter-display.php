@@ -156,6 +156,10 @@ function bitesmart_guide_video_shown_lang( array $ids, $lang ) {
 /**
  * "Part 1" / "Part 2", or '' when the chapter has a single video.
  *
+ * Not wrapped in __(): the playlist puts it inside a title, and TranslatePress
+ * skips a whole title when part of it comes from __(). As plain text, both the
+ * title and the label can be translated there.
+ *
  * @param int $index Position in bitesmart_guide_chapter_video_parts(), from 0.
  * @param int $total How many parts the chapter has.
  * @return string Unescaped.
@@ -164,8 +168,7 @@ function bitesmart_guide_video_part_label( $index, $total ) {
     if ( $total < 2 ) {
         return '';
     }
-    /* translators: %d: which part of a chapter's video this is */
-    return sprintf( __( 'Part %d', 'custom-blocks' ), $index + 1 );
+    return 'Part ' . ( $index + 1 );
 }
 
 /**

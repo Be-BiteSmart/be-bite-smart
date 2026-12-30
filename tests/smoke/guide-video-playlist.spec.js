@@ -235,6 +235,39 @@ test.describe("Guide video playlist", () => {
     await card(playlist).click();
     await expect(player(playlist)).toHaveAttribute("src", autoplaying(es));
   });
+
+  test("on the Spanish page, titles are in Spanish, except on the English card", async ({
+    page,
+  }) => {
+    // Every row's title, and its card's title in each language.
+    const titlesOf = (playlist) =>
+      items(playlist).evaluateAll((els) =>
+        els.map((el) => {
+          const cardTitle = (lang) =>
+            el.parentElement
+              .querySelector("template")
+              .content.querySelector(`[data-card-lang="${lang}"] .guide-video-card-title`)
+              .textContent.trim();
+          return {
+            row: el.querySelector(".guide-video-playlist-item-title").textContent.trim(),
+            en: cardTitle("en"),
+            es: cardTitle("es"),
+          };
+        }),
+      );
+
+    const english = await titlesOf(await openGuide(page));
+    const spanish = await titlesOf(await openGuide(page, `/es${GUIDE_PATH}`));
+    test.skip(
+      english.every(({ en, es }) => en === es),
+      "This site has no Spanish chapter titles in TranslatePress yet",
+    );
+
+    expect(spanish.map(({ en }) => en)).toEqual(english.map(({ en }) => en));
+    for (const { row, es } of spanish) {
+      expect(row.replace(/ \(Parte \d\)$/, "")).toBe(es);
+    }
+  });
 });
 
 test.describe("Guide playlist: Listen", () => {

@@ -460,6 +460,9 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - A third "Audio" button beside Video and Text was rejected: visitors would have two controls to learn, and a video and an audio player could be open together, each needing its own language picker.
   - Stopping a chapter's video reloads it, so going back to Watch starts it from the beginning. The chapters don't load Vimeo's player script, which could pause it instead.
   - Tests: six in `tests/smoke/guide-format-toggle.spec.js`.
+- Follow-up, Spanish chapter titles: TranslatePress (local) now has all 17, taken from the Spanish videos' title cards, plus "(Parte 1)" and "(Parte 2)" for Chapter 8. They were missing because "manual translation only" is on, so new text isn't picked up by itself. Saved by `app/guide-spanish-titles-2026-12-29.php` (outside git), which leaves titles that already have a reviewed translation alone. Staging and production need them too.
+  - Fixed: on the Spanish page, a chapter's English title card showed the Spanish title. TranslatePress misses `data-no-translation` when a line break follows it, so it is now `data-no-translation=""`.
+  - Fixed: Chapter 8's titles in the playlist couldn't be translated. TranslatePress skips a whole title when part of it comes from `__()`, so "Part 1" is now plain text.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 

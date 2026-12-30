@@ -48,7 +48,8 @@ function bitesmart_guide_chapter_translated_title( $chapter, $lang ) {
 /**
  * The card's text in every language the video has, with one showing. It follows
  * the video's language, not the page's, so TranslatePress is told to leave it
- * alone. A title with no translation yet stays in English.
+ * alone. (It misses data-no-translation without ="" when a line break follows.)
+ * A title with no translation yet stays in English.
  *
  * @param WP_Post  $chapter
  * @param int      $part_index From 0.
@@ -83,7 +84,7 @@ function bitesmart_render_guide_title_card_text( $chapter, $part_index, $part_to
         <span
             class="guide-video-card-text"
             data-card-lang="<?php echo esc_attr( $lang ); ?>"
-            data-no-translation
+            data-no-translation=""
             <?php echo $lang === $shown_lang ? '' : 'hidden'; ?>
         >
             <?php if ( $labels ) : ?>
