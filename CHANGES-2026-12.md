@@ -486,3 +486,13 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
 **On deploy:** enter the links on each chapter, remove "Audio series coming soon!" from the Guide page, and translate the new text in TranslatePress ("Watch", "Listen", "Language:", "Video & Audio", "This audio didn’t load.", "Try again" and "The audio will restart in {language}."). Chapter lists are stored, so after deploying the code, save any chapter once (entering the links does this) to show the new controls. For the downloads: add the "Guide Downloads" block to the Downloads page, save every chapter once in the editor so file sizes are looked up (without that, only audio is offered), add the four Plausible goals, and translate the block's text.
+
+## 2026-12-29 — Unpublish the Links page
+
+**What it does and why:** "Helpful Links we recommend" (`/learning/links/`, page 3305) only had placeholder text, and links will be a later feature. In the local database it is now a draft, so visitors get a 404 and "Links" is gone from the Learning Center's navbar and footer. Previous version: `app/links-page-backup-2026-12-29.json`.
+
+**Key decision:** the menus (2384 and 2738) were not edited. WordPress hides a menu item while the page it is tied to isn't published. Removing the items by hand was rejected, because they would have to be added again later.
+
+**To bring it back:** add the content, publish the page and clear the WP Super Cache page cache. "Links" returns to both menus in the same place.
+
+**On deploy:** staging and production need the page switched to Draft and the page cache cleared. Pushing the local database to staging brings the draft along.
