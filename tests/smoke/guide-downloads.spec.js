@@ -58,10 +58,9 @@ test.describe("Guide chapter downloads", () => {
     const block = await openDownloads(page);
     const title = await rows(block).locator(".ecd-title").innerText();
     await expect(buttons(block)).toHaveAccessibleName(
-      new RegExp(`^Download video \\(EN\\) ${title.trim()} [\\d.]+ MB$`),
+      new RegExp(`^Download video \\(EN\\) Chapter 0 ${title.trim()} [\\d.]+ MB$`),
     );
 
-    // Every chapter but the Introduction has a number.
     await showAll(block).click();
     await expect(buttons(block).nth(1)).toHaveAccessibleName(/^Download video \(EN\) Chapter 1 .+ MB$/);
     await block.getByRole("button", { name: "Audio", exact: true }).click();

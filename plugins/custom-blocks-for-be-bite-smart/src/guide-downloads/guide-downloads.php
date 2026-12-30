@@ -145,17 +145,14 @@ function render_guide_downloads_block() {
                 $shown_count += (int) $is_available;
                 ?>
                 <li<?php echo $is_shown ? '' : ' hidden'; ?>>
-                    <?php // Same look as the episode downloads (shared/download-card). "0" is the Introduction, which has no number. ?>
-                    <div class="bright-chip" aria-hidden="true">
-                        <?php if ( $item['number'] ) : ?>
-                            <?php echo esc_html( $item['number'] ); ?>
-                        <?php else : ?>
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6z"/></svg>
-                        <?php endif; ?>
-                    </div>
+                    <?php // Same look as the episode downloads (shared/download-card). Unlike the playlist, the Introduction shows its number, "0". ?>
+                    <?php $has_number = '' !== $item['number']; ?>
+                    <?php if ( $has_number ) : ?>
+                        <div class="bright-chip" aria-hidden="true"><?php echo esc_html( $item['number'] ); ?></div>
+                    <?php endif; ?>
                     <div class="ecd-header">
                         <span class="capitalized-and-colored">
-                            <?php if ( $item['number'] ) : ?>
+                            <?php if ( $has_number ) : ?>
                                 <span id="<?php echo esc_attr( "$row_id-chapter" ); ?>"><?php echo esc_html( sprintf( __( 'Chapter %s', 'custom-blocks' ), $item['number'] ) ); ?></span> ·
                             <?php endif; ?>
                             <?php foreach ( $formats as $type ) : ?>
