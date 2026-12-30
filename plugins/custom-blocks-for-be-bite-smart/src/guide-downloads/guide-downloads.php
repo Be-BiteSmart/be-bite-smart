@@ -101,7 +101,7 @@ function render_guide_downloads_block() {
     $lang      = isset( $by_format[ $format ][ $site_lang ] ) ? $site_lang : array_key_first( $by_format[ $format ] );
 
     if ( count( $formats ) > 1 ) {
-        $heading = __( 'Video & Audio Version', 'custom-blocks' );
+        $heading = __( 'Video or Audio Version', 'custom-blocks' );
     } else {
         $heading = 'video' === $format ? __( 'Video Version', 'custom-blocks' ) : __( 'Audio Version', 'custom-blocks' );
     }
