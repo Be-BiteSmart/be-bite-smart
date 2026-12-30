@@ -635,6 +635,7 @@ require_once __DIR__ . '/src/guide-chapter-panel/guide-chapter-panel.php';
 require_once __DIR__ . '/src/guide-chapter-display/video-lengths.php';
 require_once __DIR__ . '/src/guide-chapter-display/video-title-card.php';
 require_once __DIR__ . '/src/guide-chapter-display/audio-player.php';
+require_once __DIR__ . '/src/guide-chapter-display/download-files.php';
 require_once __DIR__ . '/src/guide-chapter-display/guide-chapter-display.php';
 
 // -----------------------------
@@ -679,6 +680,19 @@ function guide_video_playlist_register_block() {
     ) );
 }
 add_action( 'init', 'guide_video_playlist_register_block' );
+
+// -----------------------------
+// Guide Downloads block: every chapter as a video or audio file, on the
+// Downloads page. Uses the playlist's chapter list, required above.
+// -----------------------------
+require_once __DIR__ . '/src/guide-downloads/guide-downloads.php';
+
+function guide_downloads_register_block() {
+    register_block_type( __DIR__ . '/build/guide-downloads', array(
+        'render_callback' => 'render_guide_downloads_block',
+    ) );
+}
+add_action( 'init', 'guide_downloads_register_block' );
 
 // -----------------------------
 // Citation admin fields (locked into the Citation CPT's canvas — see the

@@ -205,7 +205,7 @@ function GuideChapterPanel() {
       "p",
       { className: "components-base-control__help", style: { marginTop: 0 } },
       __(
-        "The MP3 version of each video, for the “Listen” option in the Guide's playlist. Use the bbs-audio link, not the bbs-downloads one. A chapter without audio is left out of the Listen list.",
+        "The MP3 version of each video, for the “Listen” option in the Guide's playlist. Use the bbs-audio link, not the bbs-downloads one. A chapter without audio is left out of the Listen list and of the Downloads page. The Downloads page also offers the video if an MP4 with the same name is in guide-video/. Save this chapter again after uploading or replacing a file.",
         "custom-blocks",
       ),
     ),

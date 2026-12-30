@@ -132,6 +132,37 @@ test("Download video fires category-downloaded for all episodes in both language
   expect(allCalls).toHaveLength(sectionCount * 2);
 });
 
+// ********************** GUIDE CHAPTER DOWNLOADS *********************
+
+test("Guide chapter downloads fire an event for each format and language", async ({ page }) => {
+  await gotoExpectOk(page, DOWNLOADS_PATH);
+  const block = page.locator(".guide-downloads");
+  test.skip(!(await block.count()), "The Downloads page has no Guide chapter downloads yet");
+
+  for (const [format, category] of [
+    ["Video", "guide-videos"],
+    ["Audio", "guide-audio"],
+  ]) {
+    for (const [code, lang] of [
+      ["EN", "english"],
+      ["ES", "spanish"],
+    ]) {
+      await block.getByRole("button", { name: format, exact: true }).click();
+      await block.getByRole("button", { name: code, exact: true }).click();
+      await spyOnPlausible(page, { runCallback: true });
+
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        block.locator(".guide-downloads-list a:visible").first().click(),
+      ]);
+      await download.cancel();
+
+      const calls = await getPlausibleCalls(page);
+      expect(calls.map(({ event }) => event)).toEqual([`${category}-downloaded-${lang}`]);
+    }
+  }
+});
+
 // ********************** COLORING BOOK ********************
 
 test("Coloring Book PDF toggle fires coloring-books-viewed for all available episodes", async ({

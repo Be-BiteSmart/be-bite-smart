@@ -1,0 +1,105 @@
+/* Guide Downloads (markup: guide-downloads.php). The heading reuses the shared
+   download card's .ecd-header, so it matches the cards around it. */
+@import "../shared/lang-picker.css";
+@import "../shared/guide-audio.css";
+
+.wp-block-group.download-card-group > .guide-downloads {
+  max-width: 100%;
+  margin-inline: 0;
+}
+
+.guide-downloads-header,
+.guide-downloads-list > li:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 16px;
+}
+
+.guide-downloads-header .guide-mode {
+  margin: 0;
+}
+
+.guide-downloads-lang {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.guide-downloads-lang-label {
+  font-weight: 600;
+}
+
+/* Same smaller size the picker has on the Guide page. */
+.guide-downloads .episode-lang-picker {
+  width: calc(var(--lang-count) * 3.5rem);
+  height: 2.75rem;
+}
+
+.guide-downloads-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-downloads-list > li {
+  margin: 0;
+  border-top: 1px solid #d0e4eb;
+}
+
+.guide-downloads-title {
+  flex: 1 1 12rem;
+  margin: 0;
+  color: #1a2e35;
+  font-weight: 600;
+}
+
+.guide-downloads-file:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.guide-downloads-size {
+  min-width: 4rem;
+  color: #4e6475;
+  text-align: end;
+  white-space: nowrap;
+}
+
+body:not(.block-editor-page) .guide-downloads .block-toggle-btn {
+  min-width: 14.5rem;
+  min-height: 44px;
+  margin-top: 0 !important; /* the theme's button rule is as specific and loads later */
+}
+
+.guide-downloads-more:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  border-top: 1px solid #d0e4eb;
+}
+
+@media (min-width: 601px) {
+  .guide-downloads-header,
+  .guide-downloads-list > li:not([hidden]) {
+    padding: 16px 32px;
+  }
+}
+
+/* The button gets its own line, with the size after it. */
+@media (max-width: 690px) {
+  .guide-downloads-file:not([hidden]) {
+    flex: 1 1 100%;
+    flex-direction: row-reverse;
+  }
+
+  .guide-downloads-file .block-toggle-btn {
+    flex: 1;
+  }
+
+  body:not(.block-editor-page) .guide-downloads-file .block-toggle-btn {
+    min-width: 0;
+  }
+}

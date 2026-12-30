@@ -16,11 +16,11 @@
  *   Changed                              Lists remade         Pages cleared
  *   Q&A Entry, its topics or stages      questions            question pages
  *   Topic renamed                        questions            question pages
- *   Guide Chapter                        guide, questions     both
- *   Citation, or Guide Section renamed   guide                Guide page
+ *   Guide Chapter                        guide, questions     both, and Downloads
+ *   Citation, or Guide Section renamed   guide                Guide page, Downloads
  *   Book                                 books                pages with books (Books, Kids)
  *   Coloring Book, or Series renamed     coloring_books       pages with coloring books (Downloads)
- *   Text in TranslatePress's editor      guide, questions     both
+ *   Text in TranslatePress's editor      guide, questions     both, and Downloads
  *   Spanish on the Review Q&As screen    questions            question pages, Spanish only
  *   Drafts                               none                 none
  *
@@ -82,6 +82,7 @@ function bitesmart_card_lists_on_page( WP_Post $page ) {
         'custom/book'                => 'books',
         'custom/coloring-books-list' => 'coloring_books',
         'custom/coloring-book'       => 'coloring_books',
+        'custom/guide-downloads'     => 'guide', // built from the chapters, not stored
     );
     // The Guide page uses the question search block, set to show chapters.
     if ( str_contains( $page->post_content, '"stageSlug":"guide"' ) ) {

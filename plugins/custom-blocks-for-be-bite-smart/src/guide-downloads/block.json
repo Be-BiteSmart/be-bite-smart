@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "custom/guide-downloads",
+  "title": "Guide Downloads",
+  "category": "widgets",
+  "icon": "download",
+  "textdomain": "custom-blocks",
+  "description": "Every Guide chapter as a video or audio download, in English or Spanish. No settings: files, titles and order come from the Guide Chapters themselves.",
+  "supports": {
+    "html": false,
+    "multiple": false
+  },
+  "editorScript": "file:./index.js",
+  "viewScript": "file:./view.js",
+  "style": "file:./style-index.css"
+}

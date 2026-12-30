@@ -124,6 +124,16 @@ export const DOWNLOAD_CHECKS = {
     selector: "#download-videos .ecd-toggle--download",
     expectedMimePrefixes: ["video/mp4"],
   },
+  guideVideos: {
+    name: "Guide chapter videos",
+    selector: '.guide-downloads a[data-format="video"]',
+    expectedMimePrefixes: ["video/mp4"],
+  },
+  guideAudio: {
+    name: "Guide chapter audio",
+    selector: '.guide-downloads a[data-format="audio"]',
+    expectedMimePrefixes: ["audio/mpeg"],
+  },
   coloringBooks: {
     name: "coloring book PDFs",
     selector: "#download-coloring-books .download-card-pdf-download",

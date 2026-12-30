@@ -500,6 +500,16 @@ function bitesmart_register_guide_chapter_meta() {
         'auth_callback' => 'bitesmart_guide_chapter_meta_auth_callback',
     ) );
 
+    // How big this chapter's downloadable files are: address => bytes. Looked up
+    // on save (download-files.php, Custom Blocks plugin), like the lengths above.
+    register_post_meta( 'guide_chapter', '_bitesmart_chapter_download_bytes', array(
+        'type'          => 'object',
+        'single'        => true,
+        'default'       => array(),
+        'show_in_rest'  => false,
+        'auth_callback' => 'bitesmart_guide_chapter_meta_auth_callback',
+    ) );
+
     // Whether this chapter has a text version at all — the prototype's
     // "text" badge/missing-state can't just check "is post_content empty?"
     // because an editor may leave a chapter's canvas with only a heading

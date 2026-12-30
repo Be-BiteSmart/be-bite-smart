@@ -325,6 +325,16 @@ function track_user_interactions() {
             });
         });
 
+        // Guide chapter files: guide-videos-downloaded-{lang}, guide-audio-downloaded-{lang}
+        document.querySelectorAll('.guide-downloads a[data-format]').forEach(function(btn) {
+            btn.addEventListener('click', function(event) {
+                const lang = langFromDataAttr(btn);
+                if (!lang) return;
+                const category = btn.dataset.format === 'video' ? 'guide-videos' : 'guide-audio';
+                trackDownloadClick(event, btn, eventName(category, 'downloaded', lang));
+            });
+        });
+
         // Other educational download links (external URL fields only)
         document.querySelectorAll('.educational-content-download-block .ecd-toggle--download').forEach(function(btn) {
             btn.addEventListener('click', function(event) {
