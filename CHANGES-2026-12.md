@@ -474,6 +474,9 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - Local database: the block is on the Downloads page. Previous version: `app/downloads-page-backup-2026-12-29.html`.
   - Local database: four buttons at the top of the Downloads page jump to Coloring Books, Paws To Prevent Series, Parents’ Guide and Articles. They are normal WordPress buttons, like the ones on the Kids page. Previous version: `app/downloads-page-backup-2026-12-29-before-jump-buttons.html`.
   - Local database: the "Download Episodes" heading is now "Download Paws To Prevent Episodes", to match its jump button. Previous version: `app/downloads-page-backup-2026-12-29-before-episodes-heading.html`.
+- Follow-up, Spanish for the new text: the audio, playlist, language dialog and download labels, and the rest of the Downloads page, are translated in the local TranslatePress. Janet approved the wording. Saved by `app/guide-spanish-labels-2026-12-29.php`; TranslatePress tables before it: `app/translatepress-backup-2026-12-29.sql`. Two Spanish texts had stopped showing when the coloring books list moved from the page into code ("Libros para Colorear Descargables" and the line under it), and are back.
+  - Still in English on the Spanish pages: the menu, the Guide page's introduction, section names and chapter text, and browser tab titles.
+  - A database push to staging replaces its translations too, and the push script's list of edits doesn't show those.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
