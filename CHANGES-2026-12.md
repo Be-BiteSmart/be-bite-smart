@@ -482,7 +482,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - The coloring book and episode analytics tests now open the lists first. New tests: `tests/smoke/download-lists.spec.js`.
   - Local database: a "Quick Access" heading and "Go straight to a section:" are above the jump buttons, like the Books page. Previous version: `app/downloads-page-backup-2026-12-29-before-quick-access.html`.
   - Local database: the "Paws To Prevent Series" jump button is now "Paws To Prevent Kid Series". Previous version: `app/downloads-page-backup-2026-12-29-before-kid-series.html`.
-  - The new text isn't in Spanish yet.
+  - Local database: all of this text is in Spanish in TranslatePress, with wording Janet approved. Saved by `app/guide-spanish-labels-2026-12-29-part-2.php`. Staging and production need it too.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
