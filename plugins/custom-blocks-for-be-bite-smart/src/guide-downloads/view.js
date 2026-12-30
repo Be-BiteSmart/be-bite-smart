@@ -21,6 +21,9 @@ function initDownloads(block) {
         file.hidden = file.dataset.format !== format || file.dataset.lang !== lang;
         hasFile ||= !file.hidden;
       });
+      row.querySelectorAll(".guide-downloads-type").forEach((type) => {
+        type.hidden = type.dataset.format !== format;
+      });
       row.hidden = !hasFile || (!isExpanded && available > 0);
       if (hasFile) available++;
     });

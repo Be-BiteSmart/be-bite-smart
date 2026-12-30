@@ -56,10 +56,17 @@ test.describe("Guide chapter downloads", () => {
 
   test("each button's name includes its chapter and file size", async ({ page }) => {
     const block = await openDownloads(page);
-    const title = await rows(block).locator(".guide-downloads-title").innerText();
+    const title = await rows(block).locator(".ecd-title").innerText();
     await expect(buttons(block)).toHaveAccessibleName(
       new RegExp(`^Download video \\(EN\\) ${title.trim()} [\\d.]+ MB$`),
     );
+
+    // Every chapter but the Introduction has a number.
+    await showAll(block).click();
+    await expect(buttons(block).nth(1)).toHaveAccessibleName(/^Download video \(EN\) Chapter 1 .+ MB$/);
+    await block.getByRole("button", { name: "Audio", exact: true }).click();
+    await expect(rows(block).nth(1).locator(".capitalized-and-colored")).toHaveText(/Chapter 1\s*·/);
+    await expect(rows(block).nth(1).locator(".guide-downloads-type:visible")).toHaveText("Audio");
   });
 
   test("the Spanish page starts with Spanish files", async ({ page }) => {

@@ -46,7 +46,7 @@ function bitesmart_get_guide_download_items( $guide_id ) {
  * One file's button and size. Hidden through this wrapper, because the theme's
  * button styles would show a hidden button.
  *
- * @param string $row_id Its title's id is "$row_id-title".
+ * @param string $row_id The row's ids start with this: "-chapter", "-title".
  * @param string $format 'video' or 'audio'.
  * @param string $lang   Short language code.
  * @param array  $file   url and bytes.
@@ -64,7 +64,7 @@ function bitesmart_render_guide_download_file( $row_id, $format, $lang, array $f
         <?php if ( $file['bytes'] ) : ?>
             <span class="guide-downloads-size" id="<?php echo esc_attr( "$id-size" ); ?>" data-no-translation=""><?php echo esc_html( size_format( $file['bytes'], $file['bytes'] < 10 * MB_IN_BYTES ? 1 : 0 ) ); ?></span>
         <?php endif; ?>
-        <?php // Read out as "Download video (EN), Introduction, 19 MB". ?>
+        <?php // Read out as "Download video (EN), Chapter 2, <title>, 34 MB". Ids that aren't there are skipped. ?>
         <a
             class="block-toggle-btn"
             id="<?php echo esc_attr( $id ); ?>"
@@ -72,7 +72,7 @@ function bitesmart_render_guide_download_file( $row_id, $format, $lang, array $f
             download
             data-lang="<?php echo esc_attr( $lang ); ?>"
             data-format="<?php echo esc_attr( $format ); ?>"
-            aria-labelledby="<?php echo esc_attr( "$id $row_id-title" . ( $file['bytes'] ? " $id-size" : '' ) ); ?>"
+            aria-labelledby="<?php echo esc_attr( "$id $row_id-chapter $row_id-title" . ( $file['bytes'] ? " $id-size" : '' ) ); ?>"
         ><?php echo esc_html( sprintf( $label, strtoupper( $lang ) ) ); ?></a>
     </div>
     <?php
@@ -145,13 +145,25 @@ function render_guide_downloads_block() {
                 $shown_count += (int) $is_available;
                 ?>
                 <li<?php echo $is_shown ? '' : ' hidden'; ?>>
-                    <p class="guide-downloads-title" id="<?php echo esc_attr( "$row_id-title" ); ?>">
-                        <?php // "0" (the Introduction) is left out, same as the playlist. ?>
+                    <?php // Same look as the episode downloads (shared/download-card). "0" is the Introduction, which has no number. ?>
+                    <div class="bright-chip" aria-hidden="true">
                         <?php if ( $item['number'] ) : ?>
-                            <span><?php echo esc_html( $item['number'] ); ?>.</span>
+                            <?php echo esc_html( $item['number'] ); ?>
+                        <?php else : ?>
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M4 2l10 6-10 6z"/></svg>
                         <?php endif; ?>
-                        <span><?php echo esc_html( $item['title'] ); ?></span>
-                    </p>
+                    </div>
+                    <div class="ecd-header">
+                        <span class="capitalized-and-colored">
+                            <?php if ( $item['number'] ) : ?>
+                                <span id="<?php echo esc_attr( "$row_id-chapter" ); ?>"><?php echo esc_html( sprintf( __( 'Chapter %s', 'custom-blocks' ), $item['number'] ) ); ?></span> ·
+                            <?php endif; ?>
+                            <?php foreach ( $formats as $type ) : ?>
+                                <span class="guide-downloads-type" data-format="<?php echo esc_attr( $type ); ?>"<?php echo $type === $format ? '' : ' hidden'; ?>><?php 'video' === $type ? esc_html_e( 'Video', 'custom-blocks' ) : esc_html_e( 'Audio', 'custom-blocks' ); ?></span>
+                            <?php endforeach; ?>
+                        </span>
+                        <h4 class="ecd-title" id="<?php echo esc_attr( "$row_id-title" ); ?>"><?php echo esc_html( $item['title'] ); ?></h4>
+                    </div>
                     <?php
                     foreach ( $item['files'] as $file_format => $by_lang ) {
                         foreach ( $by_lang as $file_lang => $file ) {

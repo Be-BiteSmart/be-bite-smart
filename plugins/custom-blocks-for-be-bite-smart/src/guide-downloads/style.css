@@ -13,7 +13,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
+  gap: 16px;
   padding: 16px;
 }
 
@@ -46,13 +46,6 @@
 .guide-downloads-list > li {
   margin: 0;
   border-top: 1px solid #d0e4eb;
-}
-
-.guide-downloads-title {
-  flex: 1 1 12rem;
-  margin: 0;
-  color: #1a2e35;
-  font-weight: 600;
 }
 
 .guide-downloads-file:not([hidden]) {
@@ -89,7 +82,7 @@ body:not(.block-editor-page) .guide-downloads .block-toggle-btn {
 }
 
 /* The button gets its own line, with the size after it. */
-@media (max-width: 690px) {
+@media (max-width: 781px) {
   .guide-downloads-file:not([hidden]) {
     flex: 1 1 100%;
     flex-direction: row-reverse;

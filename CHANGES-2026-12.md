@@ -465,6 +465,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - Fixed: Chapter 8's titles in the playlist couldn't be translated. TranslatePress skips a whole title when part of it comes from `__()`, so "Part 1" is now plain text.
 - Follow-up, downloads: the Downloads page lists every chapter as a video or audio file, in a new "Guide Downloads" block under the Guide's "Text Version". It shows the Introduction, and "Show all chapters" opens the other 17 rows.
   - Video / Audio and EN / ES switches choose what each row's one button downloads. Four buttons per row (72 in all) was rejected as too much to scan, and separate audio and video lists would repeat every title. An always-open list was rejected because it makes the page long for people who don't need it.
+  - Rows look like the episode downloads: yellow number box, "Chapter 1 · Video" (or "Audio", following the switch), then the title. The Introduction has no number, so its box has a play symbol.
   - Nothing to enter: the files are worked out from each chapter's audio links (`src/guide-chapter-display/download-files.php`). The MP4s are in R2 under `guide-video/`, with the same names as the MP3s.
   - File sizes are looked up when a chapter is saved, like video lengths. A video is only offered once it has been found, so a chapter whose MP4 isn't uploaded yet has no broken link.
   - Plausible events: `guide-videos-downloaded-english`, `guide-videos-downloaded-spanish`, `guide-audio-downloaded-english`, `guide-audio-downloaded-spanish`.
