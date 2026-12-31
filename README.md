@@ -449,6 +449,10 @@ have to go backwards to find the new text, so the script makes up for it:
 - **A link to a `#section`** opens it without moving focus into it, because the
   visitor didn't press a button.
 
+Bio cards have their own script (`bio-toggle.js`) because they swap between two
+buttons, but focus works the same way. Both scripts use
+`src/shared/open-close-focus.js`, so use that for any new open/close button.
+
 When adding a block that uses it:
 
 - Keep the button after the text in the HTML. Don't reorder them with CSS: the
@@ -458,7 +462,8 @@ When adding a block that uses it:
 - If it opens a list of cards, name each `<article>` with `aria-labelledby`, so
   a screen reader says which card it landed on.
 
-Tests: `tests/smoke/read-more.spec.js`, "keyboard focus".
+Tests: `tests/smoke/read-more.spec.js`, "keyboard focus", and
+`tests/smoke/bio-card.spec.js`.
 
 ### Other
 
@@ -475,7 +480,7 @@ or shared scripts have additional entries:
 
 | Entry                    | Purpose                                                                  |
 | ------------------------ | ------------------------------------------------------------------------ |
-| `bio-card/bio-toggle`    | Read more toggle logic specific to bio cards                             |
+| `bio-card/bio-toggle`    | Open/close logic for bio cards; shares its focus handling with `read-more` |
 | `qr-experience/frontend` | Frontend-only JS for the QR experience block, separate from editor logic |
 | `read-more`              | Shared open/close logic: Read More, Show More Books, book details        |
 | `toggle-system`          | Shared toggle logic used across PDF toggles and related blocks           |

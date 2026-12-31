@@ -380,30 +380,35 @@ function unfunded_episode_register_block() {
 add_action( 'init', 'unfunded_episode_register_block' );
 
 /**
- * Names each unfunded episode's card by its title, so a screen reader says
- * which episode it is when a button that shows more episodes moves focus to it
- * (read-more.js).
+ * Makes each unfunded episode's card clearer to screen readers:
+ * - Names the card by its title, so they say which episode it is when a button
+ *   that shows more episodes moves focus to it (read-more.js).
+ * - Lets them read its status ("Awaiting Development"). The block hides the
+ *   status along with the decorative icon beside it, so these visitors weren't
+ *   told the episode can't be watched yet. Now only the icon is hidden.
  *
- * Added here rather than in the block's save(): changing that would make the
+ * Done here rather than in the block's save(): changing that would make the
  * editor report every card already on a page as invalid.
  */
-function unfunded_episode_name_card( $block_content ) {
+function unfunded_episode_describe_card( $block_content ) {
     $title_id = wp_unique_id( 'unfunded-episode-title-' );
-    $tags     = new WP_HTML_Tag_Processor( $block_content );
 
-    if ( ! $tags->next_tag( 'article' ) ) {
-        return $block_content;
+    $tags = new WP_HTML_Tag_Processor( $block_content );
+    while ( $tags->next_tag() ) {
+        if ( $tags->has_class( 'unfunded-episode-card' ) ) {
+            $tags->set_attribute( 'aria-labelledby', $title_id );
+        } elseif ( $tags->has_class( 'uec-thumb' ) ) {
+            $tags->remove_attribute( 'aria-hidden' );
+        } elseif ( $tags->has_class( 'uec-thumb-icon' ) ) {
+            $tags->set_attribute( 'aria-hidden', 'true' );
+        } elseif ( $tags->has_class( 'uec-title' ) ) {
+            $tags->set_attribute( 'id', $title_id );
+        }
     }
-    $tags->set_attribute( 'aria-labelledby', $title_id );
-
-    if ( ! $tags->next_tag( array( 'class_name' => 'uec-title' ) ) ) {
-        return $block_content; // no title to name it by, so leave the card as it was
-    }
-    $tags->set_attribute( 'id', $title_id );
 
     return $tags->get_updated_html();
 }
-add_filter( 'render_block_custom/unfunded-episode', 'unfunded_episode_name_card' );
+add_filter( 'render_block_custom/unfunded-episode', 'unfunded_episode_describe_card' );
 
 function education_content_download_register_block() {
     register_block_type( __DIR__ . '/build/educational-content-download' );

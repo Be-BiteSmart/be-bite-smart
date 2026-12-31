@@ -1,3 +1,5 @@
+import { focusOpenedText, returnToBlock } from "../shared/open-close-focus.js";
+
 // The photo floats left (see style.css, min-width: 768px) so .bio-short can
 // wrap around it. When only a sliver of the photo's height is left over by
 // the time .bio-short starts, that produces an awkward, barely-there first
@@ -51,15 +53,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (!showMoreBtn || !showLessBtn || !content) return;
 
+    // Each button hides itself when used, which would drop keyboard focus back
+    // to the top of the page, so focus is moved to the bio or the other button.
     showMoreBtn.addEventListener("click", () => {
       showMoreBtn.classList.add("hidden");
       content.classList.add("expanded");
+      focusOpenedText(content);
     });
 
     showLessBtn.addEventListener("click", () => {
       content.classList.remove("expanded");
       showMoreBtn.classList.remove("hidden");
-      section1.scrollIntoView({ behavior: "smooth", block: "start" });
+      returnToBlock(section1, showMoreBtn);
     });
   });
   // checking if expanded bio is empty

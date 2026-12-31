@@ -195,9 +195,11 @@ html body .wp-block-custom-bio-card .bio-affiliation {
   letter-spacing: 0.2em;
   background: transparent;
   border: none;
-  padding: 0;
+  /* Makes the button at least 24px tall, so it's easier to tap (WCAG 2.5.8).
+     The margin is smaller by the same amount, so the text hasn't moved. */
+  padding: 0.25rem 0;
   cursor: pointer;
-  margin: 1.5rem auto 0;
+  margin: 1.25rem auto 0;
 }
 
 /* Expanded Bio Content */
@@ -218,7 +220,7 @@ html body .wp-block-custom-bio-card .bio-affiliation {
 }
 
 .wp-block-custom-bio-card .show-less-btn {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
 }
 
 /* Additional Notes */

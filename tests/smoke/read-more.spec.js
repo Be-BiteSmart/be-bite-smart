@@ -212,6 +212,13 @@ test.describe("Read More / expandable content toggles", () => {
         const title = await card.locator(".episode-title, .uec-title").textContent();
         await expect(card).toHaveAccessibleName(title.trim().replace(/\s+/g, " "));
       }
+      // Says it can't be watched yet, without reading out the icon.
+      for (const card of await page.locator("article.unfunded-episode-card").all()) {
+        await expect(card.locator(".uec-thumb-label")).toHaveText(/\S/);
+        await expect(card.locator("[aria-hidden='true'] .uec-thumb-label")).toHaveCount(0);
+        await expect(card.locator(".uec-thumb-icon")).toHaveAttribute("aria-hidden", "true");
+      }
+
       const ids = await page.locator("article [id]").evaluateAll((els) => els.map((el) => el.id));
       const titleIds = ids.filter((id) => id.endsWith("-title") || id.startsWith("unfunded-episode-title-"));
       expect(new Set(titleIds).size).toBe(titleIds.length);

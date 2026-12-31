@@ -617,3 +617,21 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 **Not done:** listening with a real screen reader such as NVDA. The tests check where focus goes and what the buttons are called, not how it sounds.
 
 **On deploy:** clear the page cache.
+
+## 2026-12-31 — Fix the bio buttons and hidden episode status for keyboards and screen readers
+
+**What it does and why:** found while looking for more accessibility improvements after the entry above.
+- **Bio cards (Team and Advisors):** "Read Full Biography" and "Collapse Biography" each hide themselves when used, and keyboard focus was lost with them, sending people back to the top of the page. Opening now moves focus to the start of the bio, and closing moves it back to the button.
+- The bio buttons now tell screen readers whether the bio is open and whose it is. They are also 28px tall instead of 20px, over the 24px minimum in WCAG 2.2, with the text in the same place.
+- **Episodes that aren't ready (Kids page):** "Awaiting Development" and "In Development" were hidden from screen readers along with the icon beside them, so those visitors weren't told the episode can't be watched yet. Now only the icon is hidden.
+
+**Key decisions:**
+- The focus code moved out of `read-more.js` into `src/shared/open-close-focus.js`, which both scripts use, rather than being copied.
+- Kept the bio cards' two buttons: swapping to one would change how the card looks for no extra benefit.
+- The episode status is fixed when the page is shown, not in the saved block, for the same reason as the card names above.
+
+**Tests:** new `tests/smoke/bio-card.spec.js`; the episode card test in `read-more.spec.js` also checks the status.
+
+**Not done yet (ideas):** chapter names on the Guide's repeated "Watch"/"Listen"/"EN"/"ES" buttons, clearer names for "View Larger Image", "Show More Books" and the News page's "Read More", and "(opens in new tab)" on links that do.
+
+**On deploy:** clear the page cache.

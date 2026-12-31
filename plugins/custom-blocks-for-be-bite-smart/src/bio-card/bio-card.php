@@ -57,6 +57,9 @@ function render_bio_card_block( $attributes, $content ) {
         $contact_links = '<div class="bio-contact-links">' . $message_link . $linkedin_link . '</div>';
     }
 
+    // Every card has these buttons, so screen readers also hear whose bio it is.
+    $button_name = $name ? '<span class="screen-reader-text">: ' . esc_html( wp_strip_all_tags( $name ) ) . '</span>' : '';
+
     // ── Build output ──────────────────────────────────────────────────────
     ob_start();
     ?>
@@ -92,8 +95,10 @@ function render_bio_card_block( $attributes, $content ) {
                         <div class="bio-short"><?php echo wp_kses_post( $short_bio ); ?></div>
                     <?php endif; ?>
 
-                    <button class="expanded-bio-toggle show-more-btn">
+                    <?php // Only one of the two buttons shows at a time, so each one's aria-expanded never changes. ?>
+                    <button type="button" class="expanded-bio-toggle show-more-btn" aria-expanded="false">
                         <span>Read Full Biography</span>
+                        <?php echo $button_name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above ?>
                         <span class="bio-chevron"></span>
                     </button>
                 </div>
@@ -102,8 +107,9 @@ function render_bio_card_block( $attributes, $content ) {
 
             <div class="bio-section-2 expanded-bio-content">
                 <?php echo $content; // InnerBlocks content — already sanitized by WP ?>
-                <button class="expanded-bio-toggle show-less-btn">
+                <button type="button" class="expanded-bio-toggle show-less-btn" aria-expanded="true">
                     <span>Collapse Biography</span>
+                    <?php echo $button_name; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above ?>
                     <span class="bio-chevron"></span>
                 </button>
             </div>
