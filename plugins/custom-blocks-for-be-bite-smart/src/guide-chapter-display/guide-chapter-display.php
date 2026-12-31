@@ -876,6 +876,7 @@ function bitesmart_render_guide_chapter_row( $chapter_id, array $args = array() 
                                 </div>
                             </div>
                         <?php endforeach; ?>
+                        <?php echo bitesmart_render_guide_chapter_files( $chapter_id, $video_parts ); // phpcs:ignore ?>
                     </div>
                 <?php else : ?>
                     <p class="guide-chapter-format guide-chapter-missing-note" data-format="video">

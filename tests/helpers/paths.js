@@ -134,6 +134,17 @@ export const DOWNLOAD_CHECKS = {
     selector: '.guide-downloads a[data-format="audio"]',
     expectedMimePrefixes: ["audio/mpeg"],
   },
+  // One chapter's page only: the Guide page would check all 72 files again.
+  guideChapterVideos: {
+    name: "this chapter's videos",
+    selector: '.guide-chapter-single .guide-chapter-files a[data-format="video"]',
+    expectedMimePrefixes: ["video/mp4"],
+  },
+  guideChapterAudio: {
+    name: "this chapter's audio",
+    selector: '.guide-chapter-single .guide-chapter-files a[data-format="audio"]',
+    expectedMimePrefixes: ["audio/mpeg"],
+  },
   coloringBooks: {
     name: "coloring book PDFs",
     selector: "#download-coloring-books .download-card-pdf-download",

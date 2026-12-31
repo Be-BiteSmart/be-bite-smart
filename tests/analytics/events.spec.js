@@ -21,6 +21,7 @@ import {
   languageDownloadButtons,
   pdfSlugEvents,
 } from "./helpers/plausible";
+import { GUIDE_CHAPTER_PATH, GUIDE_PATH } from "../helpers/paths.js";
 import { expandAllDevelopedEpisodes } from "../videos/helpers/videos.js";
 
 // ── Education page ─────────────────────────────────────────────
@@ -162,6 +163,39 @@ test("Guide chapter downloads fire an event for each format and language", async
     }
   }
 });
+
+for (const [place, path, search] of [
+  ["a chapter's page", GUIDE_CHAPTER_PATH, ""],
+  ["a search result", GUIDE_PATH, "growling"],
+]) {
+  test(`Downloads inside a Guide chapter fire the same events, on ${place}`, async ({ page }) => {
+    // Skips the page cache, which can hold HTML from before a deploy.
+    await gotoExpectOk(page, `${path}?bscachebust=${Date.now()}`);
+    let row = page.locator(".guide-chapter-row").first();
+    if (search) {
+      await page.locator(".learning-search-input").fill(search);
+      row = page.locator(".learning-search-results .guide-chapter-row").first();
+      await row.locator("summary").first().click();
+    }
+    const links = row.locator(".guide-chapter-files a");
+    await expect(row).toBeVisible();
+    test.skip(!(await links.count()), "This chapter has no downloads yet");
+
+    for (const link of await links.all()) {
+      const { format, lang } = await link.evaluate((el) => ({ ...el.dataset }));
+      const category = format === "video" ? "guide-videos" : "guide-audio";
+      await spyOnPlausible(page, { runCallback: true });
+      const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+      expect(download.url()).toBe(await link.getAttribute("href"));
+      await download.cancel();
+
+      const calls = await getPlausibleCalls(page);
+      expect(calls.map(({ event }) => event)).toEqual([
+        `${category}-downloaded-${{ en: "english", es: "spanish" }[lang]}`,
+      ]);
+    }
+  });
+}
 
 // ********************** COLORING BOOK ********************
 

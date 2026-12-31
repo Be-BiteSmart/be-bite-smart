@@ -285,6 +285,18 @@ function track_user_interactions() {
         trackThenNavigate(event, link, eventName('language', 'switched', lang));
     });
 
+    // ── Guide chapter files (chapter pages, the Guide page and its search results) ──
+    //
+    // guide-videos-downloaded-{lang}, guide-audio-downloaded-{lang}, as on the Downloads page.
+    // On document, because search results are added after this script has run.
+    document.addEventListener('click', function(event) {
+        const link = event.target.closest('.guide-chapter-files a[data-format]');
+        const lang = link && langFromDataAttr(link);
+        if (!lang) return;
+        const category = link.dataset.format === 'video' ? 'guide-videos' : 'guide-audio';
+        trackDownloadClick(event, link, eventName(category, 'downloaded', lang));
+    });
+
     // ── Contact form (any Forminator form) ───────────────────────────────────
     //
     // Counted only once the server has accepted it. Replaces the Plausible plugin's own

@@ -118,3 +118,98 @@ function bitesmart_guide_chapter_download_bytes( $chapter_id ) {
     $stored = get_post_meta( $chapter_id, '_bitesmart_chapter_download_bytes', true );
     return is_array( $stored ) ? $stored : array();
 }
+
+/**
+ * The files that can be offered for one video.
+ *
+ * @param array<string, string> $audio Language => bbs-audio link.
+ * @param array<string, int>    $sizes From bitesmart_guide_chapter_download_bytes().
+ * @return array<string, array<string, array{url: string, bytes: int}>>
+ *         By format ('video', 'audio'), then language. Bytes is 0 if unknown.
+ */
+function bitesmart_guide_files_for_audio( array $audio, array $sizes ) {
+    $files = array();
+    foreach ( $audio as $lang => $audio_url ) {
+        foreach ( bitesmart_guide_download_urls( $audio_url ) as $format => $url ) {
+            $bytes = (int) ( $sizes[ $url ] ?? 0 );
+            if ( $bytes || 'audio' === $format ) {
+                $files[ $format ][ $lang ] = array( 'url' => $url, 'bytes' => $bytes );
+            }
+        }
+    }
+    return $files;
+}
+
+/**
+ * @param int $bytes
+ * @return string Such as "6.4 MB" or "34 MB".
+ */
+function bitesmart_guide_file_size( $bytes ) {
+    return size_format( $bytes, $bytes < 10 * MB_IN_BYTES ? 1 : 0 );
+}
+
+/**
+ * "Download this chapter": every file of one chapter, shown under its video
+ * wherever a chapter opens. No ids, because a chapter can be in both the list
+ * and the search results.
+ *
+ * @param int   $chapter_id
+ * @param array $video_parts From bitesmart_guide_chapter_video_parts().
+ * @return string HTML, or '' if there is nothing to download.
+ */
+function bitesmart_render_guide_chapter_files( $chapter_id, array $video_parts ) {
+    $sizes = bitesmart_guide_chapter_download_bytes( $chapter_id );
+    $parts = array();
+    foreach ( $video_parts as $index => $part ) {
+        $files = bitesmart_guide_files_for_audio( $part['audio'], $sizes );
+        if ( $files ) {
+            $parts[ $index ] = $files;
+        }
+    }
+    if ( ! $parts ) {
+        return '';
+    }
+
+    ob_start();
+    ?>
+    <div class="guide-chapter-files">
+        <p class="guide-chapter-downloads-label"><?php esc_html_e( 'Download this chapter:', 'custom-blocks' ); ?></p>
+        <?php foreach ( $parts as $index => $files ) : ?>
+            <?php $part_label = bitesmart_guide_video_part_label( $index, count( $video_parts ) ); ?>
+            <?php if ( $part_label ) : ?>
+                <p class="guide-chapter-video-part-label"><?php echo esc_html( $part_label ); ?></p>
+            <?php endif; ?>
+            <div class="guide-chapter-files-langs"<?php echo $part_label ? ' role="group" aria-label="' . esc_attr( $part_label ) . '"' : ''; ?>>
+                <?php foreach ( bitesmart_order_language_codes( array_keys( array_merge( ...array_values( $files ) ) ) ) as $lang ) : ?>
+                    <div class="guide-chapter-files-lang">
+                        <span class="guide-chapter-files-lang-label"><?php echo esc_html( bitesmart_lang_name( $lang ) ); ?></span>
+                        <?php foreach ( $files as $format => $by_lang ) : ?>
+                            <?php
+                            if ( ! isset( $by_lang[ $lang ] ) ) {
+                                continue;
+                            }
+                            $file = $by_lang[ $lang ];
+                            /* translators: %s: language code, such as EN */
+                            $label = 'video' === $format ? __( 'Download video (%s)', 'custom-blocks' ) : __( 'Download audio (%s)', 'custom-blocks' );
+                            ?>
+                            <a
+                                class="block-toggle-btn is-style-outline"
+                                href="<?php echo esc_url( $file['url'] ); ?>"
+                                download
+                                data-lang="<?php echo esc_attr( $lang ); ?>"
+                                data-format="<?php echo esc_attr( $format ); ?>"
+                            >
+                                <span><?php echo esc_html( sprintf( $label, strtoupper( $lang ) ) ); ?></span>
+                                <?php if ( $file['bytes'] ) : ?>
+                                    <span class="guide-chapter-files-size" data-no-translation=""><?php echo esc_html( bitesmart_guide_file_size( $file['bytes'] ) ); ?></span>
+                                <?php endif; ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <?php
+    return ob_get_clean();
+}

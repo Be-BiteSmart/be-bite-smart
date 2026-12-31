@@ -18,17 +18,7 @@ function bitesmart_get_guide_download_items( $guide_id ) {
     $items = array();
 
     foreach ( bitesmart_get_guide_playlist_videos( $guide_id ) as $video ) {
-        $sizes = bitesmart_guide_chapter_download_bytes( $video['chapter']->ID );
-        $files = array();
-
-        foreach ( $video['audio'] as $lang => $audio_url ) {
-            foreach ( bitesmart_guide_download_urls( $audio_url ) as $format => $url ) {
-                $bytes = (int) ( $sizes[ $url ] ?? 0 );
-                if ( $bytes || 'audio' === $format ) {
-                    $files[ $format ][ $lang ] = array( 'url' => $url, 'bytes' => $bytes );
-                }
-            }
-        }
+        $files = bitesmart_guide_files_for_audio( $video['audio'], bitesmart_guide_chapter_download_bytes( $video['chapter']->ID ) );
 
         if ( $files ) {
             $items[] = array(
@@ -62,7 +52,7 @@ function bitesmart_render_guide_download_file( $row_id, $format, $lang, array $f
     ?>
     <div class="guide-downloads-file" data-format="<?php echo esc_attr( $format ); ?>" data-lang="<?php echo esc_attr( $lang ); ?>"<?php echo $shown ? '' : ' hidden'; ?>>
         <?php if ( $file['bytes'] ) : ?>
-            <span class="guide-downloads-size" id="<?php echo esc_attr( "$id-size" ); ?>" data-no-translation=""><?php echo esc_html( size_format( $file['bytes'], $file['bytes'] < 10 * MB_IN_BYTES ? 1 : 0 ) ); ?></span>
+            <span class="guide-downloads-size" id="<?php echo esc_attr( "$id-size" ); ?>" data-no-translation=""><?php echo esc_html( bitesmart_guide_file_size( $file['bytes'] ) ); ?></span>
         <?php endif; ?>
         <?php // Read out as "Download video (EN), Chapter 2, <title>, 34 MB". Ids that aren't there are skipped. ?>
         <a

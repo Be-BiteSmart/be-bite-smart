@@ -490,6 +490,12 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - Local database: a "Quick Access" heading and "Go straight to a section:" are above the jump buttons, like the Books page. Previous version: `app/downloads-page-backup-2026-12-29-before-quick-access.html`.
   - Local database: the "Paws To Prevent Series" jump button is now "Paws To Prevent Kid Series". Previous version: `app/downloads-page-backup-2026-12-29-before-kid-series.html`.
   - Local database: all of this text is in Spanish in TranslatePress, with wording Janet approved. Saved by `app/guide-spanish-labels-2026-12-29-part-2.php`. Staging and production need it too.
+- Follow-up, downloads inside each chapter (2026-12-30): "Download this chapter" is under a chapter's video, on its own page, on the Guide page and in its search results. It has the chapter's video and audio in both languages, with file sizes. Chapter 8 has a set for each part.
+  - All the files always show. One link that followed the Watch / Listen and language switches was considered, but people would have to switch to Listen to find the audio file.
+  - Same files and sizes as the Downloads page (`download-files.php`), so there is nothing to enter. Same Plausible events too; filter by page to tell them apart.
+  - Tests: `tests/smoke/guide-chapter-downloads.spec.js` and two in `tests/analytics/events.spec.js`. One chapter's files are part of the download link check.
+  - Local database: "Descargar este capítulo:" is in TranslatePress, saved by `app/guide-spanish-labels-2026-12-30.php`. Staging and production need it too.
+  - Found, not fixed: on a chapter's own Spanish page, the chapter heading and the video's title card are in English, though the titles are translated. TranslatePress wraps `get_the_title()` in `<trp-post-container>` there, so the title doesn't match its translation. The Guide page is fine.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 

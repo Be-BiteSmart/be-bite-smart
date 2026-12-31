@@ -308,6 +308,50 @@ body:not(.block-editor-page) .guide-chapter-container.custom-block-card {
   border: 0;
 }
 
+/* "Download this chapter", under the video (download-files.php). */
+.guide-chapter-files {
+  margin-block: 24px;
+}
+
+.guide-chapter-files-langs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 16px 20px;
+}
+
+.guide-chapter-files-lang {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Matches the language labels on the Downloads page's cards. */
+.guide-chapter-files-lang-label {
+  color: #1a526b;
+  font-size: var(--wp--preset--font-size--small);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+body:not(.block-editor-page) .guide-chapter-files .block-toggle-btn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 0 !important; /* the theme's button rule is as specific and loads later */
+  box-sizing: border-box;
+}
+
+.guide-chapter-files-size {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .guide-chapter-text {
   font-size: 0.95em;
   line-height: 1.7;
