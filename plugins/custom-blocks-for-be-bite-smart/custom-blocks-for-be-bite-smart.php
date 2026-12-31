@@ -379,6 +379,32 @@ function unfunded_episode_register_block() {
 }
 add_action( 'init', 'unfunded_episode_register_block' );
 
+/**
+ * Names each unfunded episode's card by its title, so a screen reader says
+ * which episode it is when a button that shows more episodes moves focus to it
+ * (read-more.js).
+ *
+ * Added here rather than in the block's save(): changing that would make the
+ * editor report every card already on a page as invalid.
+ */
+function unfunded_episode_name_card( $block_content ) {
+    $title_id = wp_unique_id( 'unfunded-episode-title-' );
+    $tags     = new WP_HTML_Tag_Processor( $block_content );
+
+    if ( ! $tags->next_tag( 'article' ) ) {
+        return $block_content;
+    }
+    $tags->set_attribute( 'aria-labelledby', $title_id );
+
+    if ( ! $tags->next_tag( array( 'class_name' => 'uec-title' ) ) ) {
+        return $block_content; // no title to name it by, so leave the card as it was
+    }
+    $tags->set_attribute( 'id', $title_id );
+
+    return $tags->get_updated_html();
+}
+add_filter( 'render_block_custom/unfunded-episode', 'unfunded_episode_name_card' );
+
 function education_content_download_register_block() {
     register_block_type( __DIR__ . '/build/educational-content-download' );
 }

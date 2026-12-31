@@ -602,6 +602,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - **Closing** puts focus on the button. Safari doesn't focus a button when it's clicked, so focus could be left inside the hidden text.
 - **Button names:** every book's button was announced as just "Show details", which doesn't help in a list of buttons. Screen readers now also hear the book's title.
 - **Book cards are named by their title**, so a screen reader says which book "Show More Books" landed on.
+- **Episode cards are named by their titles too**, on the Kids page. For episodes that aren't funded yet, the name is added when the page is shown: changing the saved block would make the editor report every existing card as invalid.
 - **Reduced motion:** closing jumps back to the top of the block instead of gliding, for people who have asked their device for less motion.
 
 **Key decisions:**

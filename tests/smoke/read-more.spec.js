@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { gotoExpectOk } from "../helpers/page.js";
-import { BOOKS_PATH, CRITICAL_PAGES } from "../helpers/paths.js";
+import { BOOKS_PATH, CRITICAL_PAGES, EDUCATION_PATH } from "../helpers/paths.js";
 
 /**
  * Regression test for a real bug (2026-09-11): custom/article-or-commentary's
@@ -200,6 +200,21 @@ test.describe("Read More / expandable content toggles", () => {
       await expect(newBook).toHaveAccessibleName(
         (await newBook.locator(".book-card-title").innerText()).trim(),
       );
+    });
+
+    test("every episode card is named by its title, including one a button moves focus to", async ({ page }) => {
+      await gotoExpectOk(page, `${EDUCATION_PATH}?bscachebust=${Date.now()}`);
+      for (const more of await page.locator(".read-more-toggle:visible").all()) await more.click();
+
+      const cards = page.locator("article.wp-block-custom-episode, article.unfunded-episode-card");
+      expect(await cards.count()).toBeGreaterThan(0);
+      for (const card of await cards.all()) {
+        const title = await card.locator(".episode-title, .uec-title").textContent();
+        await expect(card).toHaveAccessibleName(title.trim().replace(/\s+/g, " "));
+      }
+      const ids = await page.locator("article [id]").evaluateAll((els) => els.map((el) => el.id));
+      const titleIds = ids.filter((id) => id.endsWith("-title") || id.startsWith("unfunded-episode-title-"));
+      expect(new Set(titleIds).size).toBe(titleIds.length);
     });
 
     test("opened text is brought into view when its button was at the bottom of the window", async ({ page }) => {

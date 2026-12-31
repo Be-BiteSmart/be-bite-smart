@@ -98,6 +98,9 @@ function render_episode_block( $attributes ) {
     $lang_picker_html   = bitesmart_render_lang_picker_html( $lang_codes, $site_lang );
     $play_button_label  = bitesmart_play_button_label( $site_lang, $has_picker );
 
+    $anchor_id = bitesmart_episode_anchor_id( $post );
+    $title_id  = $anchor_id . '-title';
+
     $logo_alt  = $logo_id ? bitesmart_attachment_alt_text( $logo_id ) : '';
     $logo_attr = array( 'class' => 'episode-funded-by-logo', 'alt' => esc_attr( $logo_alt ) );
     if ( $logo_id && $logo_alt === '' ) {
@@ -106,8 +109,10 @@ function render_episode_block( $attributes ) {
 
     ob_start();
     ?>
+    <?php // Named by its title because a button that shows more episodes moves focus to a card (read-more.js), and a screen reader then says which episode it is. ?>
     <article class="wp-block-custom-episode video-episode-block"
-        id="<?php echo esc_attr( bitesmart_episode_anchor_id( $post ) ); ?>"
+        id="<?php echo esc_attr( $anchor_id ); ?>"
+        aria-labelledby="<?php echo esc_attr( $title_id ); ?>"
         data-videos="<?php echo esc_attr( wp_json_encode( $video_ids ) ); ?>"
         data-site-lang="<?php echo esc_attr( $site_lang ); ?>">
 
@@ -134,7 +139,7 @@ function render_episode_block( $attributes ) {
                         <span class="episode-number"><?php echo esc_html( 'Episode ' . $number ); ?></span>
                     <?php endif; ?>
 
-                    <h3 class="episode-title"><?php echo esc_html( get_the_title( $post ) ); ?></h3>
+                    <h3 id="<?php echo esc_attr( $title_id ); ?>" class="episode-title"><?php echo esc_html( get_the_title( $post ) ); ?></h3>
 
                     <?php if ( $description ) : ?>
                         <p class="episode-description"><?php echo esc_html( $description ); ?></p>
