@@ -588,9 +588,31 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 **Key decisions:**
 - Below the details rather than above them (Janet's idea): "Hide details" is where the reader finishes, and the site's Read More buttons already work this way. Closing already scrolled back to the top of the card.
-- Known tradeoff: keyboard and screen reader users move back from the button to reach the opened text, as with Read More.
+- Keyboard and screen reader users had to move back from the button to reach the opened text, as with Read More. Fixed the same day, in the next entry.
 - Books placed one at a time on other pages don't have this button and are unchanged.
 
 **Tests:** `read-more.spec.js` now checks the labels, that the button is centered, and that it sits below the open details.
 
 **On deploy:** clear the page cache, and translate "Show details" and "Hide details" in TranslatePress. The Spanish page shows them in English until then.
+
+## 2026-12-31 — Make the open/close buttons easier with a keyboard or screen reader
+
+**What it does and why:** Read More, "Show More Books" and the book details buttons sit below the text they open. Focus stayed on the button, so keyboard and screen reader users had to go backwards to find the text they had just opened. All of these share `read-more.js`, so the fix is there and covers every page that uses it.
+- **Opening** moves focus to the start of the new text, or to the first new card. Tab then leads through it and back to the button.
+- **Closing** puts focus on the button. Safari doesn't focus a button when it's clicked, so focus could be left inside the hidden text.
+- **Button names:** every book's button was announced as just "Show details", which doesn't help in a list of buttons. Screen readers now also hear the book's title.
+- **Book cards are named by their title**, so a screen reader says which book "Show More Books" landed on.
+- **Reduced motion:** closing jumps back to the top of the block instead of gliding, for people who have asked their device for less motion.
+
+**Key decisions:**
+- Rejected putting the button before the text in the HTML and moving it down with CSS: the keyboard order would no longer match the screen.
+- Mouse users see no difference: no outline and no scrolling when something opens.
+- A link straight to a book or section still opens it, but doesn't move focus into it, because the visitor didn't press a button.
+- For keyboard users only, the text is scrolled into view if it opens at the bottom of the window. Found on the Legal page while checking.
+- Rules for new blocks that use the script are in the README, under "Shared scripts". Its tables said the script loads only on News and Legal; it loads on every page.
+
+**Tests:** `read-more.spec.js`, "keyboard focus".
+
+**Not done:** listening with a real screen reader such as NVDA. The tests check where focus goes and what the buttons are called, not how it sounds.
+
+**On deploy:** clear the page cache.

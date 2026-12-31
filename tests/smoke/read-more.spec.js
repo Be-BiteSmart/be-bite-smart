@@ -127,7 +127,7 @@ test.describe("Read More / expandable content toggles", () => {
     await expect(secondDetails).toBeHidden();
     await expect(firstBody.locator(".book-card-title")).toBeVisible();
     await expect(secondBody.locator(".book-card-title")).toBeVisible();
-    await expect(firstToggle).toHaveText("Show details");
+    await expect(firstToggle).toHaveAccessibleName(/^Show details\s*: \S/);
     const firstButtonBox = await firstToggle.boundingBox();
     const firstBodyBox = await firstBody.boundingBox();
     const buttonCenter = firstButtonBox.x + firstButtonBox.width / 2;
@@ -138,7 +138,7 @@ test.describe("Read More / expandable content toggles", () => {
     await firstToggle.click();
     await expect(firstDetails).toBeVisible();
     await expect(firstToggle).toHaveAttribute("aria-expanded", "true");
-    await expect(firstToggle).toHaveText("Hide details");
+    await expect(firstToggle).toHaveAccessibleName(/^Hide details\s*: \S/);
     const openButtonBox = await firstToggle.boundingBox();
     const detailsBox = await firstDetails.boundingBox();
     expect(openButtonBox.y).toBeGreaterThanOrEqual(detailsBox.y + detailsBox.height);
@@ -156,5 +156,92 @@ test.describe("Read More / expandable content toggles", () => {
     await expect(secondDetails).toBeVisible();
     await expect(firstToggle).toHaveAttribute("aria-expanded", "false");
     await expect(secondToggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  /**
+   * The text opens above its button, so focus has to move to it: otherwise
+   * keyboard and screen reader users must go backwards to find it.
+   */
+  test.describe("keyboard focus", () => {
+    const focusIsIn = (locator) =>
+      locator.evaluate((el) => el !== document.activeElement && el.contains(document.activeElement));
+
+    test("a book's details take focus when opened, and its button when closed", async ({ page }) => {
+      await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
+      const toggle = page.locator(".book-card-expand-toggle:visible").first();
+      const card = toggle.locator("xpath=ancestor::article[1]");
+      const details = card.locator(".book-card-details-expandable");
+
+      await toggle.focus();
+      await page.keyboard.press("Enter");
+      await expect(details).toBeVisible();
+      expect(await focusIsIn(details)).toBe(true);
+      await expect(page.locator(":focus")).toBeInViewport();
+
+      // Tab leads through any links in the details to the button.
+      const links = await details.locator("a[href]").count();
+      for (let i = 0; i <= links; i++) await page.keyboard.press("Tab");
+      await expect(toggle).toBeFocused();
+      await expect(details.locator("[tabindex='-1']")).toHaveCount(0);
+
+      await page.keyboard.press("Enter");
+      await expect(details).toBeHidden();
+      await expect(toggle).toBeFocused();
+    });
+
+    test("Show More Books moves focus to the first new book, by name", async ({ page }) => {
+      await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
+      const more = page.locator(".books-list-expandable > .read-more-toggle").first();
+      const newBook = page.locator(".books-list-expandable").first().locator("article").first();
+
+      await more.focus();
+      await page.keyboard.press("Enter");
+      await expect(newBook).toBeFocused();
+      await expect(newBook).toHaveAccessibleName(
+        (await newBook.locator(".book-card-title").innerText()).trim(),
+      );
+    });
+
+    test("opened text is brought into view when its button was at the bottom of the window", async ({ page }) => {
+      await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
+      const toggle = page.locator(".book-card-expand-toggle:visible").first();
+      await toggle.focus();
+      await toggle.evaluate((el) => el.scrollIntoView({ behavior: "instant", block: "end" }));
+      await page.keyboard.press("Enter");
+      await expect(page.locator(":focus")).toBeInViewport({ ratio: 1 });
+    });
+
+    test("no outline appears for mouse users", async ({ page }) => {
+      await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
+      await page.locator(".book-card-expand-toggle:visible").first().click();
+      const outline = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
+      expect(outline).toBe("none");
+    });
+
+    test("a link straight to a book opens it without moving focus into it", async ({ page }) => {
+      const url = `${BOOKS_PATH}?bscachebust=${Date.now()}`;
+      await gotoExpectOk(page, url);
+      const id = await page.locator(".book-card-collapsible:has(.book-card-expand-toggle)").first().getAttribute("id");
+      await gotoExpectOk(page, `${url}1#${id}`);
+      const details = page.locator(`[id="${id}-details"]`);
+      await expect(details).toBeVisible();
+      expect(await focusIsIn(details)).toBe(false);
+    });
+
+    for (const [reducedMotion, behavior] of [["reduce", "instant"], ["no-preference", "smooth"]]) {
+      test(`closing scrolls back with "${behavior}" when reduced motion is "${reducedMotion}"`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion });
+        await gotoExpectOk(page, `${BOOKS_PATH}?bscachebust=${Date.now()}`);
+        const toggle = page.locator(".book-card-expand-toggle:visible").first();
+        await toggle.click();
+        await page.evaluate(() => {
+          window.scrolls = [];
+          Element.prototype.scrollIntoView = (options) => window.scrolls.push(options.behavior);
+        });
+        // Not a real click, since Playwright may itself scroll first.
+        await toggle.evaluate((el) => el.click());
+        expect(await page.evaluate(() => window.scrolls)).toEqual([behavior]);
+      });
+    }
   });
 });

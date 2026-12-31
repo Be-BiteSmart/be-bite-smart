@@ -433,8 +433,32 @@ pages that need them:
 | Script                                   | Loaded on                             |
 | ---------------------------------------- | ------------------------------------- |
 | `video-toggle.js`                        | Front page, Education                 |
-| `read-more.js`                           | News & Media, Legal                   |
+| `read-more.js`                           | Every page                            |
 | `toggle-system.js` + `pdf-toggle` styles | Education, News & Media, Partnerships |
+
+#### How `read-more.js` handles keyboards and screen readers
+
+Its buttons sit **below** the text they open, so the button to close is where
+the reader finishes. That means someone using a keyboard or screen reader would
+have to go backwards to find the new text, so the script makes up for it:
+
+- **Opening** moves focus to the start of the new text (or the first new card).
+  Tab then goes through it and back to the button. Mouse users see no change.
+- **Closing** puts focus on the button and scrolls to the top of the block. The
+  scroll is instant for people who have asked their device to reduce motion.
+- **A link to a `#section`** opens it without moving focus into it, because the
+  visitor didn't press a button.
+
+When adding a block that uses it:
+
+- Keep the button after the text in the HTML. Don't reorder them with CSS: the
+  keyboard order would no longer match the screen.
+- If the same button repeats on a page, add what it's for in
+  `.screen-reader-text`, as the book cards do ("Show details: *book title*").
+- If it opens a list of cards, name each `<article>` with `aria-labelledby`, so
+  a screen reader says which card it landed on.
+
+Tests: `tests/smoke/read-more.spec.js`, "keyboard focus".
 
 ### Other
 
@@ -453,6 +477,6 @@ or shared scripts have additional entries:
 | ------------------------ | ------------------------------------------------------------------------ |
 | `bio-card/bio-toggle`    | Read more toggle logic specific to bio cards                             |
 | `qr-experience/frontend` | Frontend-only JS for the QR experience block, separate from editor logic |
-| `read-more`              | Shared read more logic for news and legal pages                          |
+| `read-more`              | Shared open/close logic: Read More, Show More Books, book details        |
 | `toggle-system`          | Shared toggle logic used across PDF toggles and related blocks           |
 | `video-toggle`           | Shared video toggle logic for front page and education page              |
