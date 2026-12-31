@@ -22,6 +22,11 @@ header .wp-block-navigation__container > li::before {
   content: "";
 }
 
+/* No pipe before the Donate button: its own shape already separates it */
+header .wp-block-navigation__container > li:last-child::before {
+  content: none;
+}
+
 /* removes default padding from the left and right for the hamburger on mobile screens */
 .no-root-padding.has-global-padding {
   padding-left: 0;
