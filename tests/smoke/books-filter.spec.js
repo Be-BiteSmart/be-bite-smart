@@ -199,7 +199,7 @@ test("a found book's own buttons work, and its cover loads", async ({ page }) =>
   await cover.scrollIntoViewIfNeeded();
   await expect.poll(() => cover.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
 
-  await card.getByRole("button", { name: "Show more" }).click();
+  await card.getByRole("button", { name: "Show details" }).click();
   await expect(card.locator(".book-card-details-expandable")).toBeVisible();
   await card.getByRole("button", { name: "View Larger Image" }).click();
   await expect(page.locator(".book-gallery-modal")).toBeVisible();

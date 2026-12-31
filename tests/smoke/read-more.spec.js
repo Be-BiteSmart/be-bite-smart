@@ -127,17 +127,21 @@ test.describe("Read More / expandable content toggles", () => {
     await expect(secondDetails).toBeHidden();
     await expect(firstBody.locator(".book-card-title")).toBeVisible();
     await expect(secondBody.locator(".book-card-title")).toBeVisible();
+    await expect(firstToggle).toHaveText("Show details");
     const firstButtonBox = await firstToggle.boundingBox();
-    const firstTitleBox = await firstBody.locator(".book-card-title").boundingBox();
-    expect(firstTitleBox.x + firstTitleBox.width).toBeLessThanOrEqual(
-      firstButtonBox.x,
-    );
-    expect(Math.abs(firstTitleBox.y - firstButtonBox.y)).toBeLessThanOrEqual(1);
+    const firstBodyBox = await firstBody.boundingBox();
+    const buttonCenter = firstButtonBox.x + firstButtonBox.width / 2;
+    const bodyCenter = firstBodyBox.x + firstBodyBox.width / 2;
+    expect(Math.abs(buttonCenter - bodyCenter)).toBeLessThanOrEqual(1);
 
     await firstToggle.scrollIntoViewIfNeeded();
     await firstToggle.click();
     await expect(firstDetails).toBeVisible();
     await expect(firstToggle).toHaveAttribute("aria-expanded", "true");
+    await expect(firstToggle).toHaveText("Hide details");
+    const openButtonBox = await firstToggle.boundingBox();
+    const detailsBox = await firstDetails.boundingBox();
+    expect(openButtonBox.y).toBeGreaterThanOrEqual(detailsBox.y + detailsBox.height);
     await expect(secondDetails).toBeHidden();
     await expect(secondToggle).toHaveAttribute("aria-expanded", "false");
 

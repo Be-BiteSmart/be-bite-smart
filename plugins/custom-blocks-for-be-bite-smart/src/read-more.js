@@ -80,7 +80,7 @@
       : toggle.dataset.labelCollapsed;
     details.hidden = !expanded;
     toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-    setToggleLabel(toggle, label || (expanded ? "Show less" : "Show more"));
+    setToggleLabel(toggle, label || (expanded ? "Hide details" : "Show details"));
   }
 
   function updateBookCardToggle(card) {

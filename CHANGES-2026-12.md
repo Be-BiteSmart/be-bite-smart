@@ -581,3 +581,16 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 - The custom blocks plugin is unchanged and still needs its build.
 
 **On deploy:** nothing beyond clearing the page cache.
+
+## 2026-12-31 — Move the book cards' details button below the details
+
+**What it does and why:** in the book lists, the button that opens a book's description and excerpt was at the top right beside the title, labelled "Show more"/"Show less". It wasn't clear what it opened, and it was easy to confuse with "Show More Books". It is now "Show details"/"Hide details", centered below the text it opens and above "Where to Buy".
+
+**Key decisions:**
+- Below the details rather than above them (Janet's idea): "Hide details" is where the reader finishes, and the site's Read More buttons already work this way. Closing already scrolled back to the top of the card.
+- Known tradeoff: keyboard and screen reader users move back from the button to reach the opened text, as with Read More.
+- Books placed one at a time on other pages don't have this button and are unchanged.
+
+**Tests:** `read-more.spec.js` now checks the labels, that the button is centered, and that it sits below the open details.
+
+**On deploy:** clear the page cache, and translate "Show details" and "Hide details" in TranslatePress. The Spanish page shows them in English until then.

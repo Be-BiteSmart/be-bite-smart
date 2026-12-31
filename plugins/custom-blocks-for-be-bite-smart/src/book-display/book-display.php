@@ -460,26 +460,7 @@ function render_book_block( $attributes, $is_books_list = false ) {
             <?php echo bitesmart_book_cover_gallery( $post ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- already-escaped inside bitesmart_book_cover_gallery() ?>
 
             <div class="book-card-body<?php echo $is_books_list && $has_expandable_details ? ' book-card-body-with-toggle' : ''; ?>">
-                <div class="book-card-header">
-                    <h3 class="book-card-title"><?php echo esc_html( get_the_title( $post ) ); ?></h3>
-
-                    <?php if ( $is_books_list && $has_expandable_details ) : ?>
-                        <button
-                            type="button"
-                            class="book-card-expand-toggle block-toggle-btn is-style-outline"
-                            data-expanded="false"
-                            data-label-collapsed="<?php echo esc_attr__( 'Show more', 'custom-blocks' ); ?>"
-                            data-label-expanded="<?php echo esc_attr__( 'Show less', 'custom-blocks' ); ?>"
-                            aria-expanded="false"
-                            aria-controls="<?php echo esc_attr( $details_id ); ?>"
-                        >
-                            <span class="read-more-toggle-label"><?php esc_html_e( 'Show more', 'custom-blocks' ); ?></span>
-                            <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
-                                <polyline points="5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
-                            </svg>
-                        </button>
-                    <?php endif; ?>
-                </div>
+                <h3 class="book-card-title"><?php echo esc_html( get_the_title( $post ) ); ?></h3>
 
                 <?php echo bitesmart_book_target_audience_badge( $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- already escaped inside bitesmart_book_target_audience_badge() ?>
 
@@ -536,6 +517,22 @@ function render_book_block( $attributes, $is_books_list = false ) {
 
                 <?php if ( $is_books_list && $has_expandable_details ) : ?>
                     </div>
+
+                    <?php // After the details, so "Hide details" is where the reader finishes. ?>
+                    <button
+                        type="button"
+                        class="book-card-expand-toggle block-toggle-btn is-style-outline"
+                        data-expanded="false"
+                        data-label-collapsed="<?php echo esc_attr__( 'Show details', 'custom-blocks' ); ?>"
+                        data-label-expanded="<?php echo esc_attr__( 'Hide details', 'custom-blocks' ); ?>"
+                        aria-expanded="false"
+                        aria-controls="<?php echo esc_attr( $details_id ); ?>"
+                    >
+                        <span class="read-more-toggle-label"><?php esc_html_e( 'Show details', 'custom-blocks' ); ?></span>
+                        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false">
+                            <polyline points="5 7.5 10 12.5 15 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline>
+                        </svg>
+                    </button>
                 <?php endif; ?>
 
                 <?php if ( ! empty( $buy_links ) ) : ?>

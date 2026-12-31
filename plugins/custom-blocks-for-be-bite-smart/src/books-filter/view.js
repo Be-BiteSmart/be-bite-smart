@@ -2,7 +2,7 @@
 // a book matches.
 //
 // The matching cards are moved into the results, not copied: a copy would lose
-// its "Show more" and "View Larger Image" buttons' behavior and repeat its id.
+// its "Show details" and "View Larger Image" buttons' behavior and repeat its id.
 // A comment holds each card's place so it can be put back.
 
 function initBooksFilter(block) {
