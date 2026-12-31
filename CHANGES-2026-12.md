@@ -535,7 +535,7 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 **On deploy:** staging and production need the button text changed in Settings > AddToAny, "Más opciones" added in TranslatePress, and the page cache cleared (cached pages keep the old script until then).
 
-**Noticed, not changed:** the "BUTTON SYSTEM" section is in `style.css` twice. The Learning Center page also scrolled sideways on phones; fixed separately, see 2026-12-31.
+**Noticed along the way:** the "BUTTON SYSTEM" section was in `style.css` twice, and the Learning Center page scrolled sideways on phones. Both fixed separately, see 2026-12-31.
 
 ## 2026-12-31 — Stop the Learning Center and Kids pages scrolling sideways on phones
 
@@ -548,3 +548,18 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 **Tests:** `tests/smoke/phone-width.spec.js` checks that no main page scrolls sideways at 360px.
 
 **On deploy:** clear the page cache.
+
+## 2026-12-31 — Remove the duplicated button styles, and add a check for duplicates
+
+**What it does and why:** the "BUTTON SYSTEM" section was in `style.css` twice, so most edits to the first copy did nothing. The first copy is gone (about 6.5 KB, a quarter of the file).
+
+**Root cause:** `789b8cd` (2026-03-13), which introduced the section, already had it twice, line for line, with the second copy starting on the same line as the first one's last bracket. So it was pasted twice, not caused by a merge or a build. It looked fine because the later copy wins, and nothing checked for repeats.
+
+**Key decisions:**
+- Kept the second copy: it was the one in effect, and `f93dc0a` had only fixed the focus ring on dark backgrounds there.
+- `pnpm lint:css` (in the theme) looks for the same selector written twice, using the stylelint that `@wordpress/scripts` already installs. The full WordPress rules were rejected for now: 63 reports in `style.css`, mostly unrelated. It isn't part of the GitHub checks.
+- One repeat in the button section is on purpose and marked as such. One in `navbar.css` was folded into the rule it repeated.
+
+**Checked:** 403 buttons on 10 pages, in normal, hover, focus and pressed states, and the phone and desktop menus, are the same before and after.
+
+**On deploy:** nothing beyond clearing the page cache.

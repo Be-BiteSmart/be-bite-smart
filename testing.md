@@ -372,6 +372,16 @@ pnpm exec playwright test tests/a11y/axe.spec.js
 pnpm exec playwright show-report      # open last HTML report
 ```
 
+### Check the theme's CSS for duplicate rules
+
+From `app/public/wp-content/themes/twentytwentyfive-child`:
+
+```bash
+pnpm lint:css
+```
+
+It only looks for the same selector written twice in one file (`.stylelintrc.json`), and prints nothing when all is well. If a repeat is on purpose, put `/* stylelint-disable-next-line no-duplicate-selectors -- reason */` above it. It isn't part of the GitHub checks.
+
 ### Target a different site
 
 Set `PLAYWRIGHT_BASE_URL` or `BASE_URL` (checked in that order; default:

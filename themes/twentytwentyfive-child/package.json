@@ -6,7 +6,8 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "build": "wp-scripts build",
-    "start": "wp-scripts start"
+    "start": "wp-scripts start",
+    "lint:css": "wp-scripts lint-style style.css \"css/*.css\""
   },
   "keywords": [],
   "author": "",

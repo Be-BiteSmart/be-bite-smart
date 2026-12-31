@@ -262,16 +262,13 @@ responsive wrapper — so that selector never matches.
     visibility: visible !important;
     flex-basis: 100%;
     width: 100%;
+    text-align: center;
   }
 
   /* Show when toggle is expanded */
   .wp-block-navigation-submenu__toggle[aria-expanded="true"]
     ~ .wp-block-navigation__submenu-container {
     display: block !important;
-  }
-
-  .wp-block-navigation__submenu-container {
-    text-align: center;
   }
 
   /* Indent submenu children */
