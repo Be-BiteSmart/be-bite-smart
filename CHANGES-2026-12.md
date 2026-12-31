@@ -495,7 +495,11 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - Same files and sizes as the Downloads page (`download-files.php`), so there is nothing to enter. Same Plausible events too; filter by page to tell them apart.
   - Tests: `tests/smoke/guide-chapter-downloads.spec.js` and two in `tests/analytics/events.spec.js`. One chapter's files are part of the download link check.
   - Local database: "Descargar este capítulo:" is in TranslatePress, saved by `app/guide-spanish-labels-2026-12-30.php`. Staging and production need it too.
-  - Found, not fixed: on a chapter's own Spanish page, the chapter heading and the video's title card are in English, though the titles are translated. TranslatePress wraps `get_the_title()` in `<trp-post-container>` there, so the title doesn't match its translation. The Guide page is fine.
+- Follow-up, Spanish chapter pages (2026-12-31): the heading, the video's title card and the Previous / Next links now show the chapter's Spanish title. No Spanish had to be added.
+  - Heading and card: on a chapter's own page, TranslatePress puts a `<trp-post-container>` tag around `get_the_title()`, so the title didn't match its translation. `bitesmart_guide_chapter_title()` removes it.
+  - Previous / Next: TranslatePress skips text that contains a label from `__()`, so the title is now looked up in code.
+  - Test: `tests/smoke/guide-chapter-spanish-titles.spec.js`.
+  - Still in English there: labels with no Spanish yet, such as "Previous:", "Next:" and "Download the full guide:".
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 

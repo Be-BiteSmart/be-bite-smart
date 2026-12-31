@@ -10,6 +10,18 @@
  */
 
 /**
+ * A chapter's English title. On that chapter's own Spanish page, TranslatePress
+ * puts a <trp-post-container> tag around get_the_title(), and the title then no
+ * longer matches its translation.
+ *
+ * @param WP_Post $chapter
+ * @return string Escaped HTML.
+ */
+function bitesmart_guide_chapter_title( $chapter ) {
+    return esc_html( wp_strip_all_tags( get_the_title( $chapter ) ) );
+}
+
+/**
  * A chapter title in one language, read from TranslatePress.
  *
  * Reads only translations that already exist, in one query for all chapters.
@@ -31,9 +43,7 @@ function bitesmart_guide_chapter_translated_title( $chapter, $lang ) {
         if ( $locale ) {
             $chapters = get_posts( array( 'post_type' => 'guide_chapter', 'numberposts' => -1 ) );
             // Escaped, because TranslatePress stores the text as it is in the page.
-            $titles = array_map( function ( $post ) {
-                return esc_html( get_the_title( $post ) );
-            }, $chapters );
+            $titles = array_map( 'bitesmart_guide_chapter_title', $chapters );
             $found = TRP_Translate_Press::get_trp_instance()->get_component( 'query' )->get_existing_translations( $titles, $locale );
 
             foreach ( (array) $found as $original => $row ) {
@@ -42,7 +52,7 @@ function bitesmart_guide_chapter_translated_title( $chapter, $lang ) {
         }
     }
 
-    return esc_html( $by_lang[ $lang ][ esc_html( get_the_title( $chapter ) ) ] ?? '' );
+    return esc_html( $by_lang[ $lang ][ bitesmart_guide_chapter_title( $chapter ) ] ?? '' );
 }
 
 /**
@@ -90,7 +100,7 @@ function bitesmart_render_guide_title_card_text( $chapter, $part_index, $part_to
             <?php if ( $labels ) : ?>
                 <span class="guide-video-card-label" lang="<?php echo esc_attr( isset( $words[ $lang ] ) ? $lang : 'en' ); ?>"><?php echo esc_html( implode( ', ', $labels ) ); ?></span>
             <?php endif; ?>
-            <span class="guide-video-card-title" lang="<?php echo esc_attr( $translated ? $lang : 'en' ); ?>"><?php echo $translated ? $translated : esc_html( get_the_title( $chapter ) ); // phpcs:ignore -- escaped by bitesmart_guide_chapter_translated_title() ?></span>
+            <span class="guide-video-card-title" lang="<?php echo esc_attr( $translated ? $lang : 'en' ); ?>"><?php echo $translated ? $translated : bitesmart_guide_chapter_title( $chapter ); // phpcs:ignore -- both are escaped ?></span>
         </span>
     <?php endforeach; ?>
     <?php

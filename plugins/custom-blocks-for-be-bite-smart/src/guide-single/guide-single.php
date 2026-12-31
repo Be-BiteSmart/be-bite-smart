@@ -165,6 +165,14 @@ function bitesmart_render_guide_chapter_navigation( $previous, $next, $label ) {
         return '';
     }
 
+    // Translated here because TranslatePress skips text that contains a label
+    // from __(), as these links do.
+    $title_of = function ( $chapter ) {
+        $lang       = bitesmart_site_lang_code();
+        $translated = 'en' === $lang ? '' : bitesmart_guide_chapter_translated_title( $chapter, $lang );
+        return $translated ? $translated : bitesmart_guide_chapter_title( $chapter );
+    };
+
     ob_start();
     ?>
     <nav class="guide-chapter-navigation guide-chapter-breadcrumb" aria-label="<?php echo esc_attr( $label ); ?>">
@@ -174,7 +182,7 @@ function bitesmart_render_guide_chapter_navigation( $previous, $next, $label ) {
                 printf(
                     /* translators: %s: previous chapter title. &nbsp; keeps the arrow from wrapping onto a line by itself. */
                     esc_html__( '←&nbsp;Previous: %s', 'custom-blocks' ),
-                    esc_html( get_the_title( $previous ) )
+                    $title_of( $previous ) // phpcs:ignore -- escaped
                 );
                 ?>
             </a>
@@ -185,7 +193,7 @@ function bitesmart_render_guide_chapter_navigation( $previous, $next, $label ) {
                 printf(
                     /* translators: %s: next chapter title. &nbsp; keeps the arrow from wrapping onto a line by itself. */
                     esc_html__( 'Next: %s&nbsp;→', 'custom-blocks' ),
-                    esc_html( get_the_title( $next ) )
+                    $title_of( $next ) // phpcs:ignore -- escaped
                 );
                 ?>
             </a>
@@ -298,7 +306,7 @@ function bitesmart_render_guide_chapter_single( $chapter_id ) {
             </p>
         <?php endif; ?>
 
-        <h1 class="guide-chapter-heading"><?php echo esc_html( get_the_title( $post ) ); ?></h1>
+        <h1 class="guide-chapter-heading"><?php echo bitesmart_guide_chapter_title( $post ); // phpcs:ignore -- escaped ?></h1>
 
         <?php echo bitesmart_render_guide_chapter_navigation( $previous_chapter, $next_chapter, __( 'Chapter navigation', 'custom-blocks' ) ); // phpcs:ignore ?>
 
