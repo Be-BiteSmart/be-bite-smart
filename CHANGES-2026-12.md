@@ -535,4 +535,16 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 **On deploy:** staging and production need the button text changed in Settings > AddToAny, "Más opciones" added in TranslatePress, and the page cache cleared (cached pages keep the old script until then).
 
-**Noticed, not changed:** the Learning Center page scrolls sideways by 95px on a 360px wide phone, because of two images and a paragraph unrelated to the share buttons. The "BUTTON SYSTEM" section is in `style.css` twice.
+**Noticed, not changed:** the "BUTTON SYSTEM" section is in `style.css` twice. The Learning Center page also scrolled sideways on phones; fixed separately, see 2026-12-31.
+
+## 2026-12-31 — Stop the Learning Center and Kids pages scrolling sideways on phones
+
+**What it does and why:** on a 360px wide phone the Learning Center page was 95px wider than the screen and the Kids page 47px, with text squeezed into strips 70 to 110px wide. Rows with a picture beside a paragraph never wrap, and the pictures were set not to shrink. Below 782px these rows now stack, picture first, like the homepage's.
+
+**Key decisions:**
+- A theme rule (`style.css`, "Picture beside text") rather than the editor's per-row phone settings, which the homepage uses: it deploys with the code, needs no page edits on each site, and covers new rows. It is written to be weak, so a phone layout chosen in the editor still wins. The homepage's layout is unchanged.
+- 781px, where WordPress stacks its own Columns, rather than phones only: just above phone size the text was still under 200px wide.
+
+**Tests:** `tests/smoke/phone-width.spec.js` checks that no main page scrolls sideways at 360px.
+
+**On deploy:** clear the page cache.

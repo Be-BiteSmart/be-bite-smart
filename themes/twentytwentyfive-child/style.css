@@ -697,3 +697,25 @@ body:not(.block-editor-page) .addtoany_list .block-toggle-btn.is-style-outline {
 .a2a_kit a.share-tooltip-dismissed[data-share-tooltip]::after {
   visibility: hidden;
 }
+
+/* ============= Picture beside text, on phones =============
+   A "Row" block with a picture and a paragraph never wraps, which squeezed the
+   text and pushed the page wider than the screen. Stack them, picture first like
+   on the homepage. :where() keeps this weak, so a phone layout chosen for a row in
+   the editor still wins. 781px is where WordPress stacks its own Columns. */
+@media (max-width: 781px) {
+  :where(.entry-content .wp-block-group.is-nowrap:has(> .wp-block-image):has(> p)) {
+    flex-direction: column;
+  }
+
+  :where(
+    .entry-content .wp-block-group.is-nowrap:has(> p):has(> .wp-block-image:last-child)
+  ) {
+    flex-direction: column-reverse;
+  }
+
+  /* A fixed width set on a picture would become its height once stacked. */
+  .entry-content .wp-block-group.is-nowrap:has(> p) > .wp-block-image {
+    flex-basis: auto;
+  }
+}
