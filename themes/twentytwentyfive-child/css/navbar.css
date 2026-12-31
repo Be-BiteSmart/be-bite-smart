@@ -85,9 +85,12 @@ header
   a:hover {
   background-color: white;
   color: var(--wp--preset--color--accent-2);
-  border: 2px solid var(--wp--preset--color--accent-2);
   transform: translateY(-1px);
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+  /* The outline is an inset shadow, not a border: a border would widen the
+     button on hover and push the other nav items. */
+  box-shadow:
+    0 4px 6px rgba(0, 0, 0, 0.15),
+    inset 0 0 0 2px var(--wp--preset--color--accent-2);
 }
 
 /* Mobile: add padding to the donate button. !important because WP's default classes override it */
