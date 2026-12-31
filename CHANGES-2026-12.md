@@ -510,3 +510,24 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 **To bring it back:** add the content, publish the page and clear the WP Super Cache page cache. "Links" returns to both menus in the same place.
 
 **On deploy:** staging and production need the page switched to Draft and the page cache cleared. Pushing the local database to staging brings the draft along.
+
+## 2026-12-30 — Share buttons: button style, tooltips, and loading AddToAny only where it's used
+
+**What it does and why:** the share row (Learning Center page and Guide chapters) ended in a plain underlined "View More" link, the icons had no quick explanation, and AddToAny contacted addtoany.com on every page of the site.
+- The last button is now an outline button that says "More Options" ("Más opciones" in Spanish).
+- Each icon shows its name right away on hover and on keyboard focus. Escape hides it. The names are the plugin's own, already translated by TranslatePress.
+- Pages without share buttons no longer load anything from addtoany.com.
+
+**Key decisions:**
+- Keeping the plugin: its hosted script handles changes at each site. No plugin files were edited, so updates won't overwrite this.
+- AddToAny runs its `A2A_SHARE_SAVE_services` filter each time it draws buttons, so `inc/addtoany.php` uses that to tell whether a page has them, and then loads the script in the footer. A list of pages was rejected (someone would have to keep it up to date), and so was looking for `[addtoany]` in the text (the plugin adds the chapters' buttons itself).
+- The button reuses the `.block-toggle-btn.is-style-outline` classes, added by a content filter because the plugin has no setting for them.
+- The Guide's citation tooltip script wasn't reused: it only loads with the Guide code and is tied to citation links.
+
+**Tests:** `tests/smoke/share-buttons.spec.js`.
+
+**Local database:** AddToAny's button text and its Spanish, saved by `app/share-button-text-2026-12-30.php`. Previous settings: `app/addtoany-options-backup-2026-12-30.txt`.
+
+**On deploy:** staging and production need the button text changed in Settings > AddToAny, "Más opciones" added in TranslatePress, and the page cache cleared (cached pages keep the old script until then).
+
+**Noticed, not changed:** the Learning Center page scrolls sideways by 95px on a 360px wide phone, because of two images and a paragraph unrelated to the share buttons. The "BUTTON SYSTEM" section is in `style.css` twice.

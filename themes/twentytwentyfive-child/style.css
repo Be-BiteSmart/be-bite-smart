@@ -633,3 +633,67 @@ html
   max-height: 250px;
   width: auto;
 }
+
+/* ============= Share buttons (AddToAny) =============
+   The "More Options" button gets its look from .block-toggle-btn.is-style-outline
+   above (classes added in inc/addtoany.php). Tooltip text is set by
+   js/share-tooltips.js. */
+body:not(.block-editor-page) .addtoany_list .block-toggle-btn.is-style-outline {
+  /* The vertical margin only matters on phones, where the button wraps under the icons. */
+  margin: 8px 4px;
+  vertical-align: middle;
+  /* As tall as the 48px icons. !important because AddToAny's script sets its own
+     48px line height inline, which with our padding made the button 73px tall. */
+  min-height: 48px;
+  padding-block: 0;
+  line-height: 1.2 !important;
+}
+
+/* Where the buttons are placed by hand (the Learning Center page) the text above
+   is centered, so center the button when it wraps too. */
+.addtoany_shortcode {
+  text-align: center;
+}
+
+/* Removes the empty space under each icon, which pushed the button lower than them. */
+.addtoany_list a > .a2a_svg {
+  vertical-align: top;
+}
+
+.a2a_kit a[data-share-tooltip] {
+  position: relative;
+}
+
+/* Same look as the Guide's .citation-tooltip */
+.a2a_kit a[data-share-tooltip]::after {
+  content: attr(data-share-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  padding: 6px 12px;
+  background: #1a2e35;
+  color: #fff;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  visibility: hidden;
+}
+
+.a2a_kit a[data-share-tooltip]:focus-visible::after {
+  visibility: visible;
+}
+
+/* Touch screens keep :hover after a tap, which would leave the tooltip stuck. */
+@media (hover: hover) {
+  .a2a_kit a[data-share-tooltip]:hover::after {
+    visibility: visible;
+  }
+}
+
+.a2a_kit a.share-tooltip-dismissed[data-share-tooltip]::after {
+  visibility: hidden;
+}
