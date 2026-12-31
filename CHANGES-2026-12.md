@@ -499,7 +499,8 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
   - Heading and card: on a chapter's own page, TranslatePress puts a `<trp-post-container>` tag around `get_the_title()`, so the title didn't match its translation. `bitesmart_guide_chapter_title()` removes it.
   - Previous / Next: TranslatePress skips text that contains a label from `__()`, so the title is now looked up in code.
   - Test: `tests/smoke/guide-chapter-spanish-titles.spec.js`.
-  - Still in English there: labels with no Spanish yet, such as "Previous:", "Next:" and "Download the full guide:".
+  - Local database: 14 labels on these pages ("Previous:", "Next:", "Download the full guide:" and so on) are in Spanish in TranslatePress, with wording Janet approved. Saved by `app/guide-spanish-labels-2026-12-31.php`. Staging and production need them too.
+  - Still in English there: "Back to" with the guide's title, "Section I - Chapter 2", and the chapter text.
 
 **Not verified:** a real iPhone (including playing with the screen locked), and the new fields in the editor.
 
