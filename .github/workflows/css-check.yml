@@ -1,0 +1,86 @@
+name: CSS check (informational)
+
+# Points out the same CSS selector written twice in one of the child theme's
+# files. Results are warnings only: this always passes, so it can't block a merge.
+#
+# Kept out of playwright.yml on purpose. That workflow is the merge gate and the
+# production deploy, and nothing here should be able to affect either.
+# Don't make this a required check: it doesn't run on PRs without CSS changes,
+# so GitHub would wait for it forever.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "themes/twentytwentyfive-child/style.css"
+      - "themes/twentytwentyfive-child/css/**"
+      - "themes/twentytwentyfive-child/.stylelintrc.json"
+      - ".github/workflows/css-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  duplicate-css:
+    name: Duplicate CSS (informational)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Covers the setup steps. The check itself never fails.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Look for duplicate selectors
+        # Same files and rules as the theme's `pnpm lint:css`. Runs stylelint by
+        # itself, at the version in the theme's lockfile, because installing the
+        # theme's 1,400 packages for one rule is slow.
+        run: |
+          theme=themes/twentytwentyfive-child
+          version=$(sed -n 's/^  stylelint@\([0-9.]*\):$/\1/p' "$theme/pnpm-lock.yaml" | head -n 1)
+          pnpm dlx "stylelint@$version" "$theme/style.css" "$theme/css/*.css" \
+            --formatter json --output-file css-report.json || true
+          # stylelint ends its output without a line break, and GitHub only sees a
+          # warning that starts its own line.
+          echo
+
+          node <<'JS'
+          const fs = require("fs");
+          const path = require("path");
+
+          const summary = (text) => fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`);
+          // GitHub reads these characters as part of its own syntax.
+          const escape = (text) => text.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+
+          let results;
+          try {
+            results = JSON.parse(fs.readFileSync("css-report.json", "utf8"));
+          } catch (error) {
+            console.log(`::warning title=CSS check didn't run::${escape(error.message)}`);
+            summary("### CSS check\n\nThe check didn't run. See the job log.");
+            process.exit(0);
+          }
+
+          const found = results.flatMap(({ source, warnings }) =>
+            warnings.map(({ line, text }) => ({
+              file: path.relative(process.cwd(), source).replace(/\\/g, "/"),
+              line,
+              text: text.replace(/\s+/g, " ").replace(/ \([\w-]+\)$/, ""),
+            })),
+          );
+
+          for (const { file, line, text } of found) {
+            console.log(`::warning file=${file},line=${line},title=CSS check::${escape(text)}`);
+          }
+
+          summary("### CSS check\n");
+          if (!found.length) {
+            summary("No duplicate selectors.");
+          } else {
+            summary(`${found.length} to look at. This doesn't block the merge.\n`);
+            found.forEach(({ file, line, text }) => summary(`- \`${file}\` line ${line}: ${text}`));
+          }
+          JS

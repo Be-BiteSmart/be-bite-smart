@@ -380,7 +380,9 @@ From `app/public/wp-content/themes/twentytwentyfive-child`:
 pnpm lint:css
 ```
 
-It only looks for the same selector written twice in one file (`.stylelintrc.json`), and prints nothing when all is well. If a repeat is on purpose, put `/* stylelint-disable-next-line no-duplicate-selectors -- reason */` above it. It isn't part of the GitHub checks.
+It only looks for the same selector written twice in one file (`.stylelintrc.json`), and prints nothing when all is well. If a repeat is on purpose, put `/* stylelint-disable-next-line no-duplicate-selectors -- reason */` above it. 
+
+GitHub runs the same check on pull requests that change the theme's CSS (`.github/workflows/css-check.yml`, "Duplicate CSS (informational)"). It shows repeats as warnings and a short summary on the run's page. It always passes, so it never blocks a merge. Don't make it a required check: it doesn't run on other pull requests, so GitHub would wait for it forever.
 
 ### Target a different site
 

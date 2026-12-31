@@ -557,7 +557,11 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 
 **Key decisions:**
 - Kept the second copy: it was the one in effect, and `f93dc0a` had only fixed the focus ring on dark backgrounds there.
-- `pnpm lint:css` (in the theme) looks for the same selector written twice, using the stylelint that `@wordpress/scripts` already installs. The full WordPress rules were rejected for now: 63 reports in `style.css`, mostly unrelated. It isn't part of the GitHub checks.
+- `pnpm lint:css` (in the theme) looks for the same selector written twice, using the stylelint that `@wordpress/scripts` already installs. The full WordPress rules were rejected for now: 63 reports in `style.css`, mostly unrelated.
+- Follow-up: GitHub runs the same check on pull requests to `main` that change the theme's CSS, as warnings that never block a merge (`.github/workflows/css-check.yml`).
+  - It is a separate workflow because `playwright.yml` is the merge gate and the production deploy.
+  - It runs only stylelint, at the version in the theme's lockfile. Installing all of the theme's packages was rejected: 1,400 packages for one rule, and pnpm 9 (used on GitHub) refuses the theme's `pnpm-workspace.yaml`.
+  - The steps were tested locally with clean, duplicated and broken CSS and a missing config. Not yet run on GitHub.
 - One repeat in the button section is on purpose and marked as such. One in `navbar.css` was folded into the rule it repeated.
 
 **Checked:** 403 buttons on 10 pages, in normal, hover, focus and pressed states, and the phone and desktop menus, are the same before and after.
