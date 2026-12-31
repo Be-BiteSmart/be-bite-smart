@@ -22,15 +22,12 @@ Step 3: Select the bebitesmart.org folder, then click the sensitive file you nee
 
 ## Repository structure
 
-This repo tracks the full `wp-content` directory. Two subdirectories have a
-build step required when changing CSS:
+This repo tracks the full `wp-content` directory. Only the plugin has a build step:
 
-- `themes/twentytwentyfive-child` run `pnpm run build` from inside this folder
-- `plugins/custom-blocks-for-be-bite-smart` run `pnpm run build` from inside this folder
-
-Each folder has its own `package.json` and `webpack.config.js`, so the build
-must be run from inside the relevant folder, running it from the `wp-content`
-root won't work.
+| Folder | What WordPress loads | After a change |
+| --- | --- | --- |
+| `plugins/custom-blocks-for-be-bite-smart` | Compiled files in `build/` | Run `pnpm run build` from inside this folder (not from the `wp-content` root) and commit `build/` too |
+| `themes/twentytwentyfive-child` | `style.css` and `css/*.css` directly | Nothing to build |
 
 Playwright tests and GitHub Actions live in `.github/workflows` and `tests/analytics`. These folders contain no CSS and do not require a build step
 so changes can be committed and pushed directly.
@@ -170,7 +167,7 @@ Failures usually mean: (1) the page returned HTTP 500 / WordPress error, (2) a b
 
 `tests/`
 
-For pnpm install errors (`ERR_PNPM_NO_MATURE_MATCHING_VERSION`), see **Quick Start → pnpm install troubleshooting** — same policy as the plugin and theme builds.
+For pnpm install errors (`ERR_PNPM_NO_MATURE_MATCHING_VERSION`), see **Quick Start → pnpm install troubleshooting** — same policy for the plugin and theme.
 
 ### Github Actions
 
@@ -234,7 +231,7 @@ immediately.
 
 ### Step 5: Install dependencies
 
-Run `pnpm install` in each subdirectory that has a build step (or tests):
+Run `pnpm install` in each subdirectory that has a `package.json`. The theme only needs it for `pnpm lint:css`:
 
 ```bash
 cd themes/twentytwentyfive-child && pnpm install --frozen-lockfile
@@ -310,18 +307,15 @@ When `WP_DEBUG_LOG` is enabled, WordPress still writes `wp-content/debug.log`; k
 
 ## Making Changes to the Child Theme Or Plugin
 
-After editing CSS or any logic that goes through the build process in either
-location below, run `pnpm run build` before committing. Otherwise browsers will
-serve stale cached stylesheets or logic.
-
 **Child theme** `app/public/wp-content/themes/twentytwentyfive-child`
 
-```bash
-cd app/public/wp-content/themes/twentytwentyfive-child
-pnpm run build
-```
+No build step. Edit `style.css` or a file in `css/` and reload the page. To check
+for duplicated CSS rules, run `pnpm lint:css` from inside this folder.
 
 **Custom blocks plugin** `app/public/wp-content/plugins/custom-blocks-for-be-bite-smart`
+
+Run the build after editing anything in `src/`, before committing. Without it the
+site keeps using the old compiled files.
 
 ```bash
 cd app/public/wp-content/plugins/custom-blocks-for-be-bite-smart
@@ -330,15 +324,17 @@ pnpm run build
 
 Then do the normal `git add`, `git commit`, `git push` flow.
 
-### How the cache busting works
+### How the child theme's cache busting works
 
-Each `src/` entry (e.g. `src/style.js`) imports its CSS file. When `pnpm run build` runs, webpack generates a `build/*.asset.php` file containing a content hash.
+`get_css_version()` in the theme's `functions.php` hashes each CSS file's content
+and passes it as the version parameter to `wp_enqueue_style()`, which adds it to
+the URL (e.g. `style.css?ver=abc123`). When the CSS changes, so does the URL, and
+browsers fetch the new file.
 
-`functions.php` reads this hash via `get_asset()` and passes it as the version
-parameter to `wp_enqueue_style()`, appending it as a query string
-(e.g. `style.css?ver=abc123`).
-
-When the CSS changes and the build reruns, a new hash is generated and browsers fetch the updated file automatically.
+**Why the theme has no build step:** it had one until December 2026, but only to
+generate this version number; the compiled CSS was never loaded. The number also
+didn't change on CSS-only edits, so `get_css_version()` replaced it and the unused
+build was removed.
 
 **Why not `filemtime()`?** File modification timestamps aren't preserved on git clone or pull, so the version would change unpredictably across environments.
 
@@ -357,9 +353,10 @@ with `Ctrl+Shift+R` / `Cmd+Shift+R` to force a fresh fetch.
 
 **How to diagnose if its a browser quirk or a bug:** Open the page in an incognito window (logged out).
 
-- **Correct styles do NOT appear in incognito** You likely forgot to run
-  `pnpm run build` before pushing. Confirm by checking the relevant
-  `build/*.asset.php` file on GitHub or on the DreamHost server to see if the file updated.
+- **Correct styles do NOT appear in incognito** The change probably isn't on the
+  server yet, or the page cache wasn't cleared (see **Deploying to the server**).
+  For a block's styles, you may also have forgotten to run `pnpm run build` in the
+  plugin: check that its `build/` files were updated on GitHub.
 
 - **Correct styles DO appear in incognito but not in your logged-in session**
 
@@ -377,7 +374,7 @@ know where to look when making changes.
 
 | Section                                   | What it does                                                                                                                                                                            |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_asset()`                             | Reads the content hash from `build/*.asset.php` for cache busting. Falls back to version `1.0.0` if the file is missing so the site stays up                                            |
+| `get_css_version()`                       | Hashes a CSS file's content for cache busting, so its URL changes whenever the CSS does. Falls back to version `1.0.0` if the file is missing so the site stays up                      |
 | `twentytwentyfive_child_enqueue_styles()` | Loads the parent theme CSS, then the child theme stylesheets with their content hashes as version strings. The Forminator stylesheet is only loaded on the contact page                 |
 | Hero image preload                        | On the front page only, preloads the hero background image at the correct breakpoint size to improve LCP                                                                                |
 | Font preload                              | Preloads the three above-the-fold fonts (Urbanist 400, Urbanist 600, Omnes 500) on the front page only                                                                                  |
@@ -393,17 +390,17 @@ know where to look when making changes.
 | Discord embed                             | Strips author name and URL from oEmbed responses to avoid exposing account information in Discord link previews                                                                         |
 | QR experience template                    | Swaps in a header/footer-free template for pages using the `custom/qr-experience` block                                                                                                 |
 
-## Child Theme Webpack entries
+## Child Theme stylesheets
 
-The child theme has four build entries, each generating its own
-`build/*.asset.php` hash for cache busting:
+WordPress loads these files directly, with no build step:
 
-| Entry           | Purpose                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------- |
-| `style`         | Main child theme stylesheet (`style.css`)                                                            |
-| `navbar`        | Navbar styles (`css/navbar.css`)                                                                     |
-| `forminator`    | Contact form styles, only loaded on the contact page (`css/forminator.css`)                          |
-| `shared-blocks` | Styles shared across blocks, loaded in both the editor and front end (`css/shared-block-styles.css`) |
+| File                          | Purpose                                                              |
+| ----------------------------- | -------------------------------------------------------------------- |
+| `style.css`                   | Main child theme stylesheet                                          |
+| `css/navbar.css`              | Navbar styles                                                        |
+| `css/forminator.css`          | Contact form styles, only loaded on the contact page                 |
+| `css/contact-page.css`        | Other contact page styles, only loaded on the contact page           |
+| `css/shared-block-styles.css` | Styles shared across blocks, loaded in both the editor and front end |
 
 ## Custom Blocks Plugin `custom-blocks-for-be-bite-smart.php` Overview
 
@@ -447,7 +444,7 @@ pages that need them:
 
 ---
 
-## Webpack entry points
+## Custom Blocks Plugin webpack entry points
 
 Each block compiles its own `index.js` (editor + frontend logic). A few blocks
 or shared scripts have additional entries:

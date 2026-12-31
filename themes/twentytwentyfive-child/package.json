@@ -1,12 +1,9 @@
 {
   "name": "twentytwentyfive-child",
   "version": "1.0.0",
-  "description": "",
-  "main": "webpack.config.js",
+  "description": "CSS checks only (pnpm lint:css). This theme has no build step: see the comment at the top of functions.php.",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "wp-scripts build",
-    "start": "wp-scripts start",
     "lint:css": "wp-scripts lint-style style.css \"css/*.css\""
   },
   "keywords": [],

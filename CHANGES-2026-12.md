@@ -567,3 +567,17 @@ All of it is in `src/learning-search/card-list-cache.php`, with this table at th
 **Checked:** 403 buttons on 10 pages, in normal, hover, focus and pressed states, and the phone and desktop menus, are the same before and after.
 
 **On deploy:** nothing beyond clearing the page cache.
+
+## 2026-12-31 — Remove the child theme's unused build step
+
+**What it does and why:** WordPress loads the theme's `style.css` and `css/*.css` directly and never used its `build/` folder, but the README said to run `pnpm run build` after CSS changes. The folder had also fallen behind the real CSS. Removed `build/`, `src/` (one-line files that only imported the CSS), `webpack.config.js` and the `build`/`start` scripts.
+
+**Background:** the build was added in March (`404a806`) only to generate a version number for each stylesheet. That number didn't change on CSS-only edits, so `c64f47d` (2026-08-25) replaced it with `get_css_version()`, leaving the build with no purpose.
+
+**Key decisions:**
+- Kept `package.json`, `@wordpress/scripts` and the lockfile: `pnpm lint:css` uses them, and the GitHub CSS check reads its stylelint version from the lockfile.
+- Rejected loading the compiled CSS instead: a build to remember on every edit, for a small minification gain.
+- The explanation is at the top of the theme's `functions.php`, with shorter versions in the README and `package.json`.
+- The custom blocks plugin is unchanged and still needs its build.
+
+**On deploy:** nothing beyond clearing the page cache.
