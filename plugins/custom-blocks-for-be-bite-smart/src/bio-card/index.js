@@ -190,12 +190,16 @@ registerBlockType("custom/bio-card", {
                 marginBottom: "0.25em",
               },
             },
-            "Personal Email (CC field, optional)",
+            "Personal Email (CC only, optional)",
           ),
           el(TextControl, {
             value: attributes.personalEmail,
             onChange: (val) => setAttributes({ personalEmail: val }),
             placeholder: __("Personal email", "custom-blocks"),
+            help: __(
+              "Not shown on the card. Copied on messages sent with the Message button, which only appears when Professional Email is filled in.",
+              "custom-blocks",
+            ),
           }),
         ),
 
